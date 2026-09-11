@@ -26,8 +26,11 @@
             </button>
         {% endif %}
         {# The controls of the layout are shown on every device that shows the
-           screen while its live update is on (see data.screens.live_layout). #}
-        {% set live_update_on = screen.live_update_on %}
+           screen while its live update is on (see data.screens.live_layout),
+           on the venue's own network. They adjust the screen the device
+           showing them stands in front of, which is nothing anybody has from
+           the internet: there the layout is set in the screen's edit form. #}
+        {% set live_update_on = screen.live_update_on and not client.remote %}
         {% set font_size_control = live_update_on and screen.screen_type.font_size_adjustable %}
         {% set timer_control = live_update_on and user_event.timers %}
         {% set columns_control = live_update_on and screen.screen_type.columns_adjustable %}
@@ -573,8 +576,8 @@
     {% set menu_entries = [] %}
     {% set shown_menu = display_controller.menu if display_controller else menu %}
     {% if shown_menu %}
-        {% set menu_entries = shown_menu.nav_entries(screen, client.can_view_private_screens) %}
-        {% set menu_screen_indexes = shown_menu.screen_indexes(client.can_view_private_screens) %}
+        {% set menu_entries = shown_menu.nav_entries(screen, client.can_view_private_screens, remote=client.remote) %}
+        {% set menu_screen_indexes = shown_menu.screen_indexes(client.can_view_private_screens, remote=client.remote) %}
     {% endif %}
     <div id="top-nav-wrapper" class="screen-top-nav pt-0 {% if menu_entries %}with-menu{% endif %} {% if timer %}with-timer{% endif %}">
         {% if timer %}
