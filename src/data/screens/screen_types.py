@@ -802,6 +802,12 @@ class ScreenType(IdentifiableEntity, ABC):
         at once, ``None`` to leave them out."""
         return self.form_template
 
+    @property
+    def layout_form_template(self) -> str | None:
+        """Extra fields of this type shown at the top of the Layout section of
+        the screen modals, ``None`` for none."""
+        return None
+
     def read_form_data(
         self, data: dict[str, str], errors: dict[str, str], event: Event
     ) -> dict:
@@ -1924,6 +1930,11 @@ class PlayersScreenType(ScreenType):
     @override
     def form_template(self) -> str | None:
         return '/admin/screens/forms/players_form.html'
+
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/players_layout_form.html'
 
     @override
     def supports_event_type(self, event_type: EventType) -> bool:

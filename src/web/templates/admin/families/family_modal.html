@@ -172,6 +172,9 @@
                         {{ components.section_heading(_('Layout')) }}
                     {% endif %}
                     <div class="row gy-2 gx-3">
+                        {% if family_type and family_type.layout_form_template %}
+                            {% include family_type.layout_form_template %}
+                        {% endif %}
                         {% if family_type.multi_column_allowed %}
                             <div class="col-12 col-md-6">
                                 {{ screen_form_controls.columns_input(

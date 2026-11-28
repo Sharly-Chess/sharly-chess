@@ -135,6 +135,9 @@
                             {{ components.section_heading(_('Layout')) }}
                         {% endif %}
                         <div class="row gy-2 gx-3">
+                            {% if screen_type and screen_type.layout_form_template %}
+                                {% include screen_type.layout_form_template %}
+                            {% endif %}
                             {% if screen_type.multi_column_allowed %}
                                 <div class="col-12 col-md-6">
                                     {{ screen_form_controls.columns_input(
