@@ -105,7 +105,9 @@
             }
             useDefault.checked = false;
             color.value = read;
-            apply();
+            // Told as a colour picked by hand, so that the live update shows
+            // it on the screens.
+            color.dispatchEvent(new Event('input', {bubbles: true}));
         });
     })();
 </script>

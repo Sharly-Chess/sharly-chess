@@ -293,6 +293,18 @@ class TestScreenLiveUpdate:
         TestUtils.wait_for_htmx_idle(other_page)
 
         modal.locator('[name="live_update"]').check()
+        expect(other_modal.locator('[name="live_update"]')).to_be_checked()
+        # The colour read from the image is shown at once (no field being left
+        # to send it).
+        color = modal.locator('[name="background_color"]')
+        before = color.input_value()
+        modal.locator('#background-color-from-image').click()
+        expect(color).not_to_have_value(before)
+        read = color.input_value()
+        expect(other_modal.locator('[name="background_color"]')).to_have_value(read)
+        expect(
+            other_modal.locator('[name="background_color_checkbox"]')
+        ).not_to_be_checked()
         use_default = modal.locator('[name="message_text_checkbox"]')
         if use_default.is_checked():
             use_default.uncheck()
