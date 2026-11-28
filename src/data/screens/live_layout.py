@@ -27,9 +27,11 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'players_player_format',
     'players_board_format',
     'players_opponent_format',
+    'results_limit',
+    'results_max_age',
 )
 """The fields that the live update shows: those of the layout (with those of
-the players screens), and the alert message."""
+the players and results screens), and the alert message."""
 
 _live_layouts: dict[tuple[str, str], dict[str, Any]] = {}
 

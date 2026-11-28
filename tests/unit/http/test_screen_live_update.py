@@ -383,6 +383,37 @@ def test_the_live_update_of_a_players_screen(
 
 
 @pytest.mark.unit
+def test_the_live_update_of_a_results_screen(
+    http: TestClient, lan: TestClient, api: ApiClient, event: Fixtures
+):
+    screen = TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Live results screen',
+        ScreenType.RESULTS,
+        {'init_set_tournament_ids': [EVENT.tournament().id], 'public': True},
+    )
+    response = live(http, 'start', screen.uniq_id, results_limit=7, results_max_age=15)
+    assert response.status_code == 204
+    # A modal opened while live shows the live values.
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
+    for field, value in (('results_limit', '7'), ('results_max_age', '15')):
+        tag = re.search(rf'<input[^>]*name="{field}"[^>]*>', modal)
+        assert tag is not None
+        assert f'value="{value}"' in tag.group(0)
+    # A value that is not a positive integer is refused.
+    assert_refused(live(lan, 'update', screen.uniq_id, results_limit='many'), 400)
+    assert_refused(live(lan, 'update', screen.uniq_id, results_max_age=-5), 400)
+    stored = stored_screen(screen.id)
+    assert (stored.results_limit, stored.results_max_age) == (None, None)
+    # An empty value brings the default back.
+    assert live(lan, 'update', screen.uniq_id, results_limit='').status_code == 204
+    assert live(lan, 'save', screen.uniq_id).status_code == 204
+    stored = stored_screen(screen.id)
+    assert (stored.results_limit, stored.results_max_age) == (None, 15)
+
+
+@pytest.mark.unit
 def test_the_edit_modal_offers_the_live_update_on_an_update_only(
     http: TestClient, event: Fixtures
 ):

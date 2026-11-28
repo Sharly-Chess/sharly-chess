@@ -2230,10 +2230,17 @@ class ResultsScreenType(ScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/results_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/results_layout_form.html'
+
     def limit(self, screen: Screen) -> int:
         assert screen.stored_screen is not None
         columns = screen.columns
-        stored_limit = screen.stored_screen.results_limit
+        stored_limit = _config_value(
+            screen, 'results_limit', screen.stored_screen.results_limit
+        )
         if not stored_limit:
             return SharlyChessConfig.default_results_screen_limit
         if stored_limit % columns > 0:
@@ -2248,7 +2255,9 @@ class ResultsScreenType(ScreenType):
     def max_age(self, screen: Screen) -> int:
         assert screen.stored_screen is not None
         return (
-            screen.stored_screen.results_max_age
+            _config_value(
+                screen, 'results_max_age', screen.stored_screen.results_max_age
+            )
             or SharlyChessConfig.default_results_screen_max_age
         )
 
@@ -2320,7 +2329,9 @@ class ResultsScreenType(ScreenType):
         return {
             'results_limit': self.limit(screen),
             'results_max_age': self.max_age(screen),
-            'results_max_age_default': not screen.stored_screen.results_max_age,
+            'results_max_age_default': not _config_value(
+                screen, 'results_max_age', screen.stored_screen.results_max_age
+            ),
             'tournament_ids': self.tournament_ids(screen),
             'tournament_names': self.tournament_names(screen),
         }

@@ -39,7 +39,12 @@ from data.screens.screen import Screen
 from data.screens.screen_set import ScreenSet
 from data.screens.family import Family
 from data.screens.manager import ScreenTypeManager
-from data.screens.screen_types import ImageScreenType, PlayersScreenType, ScreenType
+from data.screens.screen_types import (
+    ImageScreenType,
+    PlayersScreenType,
+    ResultsScreenType,
+    ScreenType,
+)
 from utils import Utils
 from utils.enum import (
     BoardSelectionMode,
@@ -150,6 +155,9 @@ PLAYERS_LIVE_FIELDS: tuple[str, ...] = (
 )
 """The fields of the players screens that their live update shows."""
 
+RESULTS_LIVE_FIELDS: tuple[str, ...] = ('results_limit', 'results_max_age')
+"""The fields of the results screens that their live update shows."""
+
 
 class ScreenAdminRenderer(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
@@ -183,6 +191,10 @@ class ScreenAdminRenderer(BaseEventAdminController):
         for field in PLAYERS_LIVE_FIELDS:
             if field in values:
                 overrides[field] = values[field]
+        for field in RESULTS_LIVE_FIELDS:
+            if field in values:
+                value = values[field]
+                overrides[field] = '' if value is None else str(value)
         if 'message_default' in values:
             overrides['message_text_checkbox'] = bool(values['message_default'])
         if 'message_text' in values:
@@ -1346,6 +1358,12 @@ class ScreenAdminController(ScreenAdminRenderer):
                     if value is None or value not in set(formats):
                         errors[field] = 'unknown format'
                     values[field] = value
+        if isinstance(screen_type, ResultsScreenType):
+            for field in RESULTS_LIVE_FIELDS:
+                if field in data:
+                    values[field] = WebContext.read_int_field(
+                        data, field, errors, minimum=0
+                    )
         if 'message_text_checkbox' in data:
             values['message_default'] = WebContext.form_data_to_bool(
                 data, 'message_text_checkbox'
@@ -1371,6 +1389,8 @@ class ScreenAdminController(ScreenAdminRenderer):
                     'players_player_format'
                     | 'players_board_format'
                     | 'players_opponent_format'
+                    | 'results_limit'
+                    | 'results_max_age'
                 ):
                     form_values[field] = '' if value is None else str(value)
                 case 'message_default':

@@ -1,7 +1,7 @@
 {#- The heading of the layout of the edit modal of a screen or of a
     multi-screen, with the switch of its live update on its right: while it
     is on, the devices that show the screen show the layout (with the fields
-    of the players screens) and the alert message of the modal at once,
+    of the players and results screens) and the alert message of the modal at once,
     without them being stored, and the controls
     shown on the screens change the fields of the modal (see
     data.screens.live_layout). Needs `live_update`, given by the controller
@@ -45,8 +45,10 @@
             'background_image_upload', 'background_blurred', 'background_color',
             'background_color_checkbox', 'message_text', 'message_text_checkbox',
             'players_show_unpaired', 'players_player_format', 'players_board_format',
-            'players_opponent_format',
+            'players_opponent_format', 'results_limit', 'results_max_age',
         ];
+        // The fields typed in, sent after a pause.
+        const TYPED_FIELDS = ['message_text', 'results_limit', 'results_max_age'];
         const PLAYERS_FORMATS = [
             'players_player_format', 'players_board_format', 'players_opponent_format',
         ];
@@ -58,7 +60,9 @@
         // The layout shown by the fields of the modal.
         const layoutValues = () => {
             const values = {};
-            for (const name of ['columns', 'font_size', 'timer_id']) {
+            for (const name of [
+                'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
+            ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
                 }
@@ -112,7 +116,8 @@
         });
 
         // A change of the layout is shown at once on the screens; a URL is
-        // sent once typed, not at each key, and a message after a pause.
+        // sent once typed, not at each key, and a message or a number after a
+        // pause.
         $(form).on('input change', '[name]', function (changeEvent) {
             if (!toggle.checked || applying || !LAYOUT_FIELDS.includes(this.name)) {
                 return;
@@ -120,7 +125,7 @@
             if (this.name === 'background_image' && changeEvent.type === 'input') {
                 return;
             }
-            const delay = this.name === 'message_text' && changeEvent.type === 'input'
+            const delay = TYPED_FIELDS.includes(this.name) && changeEvent.type === 'input'
                 ? 600 : 200;
             clearTimeout(timeout);
             timeout = setTimeout(() => send('update', layoutValues()), delay);
@@ -163,6 +168,11 @@
                 if (values.background_color) {
                     field('background_color').value = values.background_color;
                     fire(field('background_color'), 'input');
+                }
+            }
+            for (const name of ['results_limit', 'results_max_age']) {
+                if (name in values && field(name)) {
+                    field(name).value = values[name] ?? '';
                 }
             }
             if ('players_show_unpaired' in values && field('players_show_unpaired')) {
