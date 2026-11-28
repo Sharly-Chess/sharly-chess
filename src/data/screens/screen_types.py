@@ -2986,6 +2986,11 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/round_robin_grid_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/round_robin_grid_layout_form.html'
+
     @override
     def selection_labels(self, is_team: bool, is_team_matches: bool) -> dict | None:
         return None
@@ -3000,7 +3005,11 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
         """Whether the grid orders its members by rank rather than by pairing
         number."""
         stored = screen.stored_screen
-        return stored is not None and stored.round_robin_grid_by_rank
+        return stored is not None and bool(
+            _config_value(
+                screen, 'round_robin_grid_by_rank', stored.round_robin_grid_by_rank
+            )
+        )
 
     def by_player(self, screen: Screen) -> bool:
         """Whether a team grid shows a row per player rather than per team."""

@@ -7,6 +7,7 @@ played), whose results of rounds 4 and 5 are cleared to leave them to play.
 """
 
 import contextlib
+import re
 from collections.abc import Iterator
 
 import pytest
@@ -15,6 +16,7 @@ from litestar.testing import TestClient
 
 from data.loader import EventLoader
 from data.pairings.round_robin_grid import player_grid, team_grid
+from data.screens.screen_types import RoundRobinGridScreenType
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import (
     StoredTournament,
@@ -308,3 +310,49 @@ def test_the_team_grid_can_show_a_row_per_player(
     squares = grid_rows(response.text, squares=True)
     # Each player has played two games, one against each of two teams.
     assert all(sum(bool(square) for square in row) == 2 for row in squares)
+
+
+@pytest.mark.unit
+def test_the_live_update_shows_the_order_and_the_columns(
+    http: TestClient, api: ApiClient, round_robin: StoredTournament
+):
+    stored_screen = TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Live grid',
+        ScreenType.ROUND_ROBIN_GRID,
+        {'init_set_tournament_ids': [round_robin.id]},
+    )
+    page = f'/view/screen/{EVENT_ID}/{stored_screen.uniq_id}'
+    live = f'/screen-live/{EVENT_ID}/screen/{stored_screen.uniq_id}/'
+    by_number = grid_rows(http.get(page).text)
+    assert '2200 F' in by_number[0]
+    columns = {
+        f'ranking_column_{toggle_id}': 'on'
+        for toggle_id in RoundRobinGridScreenType().ranking_column_toggles(load_event())
+        if toggle_id != 'rating'
+    }
+    response = http.post(
+        live + 'start',
+        data={'round_robin_grid_by_rank': 'on', 'ranking_columns': 'on'} | columns,
+    )
+    assert response.status_code == 204
+    by_rank = grid_rows(http.get(page).text)
+    assert [row[-1] for row in by_rank] == ['1', '2', '3', '4', '5', '6']
+    assert all('2200 F' not in row for row in by_rank)
+    # A modal opened while live shows the live values.
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{stored_screen.id}').text
+    order = re.search(
+        r'<select[^>]*name="round_robin_grid_by_rank".*?</select>', modal, re.S
+    )
+    assert order is not None
+    assert re.search(r'<option[^>]*value="on"[^>]*selected', order.group(0))
+    assert http.post(live + 'save').status_code == 204
+    with EventDatabase(EVENT_ID) as database:
+        stored = next(
+            screen
+            for screen in database.load_stored_screens()
+            if screen.uniq_id == stored_screen.uniq_id
+        )
+    assert stored.round_robin_grid_by_rank
+    assert stored.ranking_hidden_columns == ['rating']

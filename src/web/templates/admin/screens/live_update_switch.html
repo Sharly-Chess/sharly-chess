@@ -46,7 +46,7 @@
             'background_color_checkbox', 'message_text', 'message_text_checkbox',
             'players_show_unpaired', 'players_player_format', 'players_board_format',
             'players_opponent_format', 'results_limit', 'results_max_age',
-            'ranking_min_points', 'ranking_max_points',
+            'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
         ];
         // The fields typed in, sent after a pause.
         const TYPED_FIELDS = [
@@ -95,7 +95,7 @@
             if (field('players_show_unpaired')) {
                 values.players_show_unpaired = field('players_show_unpaired').checked ? 'on' : '';
             }
-            for (const name of PLAYERS_FORMATS) {
+            for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank']) {
                 if (field(name)) {
                     values[name] = field(name).value;
                 }
@@ -211,7 +211,7 @@
                 field('players_show_unpaired').checked = values.players_show_unpaired;
                 fire(field('players_show_unpaired'), 'change');
             }
-            for (const name of PLAYERS_FORMATS) {
+            for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank']) {
                 if (name in values && field(name)) {
                     $(field(name)).val(values[name]).trigger('change');
                 }

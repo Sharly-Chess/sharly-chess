@@ -316,3 +316,49 @@ class TestScreenLiveUpdate:
         modal.locator('[name="background_blurred"]').check(force=True)
         expect(other_modal.locator('[name="background_blurred"]')).to_be_checked()
         other_page.close()
+
+    def test_the_fields_of_a_round_robin_grid_screen_follow_the_modal(
+        self, page: Page, api_request_context: APIRequestContext
+    ):
+        round_robin = TestUtils.create_tournament(
+            EVENT_ID,
+            'Closed',
+            json_file='tec-round-robin',
+            via_api_request_context=api_request_context,
+        )
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Live grid',
+            ScreenType.ROUND_ROBIN_GRID,
+            {'init_set_tournament_ids': [round_robin.id], 'public': True},
+        )
+        url = f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true'
+        page.goto(url)
+        modal = page.locator('.modal-dialog')
+        expect(modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(page)
+        other_page = page.context.new_page()
+        other_page.goto(url)
+        other_modal = other_page.locator('.modal-dialog')
+        expect(other_modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(other_page)
+
+        modal.locator('[name="live_update"]').check()
+        expect(other_modal.locator('[name="live_update"]')).to_be_checked()
+        modal.locator('[name="round_robin_grid_by_rank"]').select_option(
+            'on', force=True
+        )
+        expect(other_modal.locator('[name="round_robin_grid_by_rank"]')).to_have_value(
+            'on'
+        )
+        first = '[name="ranking_column_tie_break_first"]'
+        others = '[name="ranking_column_tie_break_others"]'
+        modal.locator(first).uncheck(force=True)
+        expect(modal.locator(others)).to_be_disabled()
+        expect(modal.locator(others)).not_to_be_checked()
+        expect(other_modal.locator(others)).to_be_disabled()
+        modal.locator(first).check(force=True)
+        expect(modal.locator(others)).to_be_checked()
+        expect(other_modal.locator(others)).to_be_checked()
+        other_page.close()

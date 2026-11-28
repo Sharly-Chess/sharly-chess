@@ -1,0 +1,14 @@
+{#- The fields of the round-robin grid screens at the top of the Layout
+    section of their modals, inside its row. -#}
+<div class="col-12 col-md-6">
+    {{ admin_macros.select_input(
+        name='round_robin_grid_by_rank',
+        label=_('%(string)s:', string=_('Order')),
+        tooltip_text=_('By pairing number, every player keeps their row and column all through the tournament; by rank, the leaders come first.'),
+        select_options={'off': _('Pairing number'), 'on': _('Rank')},
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12">
+    {% include '/admin/common/modal/ranking_columns.html' %}
+</div>

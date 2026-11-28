@@ -46,6 +46,7 @@ from data.screens.screen_types import (
     PlayersScreenType,
     RankingScreenType,
     ResultsScreenType,
+    RoundRobinGridScreenType,
     ScreenType,
 )
 from utils import Utils
@@ -214,6 +215,10 @@ class ScreenAdminRenderer(BaseEventAdminController):
                 overrides[field] = _points_form_value(values[field])
         if 'ranking_hidden_columns' in values:
             overrides['ranking_hidden_columns'] = list(values['ranking_hidden_columns'])
+        if 'round_robin_grid_by_rank' in values:
+            overrides['round_robin_grid_by_rank'] = bool(
+                values['round_robin_grid_by_rank']
+            )
         if 'message_default' in values:
             overrides['message_text_checkbox'] = bool(values['message_default'])
         if 'message_text' in values:
@@ -1414,6 +1419,15 @@ class ScreenAdminController(ScreenAdminRenderer):
                 values['ranking_hidden_columns'] = (
                     screen_type.hidden_columns_form_value(data, event)
                 )
+        if isinstance(screen_type, RoundRobinGridScreenType):
+            if 'round_robin_grid_by_rank' in data:
+                values['round_robin_grid_by_rank'] = WebContext.form_data_to_bool(
+                    data, 'round_robin_grid_by_rank'
+                )
+            if screen_type.ranking_columns_marker in data:
+                values['ranking_hidden_columns'] = (
+                    screen_type.hidden_columns_form_value(data, event)
+                )
         if 'message_text_checkbox' in data:
             values['message_default'] = WebContext.form_data_to_bool(
                 data, 'message_text_checkbox'
@@ -1447,6 +1461,8 @@ class ScreenAdminController(ScreenAdminRenderer):
                     form_values[field] = _points_form_value(value)
                 case 'ranking_hidden_columns':
                     form_values[field] = list(value or [])
+                case 'round_robin_grid_by_rank':
+                    form_values[field] = 'on' if value else 'off'
                 case 'message_default':
                     form_values['message_text_checkbox'] = bool(value)
                 case 'message_text':

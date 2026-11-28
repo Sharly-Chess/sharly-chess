@@ -32,9 +32,11 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'ranking_min_points',
     'ranking_max_points',
     'ranking_hidden_columns',
+    'round_robin_grid_by_rank',
 )
 """The fields that the live update shows: those of the layout (with those of
-the players, results and ranking screens), and the alert message."""
+the players, results, ranking and round-robin grid screens), and the alert
+message."""
 
 _live_layouts: dict[tuple[str, str], dict[str, Any]] = {}
 
