@@ -127,11 +127,10 @@ def test_the_edit_form_refuses_values_out_of_bounds(
 
 
 @pytest.mark.unit
-def test_the_image_fields_have_a_section_of_their_own(
-    http: TestClient, event: Fixtures
-):
-    """The fields of an image screen, from the URL of its background image
-    on, are in a section after the properties of the screen."""
+def test_the_image_fields_have_sections_of_their_own(http: TestClient, event: Fixtures):
+    """The image of an image screen is in a Content section, and its
+    background blur and colour in the Layout section, both after the
+    properties of the screen."""
     screen = event.image_screen
     assert screen.id is not None
     modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}')
@@ -142,8 +141,10 @@ def test_the_image_fields_have_a_section_of_their_own(
             r'<h3 class="sc-section-heading[^"]*">([^<]*)</h3>', modal.text
         )
     ]
-    assert [text for _, text in headings] == ['Properties', 'Layout']
-    assert headings[1][0] < modal.text.index('name="background_image"')
+    assert [text for _, text in headings] == ['Properties', 'Content', 'Layout']
+    image = modal.text.index('name="background_image"')
+    assert headings[1][0] < image < headings[2][0]
+    assert headings[2][0] < modal.text.index('name="background_blurred"')
 
 
 @pytest.mark.unit
