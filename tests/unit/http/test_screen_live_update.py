@@ -531,6 +531,7 @@ def test_the_other_tie_breaks_need_the_first_one(
     ]
     modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
     assert not checkbox_checked(modal, first)
+    assert not checkbox_checked(modal, others)
     assert checkbox_disabled(modal, others)
     # So does the live update.
     response = live(

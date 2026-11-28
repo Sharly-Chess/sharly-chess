@@ -1,8 +1,9 @@
 {% set ranking_type = family_type if family_type is defined else screen_type %}
 {% set marker = ranking_type.ranking_columns_marker %}
 {% set toggles = ranking_type.ranking_column_toggles(admin_event) %}
-{#- The checkbox of a column is disabled while the column it depends on is
-    unchecked (the other tie-breaks need the first one). -#}
+{#- The checkbox of a column is unchecked and disabled while the column it
+    depends on is unchecked (the other tie-breaks need the first one), and
+    checked again when that column is. -#}
 {% set dependencies = {} %}
 {% for toggle_id in toggles %}
     {% set dependency = ranking_type.ranking_column_dependency(toggle_id) %}
@@ -25,14 +26,21 @@
          data-column-dependencies='{{ dependencies | tojson }}'>
         {% for toggle_id, toggle_label in toggles.items() %}
             {% set field = ranking_type.ranking_column_field(toggle_id) %}
-            {% set field_data = data if (field in data or marker in data) else {field: 'on'} %}
             {% set dependency_field = dependencies.get(field) %}
+            {% set dependency_hidden = dependency_field and (data.get(dependency_field) != 'on' if (dependency_field in data or marker in data) else false) %}
+            {% if dependency_hidden %}
+                {% set field_data = {field: 'off'} %}
+            {% elif field in data or marker in data %}
+                {% set field_data = data %}
+            {% else %}
+                {% set field_data = {field: 'on'} %}
+            {% endif %}
             {{ admin_macros.checkbox_input(
                 name=field,
                 placeholder=toggle_label,
                 data=field_data,
                 errors=errors,
-                disabled=dependency_field and (data.get(dependency_field) != 'on' if (dependency_field in data or marker in data) else false)
+                disabled=dependency_hidden
             ) }}
         {% endfor %}
     </div>
@@ -41,11 +49,20 @@
             const columns = document.currentScript.previousElementSibling;
             const dependencies = JSON.parse(columns.dataset.columnDependencies);
             const checkbox = (name) => columns.querySelector(`input[name="${name}"]`);
-            const update = () => {
+            // Checking a column by hand checks the columns that depend on it.
+            const update = (changeEvent) => {
                 for (const [name, dependency] of Object.entries(dependencies)) {
-                    if (checkbox(name) && checkbox(dependency)) {
-                        checkbox(name).disabled = !checkbox(dependency).checked;
+                    const dependent = checkbox(name);
+                    const required = checkbox(dependency);
+                    if (!dependent || !required) {
+                        continue;
                     }
+                    if (!required.checked) {
+                        dependent.checked = false;
+                    } else if (changeEvent?.isTrusted && changeEvent.target === required) {
+                        dependent.checked = true;
+                    }
+                    dependent.disabled = !required.checked;
                 }
             };
             columns.addEventListener('change', update);
