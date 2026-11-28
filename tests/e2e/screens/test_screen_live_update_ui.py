@@ -242,4 +242,15 @@ class TestScreenLiveUpdate:
         expect(other_modal.locator(f'[name="{name}"]')).to_be_checked()
         column.uncheck(force=True)
         expect(other_modal.locator(f'[name="{name}"]')).not_to_be_checked()
+        # The other tie-breaks need the first one.
+        first = '[name="ranking_column_tie_break_first"]'
+        others = '[name="ranking_column_tie_break_others"]'
+        expect(modal.locator(others)).to_be_enabled()
+        modal.locator(first).uncheck(force=True)
+        expect(modal.locator(others)).to_be_disabled()
+        expect(other_modal.locator(first)).not_to_be_checked()
+        expect(other_modal.locator(others)).to_be_disabled()
+        modal.locator(first).check(force=True)
+        expect(modal.locator(others)).to_be_enabled()
+        expect(other_modal.locator(others)).to_be_enabled()
         other_page.close()

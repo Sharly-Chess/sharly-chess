@@ -103,7 +103,7 @@
             if (field(RANKING_COLUMNS)) {
                 values[RANKING_COLUMNS] = 'on';
                 for (const checkbox of rankingColumns()) {
-                    if (checkbox.checked) {
+                    if (checkbox.checked && !checkbox.disabled) {
                         values[checkbox.name] = 'on';
                     }
                 }

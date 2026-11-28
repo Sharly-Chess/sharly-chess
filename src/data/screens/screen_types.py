@@ -2384,20 +2384,42 @@ class ColumnTogglesScreenType(ScreenType, ABC):
         """The form field of the checkbox showing the column *toggle_id*."""
         return f'ranking_column_{toggle_id}'
 
+    @staticmethod
+    def ranking_column_dependency(toggle_id: str) -> str | None:
+        """The column without which the column *toggle_id* is hidden (the
+        other tie-breaks are only shown with the first one), ``None`` for
+        none."""
+        from data.columns.player_table import (
+            FIRST_TIE_BREAK_TOGGLE_ID,
+            OTHER_TIE_BREAKS_TOGGLE_ID,
+        )
+
+        if toggle_id == OTHER_TIE_BREAKS_TOGGLE_ID:
+            return FIRST_TIE_BREAK_TOGGLE_ID
+        return None
+
     def hidden_columns_form_value(
         self, data: dict[str, str], event: Event
     ) -> list[str]:
-        """The toggle ids of the columns left unchecked in the form *data*."""
+        """The toggle ids of the columns left unchecked in the form *data*, and
+        of those that depend on them."""
         from web.controllers.base_controller import WebContext
 
         if self.ranking_columns_marker not in data:
             return []
-        return [
+        toggle_ids = list(self.ranking_column_toggles(event))
+        hidden = [
             toggle_id
-            for toggle_id in self.ranking_column_toggles(event)
+            for toggle_id in toggle_ids
             if not WebContext.form_data_to_bool(
                 data, self.ranking_column_field(toggle_id)
             )
+        ]
+        return [
+            toggle_id
+            for toggle_id in toggle_ids
+            if toggle_id in hidden
+            or self.ranking_column_dependency(toggle_id) in hidden
         ]
 
     def column_form_data(

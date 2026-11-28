@@ -494,6 +494,63 @@ def test_the_live_update_of_a_ranking_screen(
     ) == (None, 200.5, [hidden])
 
 
+def checkbox_disabled(modal: str, field: str) -> bool:
+    tag = re.search(rf'<input[^>]*name="{field}"[^>]*>', modal)
+    assert tag is not None
+    return re.search(r'\sdisabled\b', tag.group(0)) is not None
+
+
+@pytest.mark.unit
+def test_the_other_tie_breaks_need_the_first_one(
+    http: TestClient, lan: TestClient, api: ApiClient, event: Fixtures
+):
+    first, others = 'ranking_column_tie_break_first', 'ranking_column_tie_break_others'
+    loaded = EVENT.load()
+    columns = {
+        RankingScreenType.ranking_column_field(toggle_id): 'on'
+        for toggle_id in RankingScreenType().ranking_column_toggles(loaded)
+        if RankingScreenType.ranking_column_field(toggle_id) != first
+    }
+    assert others in columns
+    screen = TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Ranking without tie-breaks',
+        ScreenType.RANKING,
+        {
+            'init_set_tournament_ids': [EVENT.tournament().id],
+            'public': True,
+            'ranking_columns': 'on',
+        }
+        | columns,
+    )
+    # The other tie-breaks are hidden with the first one, even checked.
+    assert stored_screen(screen.id).ranking_hidden_columns == [
+        'tie_break_first',
+        'tie_break_others',
+    ]
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
+    assert not checkbox_checked(modal, first)
+    assert checkbox_disabled(modal, others)
+    # So does the live update.
+    response = live(
+        http, 'start', screen.uniq_id, ranking_columns='on', **(columns | {first: 'on'})
+    )
+    assert response.status_code == 204
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
+    assert checkbox_checked(modal, first)
+    assert not checkbox_disabled(modal, others)
+    assert (
+        live(lan, 'update', screen.uniq_id, ranking_columns='on', **columns).status_code
+        == 204
+    )
+    assert live(lan, 'save', screen.uniq_id).status_code == 204
+    assert stored_screen(screen.id).ranking_hidden_columns == [
+        'tie_break_first',
+        'tie_break_others',
+    ]
+
+
 @pytest.mark.unit
 def test_the_live_update_of_a_ranking_family(
     http: TestClient, lan: TestClient, api: ApiClient, event: Fixtures
