@@ -220,6 +220,26 @@ body:has(#screen-control-panel) .alert-message {
 .screen-control > .btn {
     flex: none;
 }
+/* The icons and the values of the controls, centred on the middle line of
+   their block rather than set on the baseline of the text. */
+.screen-control-panel .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* The height the line of text gave the button. */
+    min-height: calc(
+        var(--bs-btn-line-height) * var(--bs-btn-font-size)
+        + 2 * var(--bs-btn-padding-y) + 2 * var(--bs-btn-border-width)
+    );
+}
+.screen-control-panel .btn > i::before {
+    display: block;
+    vertical-align: 0;
+}
+.screen-columns-value,
+.screen-font-size-value {
+    line-height: 1;
+}
 .screen-control:has(> .screen-control-items.d-flex) > .btn {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
