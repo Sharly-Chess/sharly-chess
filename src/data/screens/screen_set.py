@@ -12,6 +12,7 @@ from utils.enum import BoardSelectionMode
 from datetime import datetime
 
 from database.sqlite.event.event_store import StoredScreenSet
+from data.screens.live_layout import live_key, live_value
 
 if TYPE_CHECKING:
     from data.teams.team_scoring import TeamStanding
@@ -176,6 +177,27 @@ class ScreenSet:
             return self.screen.stored_screen
         assert self.screen.family is not None
         return self.screen.family.stored_family
+
+    def _points_window(self) -> tuple[float | None, float | None]:
+        """The minimum and maximum points of the items of this set: those
+        shown by the live update the screen follows while that is on, the
+        stored ones otherwise."""
+        key = live_key(*self.screen.live_target)
+        event_uniq_id = self.screen.event.uniq_id
+        return (
+            live_value(
+                event_uniq_id,
+                key,
+                'ranking_min_points',
+                self._config.ranking_min_points,
+            ),
+            live_value(
+                event_uniq_id,
+                key,
+                'ranking_max_points',
+                self._config.ranking_max_points,
+            ),
+        )
 
     @property
     def order(self) -> int | None:
@@ -638,8 +660,7 @@ class ScreenSet:
             ranking_round = self.tournament.ranking.correct_round(
                 self._config.ranking_round
             )
-            min_points = self._config.ranking_min_points
-            max_points = self._config.ranking_max_points
+            min_points, max_points = self._points_window()
             score_type = (
                 self.tournament.primary_score
                 if self.tournament.pairing_system.paired_by_team
@@ -665,8 +686,7 @@ class ScreenSet:
     def _extract_players_by_rank(self) -> None:
         if self.items_lists is None:
             self.tournament.ensure_tournament_player_ranks_computed()
-            min_points = self._config.ranking_min_points
-            max_points = self._config.ranking_max_points
+            min_points, max_points = self._points_window()
             self._extract_data(
                 items=[
                     player

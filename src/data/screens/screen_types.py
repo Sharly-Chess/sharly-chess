@@ -15,6 +15,7 @@ from data.wizard import (
     WizardTournamentsQuestion,
 )
 from common.sharly_chess_config import SharlyChessConfig
+from data.screens.live_layout import live_key, live_value
 from plugins.manager import plugin_manager
 from utils.entity import IdentifiableEntity
 from utils.enum import (
@@ -509,6 +510,22 @@ def _config_record(screen: Screen) -> StoredScreen | StoredFamily:
     return screen.family.stored_family
 
 
+def _config_value[T](screen: Screen, field: str, stored: T) -> T:
+    """The value of the configuration *field* of *screen*: the one shown by the
+    live update it follows while that is on, *stored* otherwise."""
+    return live_value(
+        screen.event.uniq_id, live_key(*screen.live_target), field, stored
+    )
+
+
+def _family_config_value[T](family: Family, field: str, stored: T) -> T:
+    """The value of the configuration *field* of *family*: the one shown by
+    its live update while that is on, *stored* otherwise."""
+    return live_value(
+        family.event.uniq_id, live_key('family', family.uniq_id), field, stored
+    )
+
+
 class ScreenType(IdentifiableEntity, ABC):
     """A kind of screen (pairings, results, ranking, ...).
 
@@ -589,6 +606,19 @@ class ScreenType(IdentifiableEntity, ABC):
         """Whether a screen of this type that accepts input lets people enter
         results (and illegal moves)."""
         return False
+
+    @property
+    def font_size_adjustable(self) -> bool:
+        """Whether the managers of the screens can set the font size of a
+        screen of this type live, from the screen itself."""
+        return True
+
+    @property
+    def columns_adjustable(self) -> bool:
+        """Whether the managers of the screens can set the number of columns
+        of a screen of this type live, from the screen itself: when the
+        edit form offers it."""
+        return self.has_config_fields and self.multi_column_allowed
 
     @property
     def allows_check_in(self) -> bool:
@@ -788,6 +818,12 @@ class ScreenType(IdentifiableEntity, ABC):
         """The extra fields of this type in the modal editing several screens
         at once, ``None`` to leave them out."""
         return self.form_template
+
+    @property
+    def layout_form_template(self) -> str | None:
+        """Extra fields of this type shown at the top of the Layout section of
+        the screen modals, ``None`` for none."""
+        return None
 
     def read_form_data(
         self, data: dict[str, str], errors: dict[str, str], event: Event
@@ -1875,7 +1911,11 @@ class PlayersScreenType(ScreenType):
 
     @override
     def shows_unpaired_players(self, screen: Screen) -> bool:
-        value = _config_record(screen).players_show_unpaired
+        value = _config_value(
+            screen,
+            'players_show_unpaired',
+            _config_record(screen).players_show_unpaired,
+        )
         assert value is not None
         return value
 
@@ -1912,6 +1952,11 @@ class PlayersScreenType(ScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/players_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/players_layout_form.html'
+
     @override
     def supports_event_type(self, event_type: EventType) -> bool:
         # Pairings-by-player has no team counterpart (team events pair
@@ -1923,17 +1968,27 @@ class PlayersScreenType(ScreenType):
         return _players_numbers_str(screen_set)
 
     def player_format(self, screen: Screen) -> PlayersScreenPlayerFormat:
-        value = _config_record(screen).players_player_format
+        value = _config_value(
+            screen,
+            'players_player_format',
+            _config_record(screen).players_player_format,
+        )
         assert value is not None
         return PlayersScreenPlayerFormat(value)
 
     def board_format(self, screen: Screen) -> PlayersScreenBoardFormat:
-        value = _config_record(screen).players_board_format
+        value = _config_value(
+            screen, 'players_board_format', _config_record(screen).players_board_format
+        )
         assert value is not None
         return PlayersScreenBoardFormat(value)
 
     def opponent_format(self, screen: Screen) -> PlayersScreenOpponentFormat:
-        value = _config_record(screen).players_opponent_format
+        value = _config_value(
+            screen,
+            'players_opponent_format',
+            _config_record(screen).players_opponent_format,
+        )
         assert value is not None
         return PlayersScreenOpponentFormat(value)
 
@@ -2183,10 +2238,17 @@ class ResultsScreenType(ScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/results_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/results_layout_form.html'
+
     def limit(self, screen: Screen) -> int:
         assert screen.stored_screen is not None
         columns = screen.columns
-        stored_limit = screen.stored_screen.results_limit
+        stored_limit = _config_value(
+            screen, 'results_limit', screen.stored_screen.results_limit
+        )
         if not stored_limit:
             return SharlyChessConfig.default_results_screen_limit
         if stored_limit % columns > 0:
@@ -2201,7 +2263,9 @@ class ResultsScreenType(ScreenType):
     def max_age(self, screen: Screen) -> int:
         assert screen.stored_screen is not None
         return (
-            screen.stored_screen.results_max_age
+            _config_value(
+                screen, 'results_max_age', screen.stored_screen.results_max_age
+            )
             or SharlyChessConfig.default_results_screen_max_age
         )
 
@@ -2273,7 +2337,9 @@ class ResultsScreenType(ScreenType):
         return {
             'results_limit': self.limit(screen),
             'results_max_age': self.max_age(screen),
-            'results_max_age_default': not screen.stored_screen.results_max_age,
+            'results_max_age_default': not _config_value(
+                screen, 'results_max_age', screen.stored_screen.results_max_age
+            ),
             'tournament_ids': self.tournament_ids(screen),
             'tournament_names': self.tournament_names(screen),
         }
@@ -2318,20 +2384,42 @@ class ColumnTogglesScreenType(ScreenType, ABC):
         """The form field of the checkbox showing the column *toggle_id*."""
         return f'ranking_column_{toggle_id}'
 
+    @staticmethod
+    def ranking_column_dependency(toggle_id: str) -> str | None:
+        """The column without which the column *toggle_id* is hidden (the
+        other tie-breaks are only shown with the first one), ``None`` for
+        none."""
+        from data.columns.player_table import (
+            FIRST_TIE_BREAK_TOGGLE_ID,
+            OTHER_TIE_BREAKS_TOGGLE_ID,
+        )
+
+        if toggle_id == OTHER_TIE_BREAKS_TOGGLE_ID:
+            return FIRST_TIE_BREAK_TOGGLE_ID
+        return None
+
     def hidden_columns_form_value(
         self, data: dict[str, str], event: Event
     ) -> list[str]:
-        """The toggle ids of the columns left unchecked in the form *data*."""
+        """The toggle ids of the columns left unchecked in the form *data*, and
+        of those that depend on them."""
         from web.controllers.base_controller import WebContext
 
         if self.ranking_columns_marker not in data:
             return []
-        return [
+        toggle_ids = list(self.ranking_column_toggles(event))
+        hidden = [
             toggle_id
-            for toggle_id in self.ranking_column_toggles(event)
+            for toggle_id in toggle_ids
             if not WebContext.form_data_to_bool(
                 data, self.ranking_column_field(toggle_id)
             )
+        ]
+        return [
+            toggle_id
+            for toggle_id in toggle_ids
+            if toggle_id in hidden
+            or self.ranking_column_dependency(toggle_id) in hidden
         ]
 
     def column_form_data(
@@ -2347,7 +2435,11 @@ class ColumnTogglesScreenType(ScreenType, ABC):
         }
 
     def ranking_hidden_columns(self, screen: Screen) -> list[str]:
-        return _config_record(screen).ranking_hidden_columns
+        return _config_value(
+            screen,
+            'ranking_hidden_columns',
+            _config_record(screen).ranking_hidden_columns,
+        )
 
 
 class RankingScreenType(ColumnTogglesScreenType):
@@ -2449,6 +2541,11 @@ class RankingScreenType(ColumnTogglesScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/ranking_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/ranking_layout_form.html'
+
     @override
     def type_str(self, screen: Screen) -> str:
         return _('Crosstable') if self.ranking_crosstable(screen) else _('Ranking')
@@ -2466,10 +2563,14 @@ class RankingScreenType(ColumnTogglesScreenType):
         return _config_record(screen).ranking_round
 
     def ranking_min_points(self, screen: Screen) -> float | None:
-        return _config_record(screen).ranking_min_points
+        return _config_value(
+            screen, 'ranking_min_points', _config_record(screen).ranking_min_points
+        )
 
     def ranking_max_points(self, screen: Screen) -> float | None:
-        return _config_record(screen).ranking_max_points
+        return _config_value(
+            screen, 'ranking_max_points', _config_record(screen).ranking_max_points
+        )
 
     @override
     def build_columns(
@@ -2533,8 +2634,12 @@ class RankingScreenType(ColumnTogglesScreenType):
         stored = family.stored_family
         return self._card_context(
             stored.ranking_round,
-            stored.ranking_min_points,
-            stored.ranking_max_points,
+            _family_config_value(
+                family, 'ranking_min_points', stored.ranking_min_points
+            ),
+            _family_config_value(
+                family, 'ranking_max_points', stored.ranking_max_points
+            ),
             # A family generates several ranking screens; the round is not
             # shown on the family card (only on each screen).
             hide_round=True,
@@ -2559,8 +2664,12 @@ class RankingScreenType(ColumnTogglesScreenType):
         tournament = family.tournament
         stored = family.stored_family
         ranking_round = tournament.ranking.correct_round(stored.ranking_round)
-        min_points = stored.ranking_min_points
-        max_points = stored.ranking_max_points
+        min_points = _family_config_value(
+            family, 'ranking_min_points', stored.ranking_min_points
+        )
+        max_points = _family_config_value(
+            family, 'ranking_max_points', stored.ranking_max_points
+        )
         if tournament.is_team_tournament:
             from utils.enum import ScoreType
 
@@ -2841,6 +2950,28 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
             event, ColumnUsage.SCREEN
         ).get_round_robin_grid_column_toggles()
 
+    @override
+    def hidden_columns_form_value(
+        self, data: dict[str, str], event: Event
+    ) -> list[str]:
+        """The rank is not chosen with its checkbox, always disabled: it is
+        hidden when the grid is ordered by rank, and shown otherwise."""
+        from data.columns.player_table import GRID_RANK_TOGGLE
+        from web.controllers.base_controller import WebContext
+
+        if self.ranking_columns_marker not in data:
+            return []
+        hidden = [
+            toggle_id
+            for toggle_id in super().hidden_columns_form_value(data, event)
+            if toggle_id != GRID_RANK_TOGGLE
+        ]
+        if GRID_RANK_TOGGLE in self.ranking_column_toggles(
+            event
+        ) and WebContext.form_data_to_bool(data, 'round_robin_grid_by_rank'):
+            hidden.append(GRID_RANK_TOGGLE)
+        return hidden
+
     @property
     @override
     def families_allowed(self) -> bool:
@@ -2877,6 +3008,11 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/round_robin_grid_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/round_robin_grid_layout_form.html'
+
     @override
     def selection_labels(self, is_team: bool, is_team_matches: bool) -> dict | None:
         return None
@@ -2891,7 +3027,24 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
         """Whether the grid orders its members by rank rather than by pairing
         number."""
         stored = screen.stored_screen
-        return stored is not None and stored.round_robin_grid_by_rank
+        return stored is not None and bool(
+            _config_value(
+                screen, 'round_robin_grid_by_rank', stored.round_robin_grid_by_rank
+            )
+        )
+
+    def grid_hidden_columns(self, screen: Screen) -> list[str]:
+        """The toggle ids of the columns hidden on the grid: the rank is
+        hidden when the members are ordered by rank, their row telling it
+        already, and shown otherwise."""
+        from data.columns.player_table import GRID_RANK_TOGGLE
+
+        hidden = [
+            toggle_id
+            for toggle_id in self.ranking_hidden_columns(screen)
+            if toggle_id != GRID_RANK_TOGGLE
+        ]
+        return [*hidden, GRID_RANK_TOGGLE] if self.by_rank(screen) else hidden
 
     def by_player(self, screen: Screen) -> bool:
         """Whether a team grid shows a row per player rather than per team."""
@@ -2955,7 +3108,7 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
             tournament,
             self.member_order(screen, tournament),
             cells,
-            self.ranking_hidden_columns(screen),
+            self.grid_hidden_columns(screen),
             accepts_input=screen.accepts_input,
         )
 
@@ -3064,6 +3217,7 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
                 and tournament.primary_score == ScoreType.MATCH_POINTS
             ),
             'team_tie_breaks': team_tie_breaks,
+            'show_rank': not self.by_rank(screen),
             'shown_team_tie_break_indexes': [
                 index
                 for index in range(len(team_tie_breaks))
@@ -3093,6 +3247,12 @@ class ImageScreenType(ScreenType):
     @property
     def icon_str(self) -> str:
         return 'bi-image'
+
+    @property
+    @override
+    def font_size_adjustable(self) -> bool:
+        # An image screen shows no text.
+        return False
 
     @property
     def tooltip_text(self) -> str:
@@ -3164,6 +3324,11 @@ class ImageScreenType(ScreenType):
     @override
     def form_template(self) -> str | None:
         return '/admin/screens/forms/image_form.html'
+
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/image_layout_form.html'
 
     @property
     @override
