@@ -64,7 +64,7 @@
                     {% for index in data.shown_team_tie_break_indexes %}
                         <th class="fw-bold text-center">{{ data.team_tie_breaks[index].acronym }}</th>
                     {% endfor %}
-                    <th class="fw-bold text-end">{{ pgettext('rank column header', 'Rk.') }}</th>
+                    {% if data.show_rank %}<th class="fw-bold text-end">{{ pgettext('rank column header', 'Rk.') }}</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -89,7 +89,7 @@
                                 {% if standing %}{{ standing.tie_break_values[index].display_string_value }}{% endif %}
                             </td>
                         {% endfor %}
-                        <td class="text-end">{% if standing %}{{ standing.rank }}{% endif %}</td>
+                        {% if data.show_rank %}<td class="text-end">{% if standing %}{{ standing.rank }}{% endif %}</td>{% endif %}
                     </tr>
                 {% endfor %}
             </tbody>
