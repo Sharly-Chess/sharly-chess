@@ -2950,6 +2950,28 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
             event, ColumnUsage.SCREEN
         ).get_round_robin_grid_column_toggles()
 
+    @override
+    def hidden_columns_form_value(
+        self, data: dict[str, str], event: Event
+    ) -> list[str]:
+        """The rank is not chosen with its checkbox, always disabled: it is
+        hidden when the grid is ordered by rank, and shown otherwise."""
+        from data.columns.player_table import GRID_RANK_TOGGLE
+        from web.controllers.base_controller import WebContext
+
+        if self.ranking_columns_marker not in data:
+            return []
+        hidden = [
+            toggle_id
+            for toggle_id in super().hidden_columns_form_value(data, event)
+            if toggle_id != GRID_RANK_TOGGLE
+        ]
+        if GRID_RANK_TOGGLE in self.ranking_column_toggles(
+            event
+        ) and WebContext.form_data_to_bool(data, 'round_robin_grid_by_rank'):
+            hidden.append(GRID_RANK_TOGGLE)
+        return hidden
+
     @property
     @override
     def families_allowed(self) -> bool:
@@ -3010,6 +3032,19 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
                 screen, 'round_robin_grid_by_rank', stored.round_robin_grid_by_rank
             )
         )
+
+    def grid_hidden_columns(self, screen: Screen) -> list[str]:
+        """The toggle ids of the columns hidden on the grid: the rank is
+        hidden when the members are ordered by rank, their row telling it
+        already, and shown otherwise."""
+        from data.columns.player_table import GRID_RANK_TOGGLE
+
+        hidden = [
+            toggle_id
+            for toggle_id in self.ranking_hidden_columns(screen)
+            if toggle_id != GRID_RANK_TOGGLE
+        ]
+        return [*hidden, GRID_RANK_TOGGLE] if self.by_rank(screen) else hidden
 
     def by_player(self, screen: Screen) -> bool:
         """Whether a team grid shows a row per player rather than per team."""
@@ -3073,7 +3108,7 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
             tournament,
             self.member_order(screen, tournament),
             cells,
-            self.ranking_hidden_columns(screen),
+            self.grid_hidden_columns(screen),
             accepts_input=screen.accepts_input,
         )
 
@@ -3182,6 +3217,7 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
                 and tournament.primary_score == ScoreType.MATCH_POINTS
             ),
             'team_tie_breaks': team_tie_breaks,
+            'show_rank': not self.by_rank(screen),
             'shown_team_tie_break_indexes': [
                 index
                 for index in range(len(team_tie_breaks))

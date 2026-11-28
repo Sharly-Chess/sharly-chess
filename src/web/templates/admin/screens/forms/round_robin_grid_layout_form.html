@@ -11,4 +11,22 @@
 </div>
 <div class="col-12">
     {% include '/admin/common/modal/ranking_columns.html' %}
+    {#- The rank column is shown on a grid ordered by pairing number only: its
+        checkbox, always disabled, tells it. -#}
+    <script>
+        (() => {
+            const form = document.currentScript.closest('form');
+            const order = form?.querySelector('[name="round_robin_grid_by_rank"]');
+            const rank = form?.querySelector('input[type="checkbox"][name="ranking_column_grid_rank"]');
+            if (!order || !rank) {
+                return;
+            }
+            const update = () => {
+                rank.disabled = true;
+                rank.checked = order.value !== 'on';
+            };
+            $(order).on('change', update);
+            update();
+        })();
+    </script>
 </div>

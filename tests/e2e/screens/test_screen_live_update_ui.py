@@ -346,12 +346,20 @@ class TestScreenLiveUpdate:
 
         modal.locator('[name="live_update"]').check()
         expect(other_modal.locator('[name="live_update"]')).to_be_checked()
+        rank = 'input[type="checkbox"][name="ranking_column_grid_rank"]'
+        expect(modal.locator(rank)).to_be_disabled()
+        expect(modal.locator(rank)).to_be_checked()
         modal.locator('[name="round_robin_grid_by_rank"]').select_option(
             'on', force=True
         )
         expect(other_modal.locator('[name="round_robin_grid_by_rank"]')).to_have_value(
             'on'
         )
+        # The rank checkbox, always disabled, tells whether the grid shows
+        # the rank column: not when ordered by rank.
+        for shown in (modal, other_modal):
+            expect(shown.locator(rank)).to_be_disabled()
+            expect(shown.locator(rank)).not_to_be_checked()
         first = '[name="ranking_column_tie_break_first"]'
         others = '[name="ranking_column_tie_break_others"]'
         modal.locator(first).uncheck(force=True)
@@ -361,4 +369,15 @@ class TestScreenLiveUpdate:
         modal.locator(first).check(force=True)
         expect(modal.locator(others)).to_be_checked()
         expect(other_modal.locator(others)).to_be_checked()
+        TestUtils.submit_modal(
+            page, page.get_by_role('button', name='Save', exact=True)
+        )
+        expect(modal).to_be_hidden()
+        TestUtils.wait_for_htmx_idle(page)
+        with EventDatabase(EVENT_ID) as database:
+            stored = next(
+                s for s in database.load_stored_screens() if s.id == screen.id
+            )
+        assert stored.round_robin_grid_by_rank
+        assert 'grid_rank' in stored.ranking_hidden_columns
         other_page.close()

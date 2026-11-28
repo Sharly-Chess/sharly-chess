@@ -172,7 +172,11 @@ class PlayerColumnHandler:
             )
             if column.toggle_id is not None
         }
-        return toggles | pt.tie_break_toggle_labels()
+        toggles |= pt.tie_break_toggle_labels()
+        # The rank comes last: it is disabled when the grid is ordered by rank.
+        if pt.GRID_RANK_TOGGLE in toggles:
+            toggles[pt.GRID_RANK_TOGGLE] = toggles.pop(pt.GRID_RANK_TOGGLE)
+        return toggles
 
     def get_player_round_robin_grid_columns(
         self,

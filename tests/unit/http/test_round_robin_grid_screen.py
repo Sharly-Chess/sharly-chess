@@ -76,11 +76,12 @@ def grid_screen(
     api: ApiClient,
     tournament: StoredTournament,
     overrides: dict | None = None,
+    name: str = 'Grid',
 ) -> str:
     stored_screen = TestUtils.create_screen(
         api,
         EVENT_ID,
-        'Grid',
+        name,
         ScreenType.ROUND_ROBIN_GRID,
         {'init_set_tournament_ids': [tournament.id]} | (overrides or {}),
     )
@@ -174,10 +175,38 @@ def test_the_screen_draws_the_grid_by_berger_number(
 def test_the_screen_can_order_the_grid_by_rank(
     http: TestClient, api: ApiClient, round_robin: StoredTournament
 ):
+    by_number = grid_rows(grid_screen(http, api, round_robin, name='By number'))
+    rank_by_name = {row[2]: row[-1] for row in by_number}
     rows = grid_rows(
         grid_screen(http, api, round_robin, {'round_robin_grid_by_rank': True})
     )
-    assert [row[-1] for row in rows] == ['1', '2', '3', '4', '5', '6']
+    assert [rank_by_name[row[2]] for row in rows] == ['1', '2', '3', '4', '5', '6']
+    # The rank column is left out: the order of the rows tells it.
+    assert all(len(row) == len(by_number[0]) - 1 for row in rows)
+
+
+@pytest.mark.unit
+def test_the_rank_checkbox_comes_last_and_follows_the_order(
+    round_robin: StoredTournament,
+):
+    event = load_event()
+    screen_type = RoundRobinGridScreenType()
+    toggles = screen_type.ranking_column_toggles(event)
+    assert list(toggles)[-3:] == ['tie_break_first', 'tie_break_others', 'grid_rank']
+    # The rank checkbox, always disabled, is never sent: the order tells
+    # whether the rank column is shown.
+    columns = {f'ranking_column_{toggle_id}': 'on' for toggle_id in toggles}
+    del columns['ranking_column_grid_rank']
+    data = {'ranking_columns': 'on'} | columns
+    assert screen_type.hidden_columns_form_value(
+        data | {'round_robin_grid_by_rank': 'on'}, event
+    ) == ['grid_rank']
+    assert (
+        screen_type.hidden_columns_form_value(
+            data | {'round_robin_grid_by_rank': 'off'}, event
+        )
+        == []
+    )
 
 
 @pytest.mark.unit
@@ -280,6 +309,31 @@ def test_the_team_grid_shows_the_matches_and_the_round_still_to_play(
 
 
 @pytest.mark.unit
+def test_the_team_grid_ordered_by_rank_leaves_the_rank_out(
+    http: TestClient, api: ApiClient, team_round_robin: int
+):
+    pages = []
+    for by_rank in (False, True):
+        stored_screen = TestUtils.create_screen(
+            api,
+            TEAM_EVENT_ID,
+            f'Grid {by_rank}',
+            ScreenType.ROUND_ROBIN_GRID,
+            {
+                'init_set_tournament_ids': [team_round_robin],
+                'round_robin_grid_by_rank': by_rank,
+            },
+        )
+        response = http.get(f'/view/screen/{TEAM_EVENT_ID}/{stored_screen.uniq_id}')
+        assert response.status_code == 200
+        pages.append(response.text)
+    by_number, by_rank_page = pages
+    assert '>Rk.<' in by_number
+    assert '>Rk.<' not in by_rank_page
+    assert len(grid_rows(by_rank_page)[0]) == len(grid_rows(by_number)[0]) - 1
+
+
+@pytest.mark.unit
 def test_the_team_grid_can_show_a_row_per_player(
     http: TestClient, api: ApiClient, team_round_robin: int
 ):
@@ -327,6 +381,7 @@ def test_the_live_update_shows_the_order_and_the_columns(
     live = f'/screen-live/{EVENT_ID}/screen/{stored_screen.uniq_id}/'
     by_number = grid_rows(http.get(page).text)
     assert '2200 F' in by_number[0]
+    rank_by_name = {row[2]: row[-1] for row in by_number}
     columns = {
         f'ranking_column_{toggle_id}': 'on'
         for toggle_id in RoundRobinGridScreenType().ranking_column_toggles(load_event())
@@ -338,7 +393,8 @@ def test_the_live_update_shows_the_order_and_the_columns(
     )
     assert response.status_code == 204
     by_rank = grid_rows(http.get(page).text)
-    assert [row[-1] for row in by_rank] == ['1', '2', '3', '4', '5', '6']
+    assert [rank_by_name[row[2]] for row in by_rank] == ['1', '2', '3', '4', '5', '6']
+    assert len(by_rank[0]) == len(by_number[0]) - 2
     assert all('2200 F' not in row for row in by_rank)
     # A modal opened while live shows the live values.
     modal = http.get(f'/screen-modal/update/{EVENT_ID}/{stored_screen.id}').text
@@ -355,4 +411,4 @@ def test_the_live_update_shows_the_order_and_the_columns(
             if screen.uniq_id == stored_screen.uniq_id
         )
     assert stored.round_robin_grid_by_rank
-    assert stored.ranking_hidden_columns == ['rating']
+    assert stored.ranking_hidden_columns == ['rating', 'grid_rank']
