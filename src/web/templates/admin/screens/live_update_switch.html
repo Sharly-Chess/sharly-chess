@@ -1,9 +1,9 @@
 {#- The heading of the layout of the edit modal of a screen or of a
     multi-screen, with the switch of its live update on its right: while it
     is on, the devices that show the screen show the layout (with the fields
-    of the players and results screens) and the alert message of the modal at once,
-    without them being stored, and the controls
-    shown on the screens change the fields of the modal (see
+    of the players, results and ranking screens) and the alert message of the
+    modal at once, without them being stored, and the controls shown on the
+    screens change the fields of the modal (see
     data.screens.live_layout). Needs `live_update`, given by the controller
     to the modals of an update only. -#}
 <div
@@ -46,9 +46,22 @@
             'background_color_checkbox', 'message_text', 'message_text_checkbox',
             'players_show_unpaired', 'players_player_format', 'players_board_format',
             'players_opponent_format', 'results_limit', 'results_max_age',
+            'ranking_min_points', 'ranking_max_points',
         ];
         // The fields typed in, sent after a pause.
-        const TYPED_FIELDS = ['message_text', 'results_limit', 'results_max_age'];
+        const TYPED_FIELDS = [
+            'message_text', 'results_limit', 'results_max_age', 'ranking_min_points',
+            'ranking_max_points',
+        ];
+        // The checkboxes of the columns of the ranking screens, sent with
+        // their marker.
+        const RANKING_COLUMNS = 'ranking_columns';
+        const RANKING_COLUMN_PREFIX = 'ranking_column_';
+        const rankingColumns = () => form.querySelectorAll(
+            `input[type="checkbox"][name^="${RANKING_COLUMN_PREFIX}"]`
+        );
+        const isLayoutField = (name) => LAYOUT_FIELDS.includes(name)
+            || (name.startsWith(RANKING_COLUMN_PREFIX) && field(RANKING_COLUMNS) !== null);
         const PLAYERS_FORMATS = [
             'players_player_format', 'players_board_format', 'players_opponent_format',
         ];
@@ -62,6 +75,7 @@
             const values = {};
             for (const name of [
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
+                'ranking_min_points', 'ranking_max_points',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
@@ -84,6 +98,14 @@
             for (const name of PLAYERS_FORMATS) {
                 if (field(name)) {
                     values[name] = field(name).value;
+                }
+            }
+            if (field(RANKING_COLUMNS)) {
+                values[RANKING_COLUMNS] = 'on';
+                for (const checkbox of rankingColumns()) {
+                    if (checkbox.checked) {
+                        values[checkbox.name] = 'on';
+                    }
                 }
             }
             // The text of a default message is kept: it is not shown.
@@ -119,7 +141,7 @@
         // sent once typed, not at each key, and a message or a number after a
         // pause.
         $(form).on('input change', '[name]', function (changeEvent) {
-            if (!toggle.checked || applying || !LAYOUT_FIELDS.includes(this.name)) {
+            if (!toggle.checked || applying || !isLayoutField(this.name)) {
                 return;
             }
             if (this.name === 'background_image' && changeEvent.type === 'input') {
@@ -170,9 +192,19 @@
                     fire(field('background_color'), 'input');
                 }
             }
-            for (const name of ['results_limit', 'results_max_age']) {
+            for (const name of [
+                'results_limit', 'results_max_age', 'ranking_min_points',
+                'ranking_max_points',
+            ]) {
                 if (name in values && field(name)) {
                     field(name).value = values[name] ?? '';
+                }
+            }
+            if ('ranking_hidden_columns' in values) {
+                for (const checkbox of rankingColumns()) {
+                    const toggleId = checkbox.name.slice(RANKING_COLUMN_PREFIX.length);
+                    checkbox.checked = !values.ranking_hidden_columns.includes(toggleId);
+                    fire(checkbox, 'change');
                 }
             }
             if ('players_show_unpaired' in values && field('players_show_unpaired')) {

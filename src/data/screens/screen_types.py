@@ -518,6 +518,14 @@ def _config_value[T](screen: Screen, field: str, stored: T) -> T:
     )
 
 
+def _family_config_value[T](family: Family, field: str, stored: T) -> T:
+    """The value of the configuration *field* of *family*: the one shown by
+    its live update while that is on, *stored* otherwise."""
+    return live_value(
+        family.event.uniq_id, live_key('family', family.uniq_id), field, stored
+    )
+
+
 class ScreenType(IdentifiableEntity, ABC):
     """A kind of screen (pairings, results, ranking, ...).
 
@@ -2405,7 +2413,11 @@ class ColumnTogglesScreenType(ScreenType, ABC):
         }
 
     def ranking_hidden_columns(self, screen: Screen) -> list[str]:
-        return _config_record(screen).ranking_hidden_columns
+        return _config_value(
+            screen,
+            'ranking_hidden_columns',
+            _config_record(screen).ranking_hidden_columns,
+        )
 
 
 class RankingScreenType(ColumnTogglesScreenType):
@@ -2507,6 +2519,11 @@ class RankingScreenType(ColumnTogglesScreenType):
     def form_template(self) -> str | None:
         return '/admin/screens/forms/ranking_form.html'
 
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/ranking_layout_form.html'
+
     @override
     def type_str(self, screen: Screen) -> str:
         return _('Crosstable') if self.ranking_crosstable(screen) else _('Ranking')
@@ -2524,10 +2541,14 @@ class RankingScreenType(ColumnTogglesScreenType):
         return _config_record(screen).ranking_round
 
     def ranking_min_points(self, screen: Screen) -> float | None:
-        return _config_record(screen).ranking_min_points
+        return _config_value(
+            screen, 'ranking_min_points', _config_record(screen).ranking_min_points
+        )
 
     def ranking_max_points(self, screen: Screen) -> float | None:
-        return _config_record(screen).ranking_max_points
+        return _config_value(
+            screen, 'ranking_max_points', _config_record(screen).ranking_max_points
+        )
 
     @override
     def build_columns(
@@ -2591,8 +2612,12 @@ class RankingScreenType(ColumnTogglesScreenType):
         stored = family.stored_family
         return self._card_context(
             stored.ranking_round,
-            stored.ranking_min_points,
-            stored.ranking_max_points,
+            _family_config_value(
+                family, 'ranking_min_points', stored.ranking_min_points
+            ),
+            _family_config_value(
+                family, 'ranking_max_points', stored.ranking_max_points
+            ),
             # A family generates several ranking screens; the round is not
             # shown on the family card (only on each screen).
             hide_round=True,
@@ -2617,8 +2642,12 @@ class RankingScreenType(ColumnTogglesScreenType):
         tournament = family.tournament
         stored = family.stored_family
         ranking_round = tournament.ranking.correct_round(stored.ranking_round)
-        min_points = stored.ranking_min_points
-        max_points = stored.ranking_max_points
+        min_points = _family_config_value(
+            family, 'ranking_min_points', stored.ranking_min_points
+        )
+        max_points = _family_config_value(
+            family, 'ranking_max_points', stored.ranking_max_points
+        )
         if tournament.is_team_tournament:
             from utils.enum import ScoreType
 

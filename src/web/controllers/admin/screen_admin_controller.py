@@ -1,4 +1,5 @@
 import asyncio
+import math
 import re
 from typing import Annotated, Any
 
@@ -40,8 +41,10 @@ from data.screens.screen_set import ScreenSet
 from data.screens.family import Family
 from data.screens.manager import ScreenTypeManager
 from data.screens.screen_types import (
+    ColumnTogglesScreenType,
     ImageScreenType,
     PlayersScreenType,
+    RankingScreenType,
     ResultsScreenType,
     ScreenType,
 )
@@ -158,6 +161,17 @@ PLAYERS_LIVE_FIELDS: tuple[str, ...] = (
 RESULTS_LIVE_FIELDS: tuple[str, ...] = ('results_limit', 'results_max_age')
 """The fields of the results screens that their live update shows."""
 
+RANKING_POINTS_LIVE_FIELDS: tuple[str, ...] = (
+    'ranking_min_points',
+    'ranking_max_points',
+)
+"""The points fields of the ranking screens that their live update shows."""
+
+
+def _points_form_value(value: float | None) -> str:
+    """A number of points as the edit modals show it."""
+    return '' if value is None else f'{value:g}'
+
 
 class ScreenAdminRenderer(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
@@ -195,11 +209,32 @@ class ScreenAdminRenderer(BaseEventAdminController):
             if field in values:
                 value = values[field]
                 overrides[field] = '' if value is None else str(value)
+        for field in RANKING_POINTS_LIVE_FIELDS:
+            if field in values:
+                overrides[field] = _points_form_value(values[field])
+        if 'ranking_hidden_columns' in values:
+            overrides['ranking_hidden_columns'] = list(values['ranking_hidden_columns'])
         if 'message_default' in values:
             overrides['message_text_checkbox'] = bool(values['message_default'])
         if 'message_text' in values:
             overrides['message_text'] = values['message_text']
         return overrides
+
+    @classmethod
+    def with_live_overrides(
+        cls, form_values: dict[str, Any], event_uniq_id: str, kind: str, uniq_id: str
+    ) -> dict[str, Any]:
+        """The edit form values *form_values* of the screen or family (*kind*)
+        *uniq_id*, with those its live update shows (see
+        `live_form_overrides`)."""
+        overrides = cls.live_form_overrides(event_uniq_id, kind, uniq_id)
+        hidden = overrides.pop('ranking_hidden_columns', None)
+        if hidden is not None:
+            prefix = ColumnTogglesScreenType.ranking_column_field('')
+            for field in form_values:
+                if field.startswith(prefix):
+                    overrides[field] = field.removeprefix(prefix) not in hidden
+        return form_values | overrides
 
     @staticmethod
     def live_update_context(
@@ -332,10 +367,11 @@ class ScreenAdminRenderer(BaseEventAdminController):
                     match action:
                         case 'update':
                             admin_screen = web_context.get_admin_screen()
-                            form_values = cls.screen_form_values(
-                                admin_screen
-                            ) | cls.live_form_overrides(
-                                event.uniq_id, 'screen', admin_screen.uniq_id
+                            form_values = cls.with_live_overrides(
+                                cls.screen_form_values(admin_screen),
+                                event.uniq_id,
+                                'screen',
+                                admin_screen.uniq_id,
                             )
                         case 'clone':
                             screen = web_context.get_admin_screen()
@@ -1364,6 +1400,20 @@ class ScreenAdminController(ScreenAdminRenderer):
                     values[field] = WebContext.read_int_field(
                         data, field, errors, minimum=0
                     )
+        if isinstance(screen_type, RankingScreenType):
+            for field in RANKING_POINTS_LIVE_FIELDS:
+                if field in data:
+                    try:
+                        points = WebContext.form_data_to_float(data, field, minimum=0)
+                        if points is not None and not math.isfinite(points):
+                            raise ValueError(points)
+                        values[field] = points
+                    except ValueError:
+                        errors[field] = 'a number is expected'
+            if screen_type.ranking_columns_marker in data:
+                values['ranking_hidden_columns'] = (
+                    screen_type.hidden_columns_form_value(data, event)
+                )
         if 'message_text_checkbox' in data:
             values['message_default'] = WebContext.form_data_to_bool(
                 data, 'message_text_checkbox'
@@ -1393,6 +1443,10 @@ class ScreenAdminController(ScreenAdminRenderer):
                     | 'results_max_age'
                 ):
                     form_values[field] = '' if value is None else str(value)
+                case 'ranking_min_points' | 'ranking_max_points':
+                    form_values[field] = _points_form_value(value)
+                case 'ranking_hidden_columns':
+                    form_values[field] = list(value or [])
                 case 'message_default':
                     form_values['message_text_checkbox'] = bool(value)
                 case 'message_text':

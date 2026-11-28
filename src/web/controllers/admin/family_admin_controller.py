@@ -341,10 +341,11 @@ class FamilyAdminController(BaseEventAdminController):
                     match action:
                         case 'update':
                             admin_family = web_context.get_admin_family()
-                            form_values = cls.family_form_values(
-                                admin_family
-                            ) | ScreenAdminRenderer.live_form_overrides(
-                                event.uniq_id, 'family', admin_family.uniq_id
+                            form_values = ScreenAdminRenderer.with_live_overrides(
+                                cls.family_form_values(admin_family),
+                                event.uniq_id,
+                                'family',
+                                admin_family.uniq_id,
                             )
                         case 'clone':
                             family = web_context.get_admin_family()

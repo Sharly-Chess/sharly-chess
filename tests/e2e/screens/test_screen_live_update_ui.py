@@ -207,3 +207,39 @@ class TestScreenLiveUpdate:
         modal.locator('[name="results_limit"]').fill('')
         expect(other_modal.locator('[name="results_limit"]')).to_have_value('')
         other_page.close()
+
+    def test_the_fields_of_a_ranking_screen_follow_the_modal(
+        self,
+        page: Page,
+        api_request_context: APIRequestContext,
+        tournament,
+    ):
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Live ranking',
+            ScreenType.RANKING,
+            {'init_set_tournament_ids': [tournament.id], 'public': True},
+        )
+        url = f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true'
+        page.goto(url)
+        modal = page.locator('.modal-dialog')
+        expect(modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(page)
+        other_page = page.context.new_page()
+        other_page.goto(url)
+        other_modal = other_page.locator('.modal-dialog')
+        expect(other_modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(other_page)
+
+        modal.locator('[name="live_update"]').check()
+        modal.locator('[name="ranking_min_points"]').fill('1.5')
+        modal.locator('[name="ranking_max_points"]').fill('3')
+        expect(other_modal.locator('[name="ranking_min_points"]')).to_have_value('1.5')
+        expect(other_modal.locator('[name="ranking_max_points"]')).to_have_value('3')
+        column = modal.locator('input[type="checkbox"][name^="ranking_column_"]').first
+        name = column.get_attribute('name')
+        expect(other_modal.locator(f'[name="{name}"]')).to_be_checked()
+        column.uncheck(force=True)
+        expect(other_modal.locator(f'[name="{name}"]')).not_to_be_checked()
+        other_page.close()

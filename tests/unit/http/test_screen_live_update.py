@@ -18,6 +18,7 @@ from litestar.testing import TestClient
 from data.screens.live_layout import live_key, live_layout
 from data.screens.screen import Screen
 from database.sqlite.event.event_database import EventDatabase
+from data.screens.screen_types import RankingScreenType
 from database.sqlite.event.event_store import StoredScreen
 from tests.test_config import ScreenType, TestUtils
 from tests.unit.http.client import ApiClient
@@ -411,6 +412,129 @@ def test_the_live_update_of_a_results_screen(
     assert live(lan, 'save', screen.uniq_id).status_code == 204
     stored = stored_screen(screen.id)
     assert (stored.results_limit, stored.results_max_age) == (None, 15)
+
+
+def ranking_content(client: TestClient, uniq_id: str) -> str:
+    """The page of a screen, without the times of its refresher."""
+    return re.sub(r"hx-headers='[^']*'", '', screen_page(client, uniq_id))
+
+
+def checkbox_checked(modal: str, field: str) -> bool:
+    tag = re.search(rf'<input[^>]*name="{field}"[^>]*>', modal)
+    assert tag is not None
+    return re.search(r'\schecked\b', tag.group(0)) is not None
+
+
+@pytest.mark.unit
+def test_the_live_update_of_a_ranking_screen(
+    http: TestClient, lan: TestClient, api: ApiClient, event: Fixtures
+):
+    screen = TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Live ranking screen',
+        ScreenType.RANKING,
+        {'init_set_tournament_ids': [EVENT.tournament().id], 'public': True},
+    )
+    loaded = EVENT.load()
+    toggle_ids = list(RankingScreenType().ranking_column_toggles(loaded))
+    hidden, shown = toggle_ids[0], toggle_ids[1]
+    before = ranking_content(lan, screen.uniq_id)
+    columns = {f'ranking_column_{toggle_id}': 'on' for toggle_id in toggle_ids[1:]}
+    response = live(
+        http,
+        'start',
+        screen.uniq_id,
+        ranking_min_points=100,
+        ranking_max_points=200.5,
+        ranking_columns='on',
+        **columns,
+    )
+    assert response.status_code == 204
+    # Nobody has 100 points: the screen shows no player.
+    assert screen_page(lan, screen.uniq_id) != before
+    # A modal opened while live shows the live values.
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
+    for field, value in (
+        ('ranking_min_points', '100'),
+        ('ranking_max_points', '200.5'),
+    ):
+        tag = re.search(rf'<input[^>]*name="{field}"[^>]*>', modal)
+        assert tag is not None
+        assert f'value="{value}"' in tag.group(0)
+    assert not checkbox_checked(modal, f'ranking_column_{hidden}')
+    assert checkbox_checked(modal, f'ranking_column_{shown}')
+    # A number of points that is not a positive number is refused.
+    assert_refused(live(lan, 'update', screen.uniq_id, ranking_min_points='x'), 400)
+    assert_refused(live(lan, 'update', screen.uniq_id, ranking_max_points=-1), 400)
+    assert_refused(live(lan, 'update', screen.uniq_id, ranking_max_points='inf'), 400)
+    stored = stored_screen(screen.id)
+    assert (stored.ranking_min_points, stored.ranking_hidden_columns) == (None, [])
+    # Turning the live update off brings the stored values back.
+    assert live(http, 'stop', screen.uniq_id).status_code == 204
+    assert ranking_content(lan, screen.uniq_id) == before
+    assert (
+        live(
+            http,
+            'start',
+            screen.uniq_id,
+            ranking_min_points='',
+            ranking_max_points=200.5,
+            ranking_columns='on',
+            **columns,
+        ).status_code
+        == 204
+    )
+    assert live(lan, 'save', screen.uniq_id).status_code == 204
+    stored = stored_screen(screen.id)
+    assert (
+        stored.ranking_min_points,
+        stored.ranking_max_points,
+        stored.ranking_hidden_columns,
+    ) == (None, 200.5, [hidden])
+
+
+@pytest.mark.unit
+def test_the_live_update_of_a_ranking_family(
+    http: TestClient, lan: TestClient, api: ApiClient, event: Fixtures
+):
+    family_uniq_id = 'test-screen-live-update-ranking-family'
+    TestUtils.create_family(
+        api,
+        EVENT_ID,
+        EVENT.tournament().stored_tournament,
+        family_uniq_id,
+        ScreenType.RANKING,
+        {'parts': 2, 'public': True},
+    )
+    loaded = EVENT.load()
+    family = next(
+        family
+        for family in loaded.families_by_id.values()
+        if family.uniq_id == family_uniq_id
+    )
+    assert family.screen_type.family_item_range(family).item_count > 0
+    assert (
+        live(
+            http, 'start', family_uniq_id, 'family', ranking_min_points=100
+        ).status_code
+        == 204
+    )
+    # Nobody has 100 points: the first page shows no player.
+    # Nobody has 100 points: the family shows no player.
+    assert family.screen_type.family_item_range(family).item_count == 0
+    modal = http.get(f'/family-modal/update/{EVENT_ID}/{family.id}').text
+    tag = re.search(r'<input[^>]*name="ranking_min_points"[^>]*>', modal)
+    assert tag is not None
+    assert 'value="100"' in tag.group(0)
+    assert live(lan, 'save', family_uniq_id, 'family').status_code == 204
+    with EventDatabase(EVENT_ID) as database:
+        stored = next(
+            stored
+            for stored in database.load_stored_families()
+            if stored.uniq_id == family_uniq_id
+        )
+    assert stored.ranking_min_points == 100
 
 
 @pytest.mark.unit
