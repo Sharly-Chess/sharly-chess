@@ -14,26 +14,30 @@ SCREEN_NAME = 'Live'
 
 
 @pytest.fixture(autouse=True)
-def screen(api_request_context: APIRequestContext):
+def tournament(api_request_context: APIRequestContext):
     TestUtils.create_event(
         EVENT_ID,
         via_api_request_context=api_request_context,
         overrides={'public': True},
     )
-    tournament = TestUtils.create_tournament(
+    yield TestUtils.create_tournament(
         EVENT_ID,
         'Open',
         json_file='test-screens',
         via_api_request_context=api_request_context,
     )
-    yield TestUtils.create_screen(
+    TestUtils.delete_event(EVENT_ID, via_api_request_context=api_request_context)
+
+
+@pytest.fixture
+def screen(api_request_context: APIRequestContext, tournament):
+    return TestUtils.create_screen(
         api_request_context,
         EVENT_ID,
         SCREEN_NAME,
         ScreenType.BOARDS,
         {'init_set_tournament_ids': [tournament.id], 'public': True},
     )
-    TestUtils.delete_event(EVENT_ID, via_api_request_context=api_request_context)
 
 
 @pytest.mark.e2e
@@ -132,5 +136,41 @@ class TestScreenLiveUpdate:
         expect(lan_page.locator('#alert-message-text')).to_have_text('Silence please')
         expect(other_modal.locator('[name="message_text"]')).to_have_value(
             'Silence please'
+        )
+        other_page.close()
+
+    def test_the_fields_of_a_players_screen_follow_the_modal(
+        self,
+        page: Page,
+        lan_page: Page,
+        api_request_context: APIRequestContext,
+        tournament,
+    ):
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Live players',
+            ScreenType.PLAYERS,
+            {'init_set_tournament_ids': [tournament.id], 'public': True},
+        )
+        lan_page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
+        expect(lan_page.locator('#user-screen-content')).to_be_attached()
+        url = f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true'
+        page.goto(url)
+        modal = page.locator('.modal-dialog')
+        expect(modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(page)
+        other_page = page.context.new_page()
+        other_page.goto(url)
+        other_modal = other_page.locator('.modal-dialog')
+        expect(other_modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(other_page)
+
+        modal.locator('[name="live_update"]').check()
+        expect(lan_page.locator('#screen-control-panel')).to_be_visible()
+        modal.locator('[name="players_board_format"]').select_option('4', force=True)
+        expect(other_modal.locator('[name="players_board_format"]')).to_have_value('4')
+        expect(lan_page.locator('#user-screen-content')).to_contain_text(
+            'Board and Colour'
         )
         other_page.close()

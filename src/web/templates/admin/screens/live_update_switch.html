@@ -1,7 +1,8 @@
 {#- The heading of the layout of the edit modal of a screen or of a
     multi-screen, with the switch of its live update on its right: while it
-    is on, the devices that show the screen show the layout and the alert
-    message of the modal at once, without them being stored, and the controls
+    is on, the devices that show the screen show the layout (with the fields
+    of the players screens) and the alert message of the modal at once,
+    without them being stored, and the controls
     shown on the screens change the fields of the modal (see
     data.screens.live_layout). Needs `live_update`, given by the controller
     to the modals of an update only. -#}
@@ -43,6 +44,11 @@
             'columns', 'font_size', 'timer_id', 'background_image',
             'background_image_upload', 'background_blurred', 'background_color',
             'background_color_checkbox', 'message_text', 'message_text_checkbox',
+            'players_show_unpaired', 'players_player_format', 'players_board_format',
+            'players_opponent_format',
+        ];
+        const PLAYERS_FORMATS = [
+            'players_player_format', 'players_board_format', 'players_opponent_format',
         ];
         const field = (name) => form.querySelector(`[name="${name}"]`);
         let applying = false;
@@ -67,6 +73,14 @@
             if (field('background_color')) {
                 values.background_color = field('background_color_checkbox')?.checked
                     ? '' : field('background_color').value;
+            }
+            if (field('players_show_unpaired')) {
+                values.players_show_unpaired = field('players_show_unpaired').checked ? 'on' : '';
+            }
+            for (const name of PLAYERS_FORMATS) {
+                if (field(name)) {
+                    values[name] = field(name).value;
+                }
             }
             // The text of a default message is kept: it is not shown.
             if (field('message_text')) {
@@ -149,6 +163,15 @@
                 if (values.background_color) {
                     field('background_color').value = values.background_color;
                     fire(field('background_color'), 'input');
+                }
+            }
+            if ('players_show_unpaired' in values && field('players_show_unpaired')) {
+                field('players_show_unpaired').checked = values.players_show_unpaired;
+                fire(field('players_show_unpaired'), 'change');
+            }
+            for (const name of PLAYERS_FORMATS) {
+                if (name in values && field(name)) {
+                    $(field(name)).val(values[name]).trigger('change');
                 }
             }
             if ('message_text_checkbox' in values && field('message_text')) {

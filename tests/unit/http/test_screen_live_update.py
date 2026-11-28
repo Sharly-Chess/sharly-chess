@@ -331,6 +331,58 @@ def test_the_alert_message_of_a_multi_screen_is_that_of_its_family(
 
 
 @pytest.mark.unit
+def test_the_live_update_of_a_players_screen(
+    http: TestClient, lan: TestClient, api: ApiClient, event: Fixtures
+):
+    screen = TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Live players screen',
+        ScreenType.PLAYERS,
+        {'init_set_tournament_ids': [EVENT.tournament().id], 'public': True},
+    )
+    stored = stored_screen(screen.id)
+    shown = {
+        'players_show_unpaired': stored.players_show_unpaired,
+        'players_player_format': stored.players_player_format,
+        'players_board_format': stored.players_board_format,
+        'players_opponent_format': stored.players_opponent_format,
+    }
+    before = screen_page(lan, screen.uniq_id)
+    response = live(
+        http,
+        'start',
+        screen.uniq_id,
+        players_show_unpaired='' if shown['players_show_unpaired'] else 'on',
+        players_player_format=1,
+        players_board_format=4,
+        players_opponent_format=1,
+    )
+    assert response.status_code == 204
+    assert screen_page(lan, screen.uniq_id) != before
+    # A modal opened while live shows the live values.
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
+    board_format = re.search(
+        r'<select[^>]*name="players_board_format".*?</select>', modal, re.S
+    )
+    assert board_format is not None
+    assert re.search(r'<option[^>]*value="4"[^>]*selected', board_format.group(0))
+    # A format that does not exist is refused.
+    assert_refused(live(lan, 'update', screen.uniq_id, players_board_format=99), 400)
+    assert (
+        stored_screen(screen.id).players_board_format == shown['players_board_format']
+    )
+    assert live(lan, 'save', screen.uniq_id).status_code == 204
+    stored = stored_screen(screen.id)
+    assert (
+        stored.players_show_unpaired,
+        stored.players_player_format,
+        stored.players_board_format,
+        stored.players_opponent_format,
+    ) == (not shown['players_show_unpaired'], 1, 4, 1)
+
+
+@pytest.mark.unit
 def test_the_edit_modal_offers_the_live_update_on_an_update_only(
     http: TestClient, event: Fixtures
 ):

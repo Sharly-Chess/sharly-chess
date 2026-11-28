@@ -23,9 +23,13 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'background_blurred',
     'message_default',
     'message_text',
+    'players_show_unpaired',
+    'players_player_format',
+    'players_board_format',
+    'players_opponent_format',
 )
-"""The fields that the live update shows: those of the layout, and the alert
-message."""
+"""The fields that the live update shows: those of the layout (with those of
+the players screens), and the alert message."""
 
 _live_layouts: dict[tuple[str, str], dict[str, Any]] = {}
 

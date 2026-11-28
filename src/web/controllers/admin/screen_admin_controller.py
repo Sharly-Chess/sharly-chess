@@ -39,9 +39,14 @@ from data.screens.screen import Screen
 from data.screens.screen_set import ScreenSet
 from data.screens.family import Family
 from data.screens.manager import ScreenTypeManager
-from data.screens.screen_types import ImageScreenType, ScreenType
+from data.screens.screen_types import ImageScreenType, PlayersScreenType, ScreenType
 from utils import Utils
-from utils.enum import BoardSelectionMode
+from utils.enum import (
+    BoardSelectionMode,
+    PlayersScreenBoardFormat,
+    PlayersScreenOpponentFormat,
+    PlayersScreenPlayerFormat,
+)
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import (
     StoredFamily,
@@ -137,6 +142,15 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
         }
 
 
+PLAYERS_LIVE_FIELDS: tuple[str, ...] = (
+    'players_show_unpaired',
+    'players_player_format',
+    'players_board_format',
+    'players_opponent_format',
+)
+"""The fields of the players screens that their live update shows."""
+
+
 class ScreenAdminRenderer(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
@@ -166,6 +180,9 @@ class ScreenAdminRenderer(BaseEventAdminController):
             uploaded = image.startswith('data:')
             overrides['background_image'] = '' if uploaded else image
             overrides['background_image_upload'] = image if uploaded else ''
+        for field in PLAYERS_LIVE_FIELDS:
+            if field in values:
+                overrides[field] = values[field]
         if 'message_default' in values:
             overrides['message_text_checkbox'] = bool(values['message_default'])
         if 'message_text' in values:
@@ -1314,6 +1331,21 @@ class ScreenAdminController(ScreenAdminRenderer):
                 if color and not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
                     errors['background_color'] = 'invalid colour'
                 values['background_color'] = color or None
+        if isinstance(screen_type, PlayersScreenType):
+            if 'players_show_unpaired' in data:
+                values['players_show_unpaired'] = WebContext.form_data_to_bool(
+                    data, 'players_show_unpaired'
+                )
+            for field, formats in (
+                ('players_player_format', PlayersScreenPlayerFormat),
+                ('players_board_format', PlayersScreenBoardFormat),
+                ('players_opponent_format', PlayersScreenOpponentFormat),
+            ):
+                if field in data:
+                    value = WebContext.read_int_field(data, field, errors)
+                    if value is None or value not in set(formats):
+                        errors[field] = 'unknown format'
+                    values[field] = value
         if 'message_text_checkbox' in data:
             values['message_default'] = WebContext.form_data_to_bool(
                 data, 'message_text_checkbox'
@@ -1333,8 +1365,14 @@ class ScreenAdminController(ScreenAdminRenderer):
             match field:
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
-                case 'background_blurred':
+                case 'background_blurred' | 'players_show_unpaired':
                     form_values[field] = bool(value)
+                case (
+                    'players_player_format'
+                    | 'players_board_format'
+                    | 'players_opponent_format'
+                ):
+                    form_values[field] = '' if value is None else str(value)
                 case 'message_default':
                     form_values['message_text_checkbox'] = bool(value)
                 case 'message_text':

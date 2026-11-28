@@ -15,6 +15,7 @@ from data.wizard import (
     WizardTournamentsQuestion,
 )
 from common.sharly_chess_config import SharlyChessConfig
+from data.screens.live_layout import live_key, live_value
 from plugins.manager import plugin_manager
 from utils.entity import IdentifiableEntity
 from utils.enum import (
@@ -507,6 +508,14 @@ def _config_record(screen: Screen) -> StoredScreen | StoredFamily:
     if screen.family is None:
         raise RuntimeError('Family reference unexpectedly None')
     return screen.family.stored_family
+
+
+def _config_value[T](screen: Screen, field: str, stored: T) -> T:
+    """The value of the configuration *field* of *screen*: the one shown by the
+    live update it follows while that is on, *stored* otherwise."""
+    return live_value(
+        screen.event.uniq_id, live_key(*screen.live_target), field, stored
+    )
 
 
 class ScreenType(IdentifiableEntity, ABC):
@@ -1894,7 +1903,11 @@ class PlayersScreenType(ScreenType):
 
     @override
     def shows_unpaired_players(self, screen: Screen) -> bool:
-        value = _config_record(screen).players_show_unpaired
+        value = _config_value(
+            screen,
+            'players_show_unpaired',
+            _config_record(screen).players_show_unpaired,
+        )
         assert value is not None
         return value
 
@@ -1947,17 +1960,27 @@ class PlayersScreenType(ScreenType):
         return _players_numbers_str(screen_set)
 
     def player_format(self, screen: Screen) -> PlayersScreenPlayerFormat:
-        value = _config_record(screen).players_player_format
+        value = _config_value(
+            screen,
+            'players_player_format',
+            _config_record(screen).players_player_format,
+        )
         assert value is not None
         return PlayersScreenPlayerFormat(value)
 
     def board_format(self, screen: Screen) -> PlayersScreenBoardFormat:
-        value = _config_record(screen).players_board_format
+        value = _config_value(
+            screen, 'players_board_format', _config_record(screen).players_board_format
+        )
         assert value is not None
         return PlayersScreenBoardFormat(value)
 
     def opponent_format(self, screen: Screen) -> PlayersScreenOpponentFormat:
-        value = _config_record(screen).players_opponent_format
+        value = _config_value(
+            screen,
+            'players_opponent_format',
+            _config_record(screen).players_opponent_format,
+        )
         assert value is not None
         return PlayersScreenOpponentFormat(value)
 
