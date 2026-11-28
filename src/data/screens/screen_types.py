@@ -3282,6 +3282,11 @@ class ImageScreenType(ScreenType):
 
     @property
     @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/image_layout_form.html'
+
+    @property
+    @override
     def multiple_edit_form_template(self) -> str | None:
         # The image of each screen is its own.
         return None

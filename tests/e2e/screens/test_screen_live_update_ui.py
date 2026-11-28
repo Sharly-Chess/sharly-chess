@@ -262,3 +262,45 @@ class TestScreenLiveUpdate:
         expect(other_modal.locator(others)).not_to_be_checked()
         expect(other_modal.locator(first)).to_be_checked()
         other_page.close()
+
+    def test_the_alert_message_of_an_image_screen_follows_the_modal(
+        self, page: Page, lan_page: Page, api_request_context: APIRequestContext
+    ):
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Live image',
+            ScreenType.IMAGE,
+            {
+                'public': True,
+                'background_image_upload': (
+                    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAf'
+                    'FcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='
+                ),
+            },
+        )
+        lan_page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
+        expect(lan_page.locator('#user-screen-content')).to_be_attached()
+        url = f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true'
+        page.goto(url)
+        modal = page.locator('.modal-dialog')
+        expect(modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(page)
+        other_page = page.context.new_page()
+        other_page.goto(url)
+        other_modal = other_page.locator('.modal-dialog')
+        expect(other_modal).to_be_visible()
+        TestUtils.wait_for_htmx_idle(other_page)
+
+        modal.locator('[name="live_update"]').check()
+        use_default = modal.locator('[name="message_text_checkbox"]')
+        if use_default.is_checked():
+            use_default.uncheck()
+        modal.locator('[name="message_text"]').fill('Image please')
+        expect(lan_page.locator('#alert-message-text')).to_have_text('Image please')
+        expect(other_modal.locator('[name="message_text"]')).to_have_value(
+            'Image please'
+        )
+        modal.locator('[name="background_blurred"]').check(force=True)
+        expect(other_modal.locator('[name="background_blurred"]')).to_be_checked()
+        other_page.close()

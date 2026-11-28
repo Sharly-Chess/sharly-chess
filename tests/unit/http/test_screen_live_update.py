@@ -268,6 +268,41 @@ def test_the_live_update_of_an_image_screen(
 
 
 @pytest.mark.unit
+def test_the_modal_of_an_image_screen_has_a_content_section(
+    http: TestClient, event: Fixtures
+):
+    screen = event.image_screen
+    modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
+    content = modal.index('>Content<')
+    layout = modal.index('>Layout<')
+    # The image is the content; the background and the alert message are
+    # the layout.
+    assert content < modal.index('name="background_image"') < layout
+    assert layout < modal.index('name="background_blurred"')
+    assert layout < modal.index('name="message_text"')
+
+
+@pytest.mark.unit
+def test_the_alert_message_of_an_image_screen(
+    http: TestClient, lan: TestClient, event: Fixtures
+):
+    screen = event.image_screen
+    assert 'Image message' not in screen_page(lan, screen.uniq_id)
+    response = live(
+        http,
+        'start',
+        screen.uniq_id,
+        message_text_checkbox='',
+        message_text='Image message',
+    )
+    assert response.status_code == 204
+    assert 'Image message' in screen_page(lan, screen.uniq_id)
+    assert live(lan, 'save', screen.uniq_id).status_code == 204
+    stored = stored_screen(screen.id)
+    assert (stored.message_default, stored.message_text) == (False, 'Image message')
+
+
+@pytest.mark.unit
 def test_the_live_update_shows_the_alert_message(
     http: TestClient, lan: TestClient, event: Fixtures
 ):
