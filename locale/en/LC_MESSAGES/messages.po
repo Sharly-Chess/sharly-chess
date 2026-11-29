@@ -2557,6 +2557,9 @@ msgstr ""
 msgid "Choose the screens that display the timer"
 msgstr ""
 
+msgid "Choose the tournament to add the players to."
+msgstr ""
+
 msgid "Choose what to show"
 msgstr ""
 
