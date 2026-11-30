@@ -28,6 +28,7 @@ from common.installation_checker import InstallationChecker
 from common.logger import get_logger, set_logging_config
 from common.network import NetworkMonitor
 from common.sharly_chess_config import SharlyChessConfig
+from common.usage_statistics import UsageStatistics
 from data.input_output import DataSourceManager
 from data.snapshot_worker import SnapshotScheduler
 from database.sqlite.local_source_database import LocalSourceDatabaseManager
@@ -278,6 +279,7 @@ class ServerEngine:
                 self.on_ready()
 
         SnapshotScheduler.start()
+        UsageStatistics.start()
 
         logging_config = set_logging_config(
             console_log_level=sc_config.console_log_level,
