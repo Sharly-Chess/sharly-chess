@@ -376,6 +376,72 @@ def test_search_pages(national_database: KnsbDatabase) -> None:
     ] == ['Christine', 'Dupont']
 
 
+@pytest.fixture
+def compound_names_database() -> KnsbDatabase:
+    connection = sqlite3.connect(':memory:')
+    connection.row_factory = sqlite3.Row
+    database = KnsbDatabase()
+    connection.executescript(database._schema)
+    rows = [
+        NationalPlayerRow('1', 'Herbaut', 'Leon', 2000),
+        NationalPlayerRow('2', 'Le Hazif', 'Herve', 2000),
+        NationalPlayerRow('3', 'Le Her', 'Clement', 2000),
+        NationalPlayerRow('4', 'Duhert', 'Marc', 2000),
+        NationalPlayerRow('5', 'Aubry', 'Pascal', 2000),
+        NationalPlayerRow('6', 'Aubert', 'Jean-Pascal', 2000),
+        NationalPlayerRow('7', "D'Aubigny", 'Pascal', 2000),
+    ]
+    connection.executemany(
+        'INSERT INTO player VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [row.params for row in rows],
+    )
+    connection.commit()
+    database.database = connection
+    database.cursor = connection.cursor()
+    return database
+
+
+def _searched_names(database: KnsbDatabase, string: str) -> list[str]:
+    return [
+        f'{player.last_name} {player.first_name}'
+        for player in database.search_player(string, 'NED', 0, None, {})
+    ]
+
+
+@pytest.mark.unit
+def test_search_ranks_a_compound_last_name_as_a_last_name(
+    compound_names_database: KnsbDatabase,
+) -> None:
+    assert _searched_names(compound_names_database, 'le her') == [
+        'LE HER Clement',
+        'HERBAUT Leon',
+        'LE HAZIF Herve',
+    ]
+
+
+@pytest.mark.unit
+def test_search_ranks_a_later_word_of_the_last_name_as_a_first_name(
+    compound_names_database: KnsbDatabase,
+) -> None:
+    assert _searched_names(compound_names_database, 'her') == [
+        'HERBAUT Leon',
+        'LE HAZIF Herve',
+        'LE HER Clement',
+        'DUHERT Marc',
+    ]
+
+
+@pytest.mark.unit
+def test_search_keeps_the_order_of_a_first_name_and_a_last_name(
+    compound_names_database: KnsbDatabase,
+) -> None:
+    assert _searched_names(compound_names_database, 'pascal aub') == [
+        'AUBRY Pascal',
+        'AUBERT Jean-Pascal',
+        "D'AUBIGNY Pascal",
+    ]
+
+
 @pytest.mark.unit
 def test_populate_stores_the_rows(tmp_path: Path) -> None:
     file = _write(

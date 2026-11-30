@@ -3,6 +3,7 @@ in-memory database: these tests check what they are built from."""
 
 import asyncio
 import re
+import sqlite3
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -165,3 +166,70 @@ def test_name_keys_bind_both_ways_of_holding_an_apostrophe() -> None:
     assert query % tuple(f'@P{i}' for i in range(len(params)))
     assert abbreviation_params == ["O'NEILL", "O'N%"]
     assert abbreviation_query % tuple(f'@P{i}' for i in range(len(abbreviation_params)))
+
+
+def _ranked_players(search: str) -> list[tuple[str, str, int]]:
+    """The last name, first name and rank of a few players in the order of
+    the search, the CASE blocks being plain enough SQL for SQLite to run."""
+    connection = sqlite3.connect(':memory:')
+    connection.execute('CREATE TABLE joueur (Ref, Nom, Prenom, Federation)')
+    connection.executemany(
+        'INSERT INTO joueur VALUES (?, ?, ?, ?)',
+        [
+            (1, 'HERBAUT', 'LEON', 'FRA'),
+            (2, 'LE HAZIF', 'HERVE', 'FRA'),
+            (3, 'LE HER', 'CLEMENT', 'FRA'),
+            (4, 'DUHERT', 'MARC', 'FRA'),
+            (5, 'AUBRY', 'PASCAL', 'FRA'),
+            (6, 'AUBERT', 'JEAN-PASCAL', 'FRA'),
+            (7, "D'AUBIGNY", 'PASCAL', 'FRA'),
+        ],
+    )
+    name_search = _QueryCapture()._name_search(search, 'FRA', None)
+    rows = connection.execute(
+        f'SELECT Nom, Prenom, {name_search.rank} FROM joueur '
+        f'ORDER BY {name_search.order_by}'.replace('%s', '?'),
+        name_search.rank_params * 2,
+    ).fetchall()
+    connection.close()
+    return rows
+
+
+def _ranked_names(search: str) -> list[str]:
+    return [
+        f'{last_name} {first_name}'
+        for last_name, first_name, _ in _ranked_players(search)
+    ]
+
+
+def test_a_compound_last_name_ranks_as_a_last_name() -> None:
+    assert _ranked_names('LE HER')[:3] == [
+        'LE HER CLEMENT',
+        'HERBAUT LEON',
+        'LE HAZIF HERVE',
+    ]
+
+
+def test_a_later_word_of_the_last_name_ranks_as_a_first_name() -> None:
+    names = _ranked_names('HER')
+    assert names[:3] == ['HERBAUT LEON', 'LE HAZIF HERVE', 'LE HER CLEMENT']
+    assert names.index('LE HER CLEMENT') < names.index('DUHERT MARC')
+
+
+def test_a_first_name_and_a_last_name_keep_their_order() -> None:
+    assert _ranked_names('PASCAL AUB')[:3] == [
+        'AUBRY PASCAL',
+        'AUBERT JEAN-PASCAL',
+        "D'AUBIGNY PASCAL",
+    ]
+
+
+@pytest.mark.parametrize('search', ['LE HER', 'HER', 'PASCAL AUB'])
+def test_the_first_players_have_their_last_name_started_by_some_word(
+    search: str,
+) -> None:
+    # They are looked for among the last names some word starts
+    words = search.split()
+    for last_name, _first_name, rank in _ranked_players(search):
+        if rank < len(words):
+            assert any(last_name.startswith(word) for word in words)
