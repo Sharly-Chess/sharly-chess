@@ -33,7 +33,6 @@
             {% endfor %}
         </div>
         <div class="display-tabs-end">
-            {{ admin_macros.not_in_fide_mode_badge(admin_event.tournaments | selectattr('left_fide_mode') | list) }}
             {% if admin_event.screens_fake_data or admin_event.tournaments_for_fake_data %}
                 {% call components.button(
                     _('Fake data'),
