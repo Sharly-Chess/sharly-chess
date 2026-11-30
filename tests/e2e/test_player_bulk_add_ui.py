@@ -178,3 +178,39 @@ def test_the_bulk_filters_start_open_on_licensed_players_alone(page: Page, event
     expect(page.locator('#modal-form')).to_be_visible()
     expect(page.locator('#search-criteria-collapse')).to_be_hidden()
     expect(page.locator('#filter-form [name="ffe_licence_filter"]')).to_have_value('')
+
+
+@pytest.fixture
+def two_tournament_event() -> Iterator[str]:
+    TestUtils.create_event(EVENT_ID)
+    TestUtils.create_tournament(EVENT_ID, 'Open')
+    TestUtils.create_tournament(EVENT_ID, 'Youth')
+    yield EVENT_ID
+    TestUtils.delete_event(EVENT_ID)
+
+
+@pytest.mark.e2e
+def test_the_players_ticked_wait_for_the_tournament_and_say_so(
+    page: Page, two_tournament_event: str
+):
+    """With several tournaments, none is chosen at first: the players ticked
+    cannot be added until one is, and the modal says why."""
+    _open_modal(page, two_tournament_event)
+    submit = page.get_by_test_id('bulk-add-submit')
+    needed = page.get_by_test_id('bulk-add-tournament-needed')
+    expect(submit).to_be_disabled()
+    expect(needed).to_be_hidden()
+
+    page.locator('#search-input').press_sequentially('alpha')
+    results = page.locator('#search-results .bulk-add-result')
+    expect(results).to_have_count(2)
+    TestUtils.wait_for_htmx_idle(page)
+    results.first.click()
+    expect(submit).to_contain_text('(1)')
+    expect(submit).to_be_disabled()
+    expect(needed).to_be_visible()
+
+    page.locator('#tournament-id + .select2').click()
+    page.locator('.select2-results__option', has_text='Youth').click()
+    expect(submit).to_be_enabled()
+    expect(needed).to_be_hidden()

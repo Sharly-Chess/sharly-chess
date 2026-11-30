@@ -28,6 +28,9 @@
                 select_options=tournament_options,
                 data=data, errors=errors
             ) }}
+            <div id="bulk-add-tournament-needed" class="form-text text-danger d-none" data-testid="bulk-add-tournament-needed">
+                {{ _('Choose the tournament to add the players to.') }}
+            </div>
         {% endif %}
         <div id="bulk-add-inputs"></div>
     </form>
@@ -110,6 +113,8 @@
         function refreshBulkAddSubmit() {
             const placed = $('#team-id').length > 0 || Boolean($('#tournament-id').val());
             $('#bulk-add-submit').prop('disabled', !bulkAddPicks.size || !placed);
+            // Without it, nothing would tell why the players ticked cannot be added
+            $('#bulk-add-tournament-needed').toggleClass('d-none', !bulkAddPicks.size || placed);
         }
 
         function renderBulkAddPicks() {

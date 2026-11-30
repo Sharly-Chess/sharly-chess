@@ -2557,6 +2557,9 @@ msgstr "Choisissez les écrans et les écrans rotatifs qui affichent ce chronom�
 msgid "Choose the screens that display the timer"
 msgstr "Choisir les écrans qui affichent le chronomètre"
 
+msgid "Choose the tournament to add the players to."
+msgstr "Choisir le tournoi dans lequel ajouter les joueur·euses."
+
 msgid "Choose what to show"
 msgstr "Choisissez ce qui est affiché"
 
