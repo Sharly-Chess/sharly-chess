@@ -188,31 +188,8 @@ class FfeDatabase(GitHubLocalSourcePlayerDatabase):
             filter_conditions + [f'({condition})' for condition in token_conditions]
         )
 
-        # We build one CASE block that sorts best → worst
-        order_clauses = []
-        for token in tokens:
-            order_clauses.append("""
-                CASE
-                    WHEN last_name LIKE ? AND federation = ? THEN 0
-                    WHEN first_name LIKE ? AND federation = ? THEN 1
-                    WHEN (last_name LIKE ? OR first_name LIKE ?) THEN 2
-                    WHEN federation = ? THEN 3
-                    ELSE 4
-                END
-            """)
-
-            # Params for this token in the same order
-            params += [
-                f'{token}%',
-                federation,
-                f'{token}%',
-                federation,
-                f'{token}%',
-                f'{token}%',
-                federation,
-            ]
-
-        order_expr = ' + '.join(order_clauses)
+        order_expr, rank_params = self._name_rank(tokens, federation)
+        params += rank_params
 
         query: str = f"""
             SELECT *

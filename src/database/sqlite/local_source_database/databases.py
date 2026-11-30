@@ -1035,6 +1035,49 @@ class LocalSourcePlayerDatabase(LocalSourceDatabase, ABC):
         """Search a player in the database.
         Returns maximum *limit* results (no limit if *limit* is None)."""
 
+    @staticmethod
+    def _name_rank(tokens: list[str], federation: str) -> tuple[str, list[str]]:
+        """The number of points of a player of the `last_name`, `first_name`
+        and `federation` columns for the words of a search, the lower the
+        better, and its parameters."""
+        # We build one CASE block that sorts best → worst
+        order_clauses: list[str] = []
+        params: list[str] = []
+        for index, token in enumerate(tokens):
+            # A word continuing the last name the previous words start ranks
+            # as one starting it (LE HER for "le her"), the start of a later
+            # word of the last name as a first name (LE HER for "her")
+            starts: list[str] = [f'{token}%']
+            if index:
+                starts.append(f'{" ".join(tokens[: index + 1])}%')
+            inner_starts: list[str] = [f'% {token}%'] if len(token) >= 3 else []
+            start_matches = ' OR '.join(['last_name LIKE ?'] * len(starts))
+            first_name_matches = ' OR '.join(
+                ['first_name LIKE ?'] + ['last_name LIKE ?'] * len(inner_starts)
+            )
+            order_clauses.append(f"""
+                CASE
+                    WHEN ({start_matches}) AND federation = ? THEN 0
+                    WHEN ({first_name_matches}) AND federation = ? THEN 1
+                    WHEN (last_name LIKE ? OR first_name LIKE ?) THEN 2
+                    WHEN federation = ? THEN 3
+                    ELSE 4
+                END
+            """)
+
+            # Params for this token in the same order
+            params += [
+                *starts,
+                federation,
+                f'{token}%',
+                *inner_starts,
+                federation,
+                f'{token}%',
+                f'{token}%',
+                federation,
+            ]
+        return ' + '.join(order_clauses), params
+
 
 class GitHubLocalSourcePlayerDatabase(
     GitHubLocalSourceDatabase, LocalSourcePlayerDatabase, ABC
