@@ -239,6 +239,10 @@ class SharlyChessConfig(metaclass=Singleton):
         return self.stored_config.check_beta_versions
 
     @property
+    def usage_statistics(self) -> bool:
+        return self.stored_config.usage_statistics
+
+    @property
     def last_notified_version(self) -> Version | None:
         stored_value = self.stored_config.last_notified_version
         if not stored_value:
