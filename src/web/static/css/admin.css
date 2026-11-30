@@ -1723,6 +1723,34 @@ tr.live-updated > td {
     border-left: 2px solid var(--bs-primary);
 }
 
-.bulk-add-results {
-    max-height: 60vh;
+/* The list of the players to tick takes the height the rest of the modal
+   leaves, so that the modal does not scroll */
+#player-bulk-add-modal .modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+#player-bulk-add-modal #player-search-widget {
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+
+    & > .col-12 {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-height: 0;
+    }
+}
+
+#player-bulk-add-modal .bulk-add-results,
+#player-bulk-add-modal #bulk-add-selected {
+    flex: 1 1 0;
+    min-height: 6rem;
+    overflow-y: auto;
+}
+
+#player-bulk-add-modal .bulk-add-showing-selected #player-search-widget {
+    flex: 0 0 auto;
 }

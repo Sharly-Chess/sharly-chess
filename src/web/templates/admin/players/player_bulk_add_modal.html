@@ -107,6 +107,7 @@
         function showBulkAddView(view) {
             $('#search-results').toggleClass('d-none', view !== 'results');
             $('#bulk-add-selected').toggleClass('d-none', view !== 'selected');
+            $('#player-bulk-add-modal .modal-body').toggleClass('bulk-add-showing-selected', view === 'selected');
             $(`#bulk-add-view-${view}`).prop('checked', true);
         }
 
