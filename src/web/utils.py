@@ -135,6 +135,26 @@ class RequestUtils:
             )
         return cast(Client, request.state[cls.REQUEST_CLIENT_ATTR])
 
+    @staticmethod
+    def _raise_if_screen_converted(
+        request: HTMXRequest, event: Event, screen_uniq_id: str
+    ) -> None:
+        """Raises a `MovedScreenException` when the address of a screen that
+        is not found is that of a screen turned into a paged screen (it then
+        leads to the paged screen), or that of a page of a paged screen turned
+        into a screen (it then leads to the screen)."""
+        if screen_uniq_id in event.families_by_uniq_id:
+            raise MovedScreenException(
+                'user-paged-screen',
+                {'event_uniq_id': event.uniq_id, 'family_uniq_id': screen_uniq_id},
+            )
+        base_uniq_id, separator, _page = screen_uniq_id.partition(':')
+        if separator and base_uniq_id in event.basic_screens_by_uniq_id:
+            raise MovedScreenException(
+                'user-screen',
+                {'event_uniq_id': event.uniq_id, 'screen_uniq_id': base_uniq_id},
+            )
+
     REQUEST_SCREEN_ATTR: str = 'sharly_chess_screen'
     SCREEN_UNIQ_ID_PARAM: str = 'screen_uniq_id'
 
@@ -143,9 +163,11 @@ class RequestUtils:
         if cls.REQUEST_SCREEN_ATTR in request.state:
             return cast(Screen, request.state[cls.REQUEST_SCREEN_ATTR])
         screen_uniq_id = cls._get_request_param(request, cls.SCREEN_UNIQ_ID_PARAM)
+        event = cls.get_event(request)
         try:
-            screen = cls.get_event(request).screens_by_uniq_id[screen_uniq_id]
+            screen = event.screens_by_uniq_id[screen_uniq_id]
         except KeyError:
+            cls._raise_if_screen_converted(request, event, str(screen_uniq_id))
             raise NotFoundException(f'Screen [{screen_uniq_id}] not found.') from None
         request.state[cls.REQUEST_SCREEN_ATTR] = screen
         return screen
@@ -184,9 +206,17 @@ class RequestUtils:
     @classmethod
     def get_family(cls, request: HTMXRequest) -> Family:
         family_uniq_id = cls._get_request_param(request, cls.FAMILY_UNIQ_ID_PARAM)
+        event = cls.get_event(request)
         try:
-            return cls.get_event(request).families_by_uniq_id[family_uniq_id]
+            return event.families_by_uniq_id[family_uniq_id]
         except KeyError:
+            if family_uniq_id in event.basic_screens_by_uniq_id:
+                # A paged screen turned into a screen: its address leads to
+                # the screen.
+                raise MovedScreenException(
+                    'user-screen',
+                    {'event_uniq_id': event.uniq_id, 'screen_uniq_id': family_uniq_id},
+                ) from None
             raise NotFoundException(
                 f'Paged screen [{family_uniq_id}] not found.'
             ) from None
@@ -426,6 +456,17 @@ class RequestUtils:
             return cls.get_access_level(request)
         except ValidationException:
             return None
+
+
+class MovedScreenException(NotFoundException):
+    """The screen or the paged screen asked for is not found, but its address
+    is now that of the paged screen or the screen it was turned into: a page
+    that views it is sent there (see `IndexController.handle_exception`)."""
+
+    def __init__(self, route_name: str, path_params: dict[str, Any]):
+        super().__init__(f'Moved to [{route_name}] {path_params}.')
+        self.route_name = route_name
+        self.path_params = path_params
 
 
 @dataclass
