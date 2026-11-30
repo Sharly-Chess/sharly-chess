@@ -70,6 +70,13 @@ class StoredConfig:
     #: leaves the computer.
     computer_private_key: str | None = None
     computer_public_key: str | None = None
+    #: Whether the anonymous usage statistics are sent.
+    usage_statistics: bool = True
+    #: The random ID the usage statistics are sent under, unrelated to the
+    #: computer's key pair.
+    installation_id: str | None = None
+    #: The day the last usage ping was sent, as `YYYY-MM-DD`.
+    last_usage_ping: str | None = None
 
 
 @dataclass

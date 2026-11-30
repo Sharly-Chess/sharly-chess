@@ -106,6 +106,11 @@ class ConfigDatabase(MigrationDatabase):
             ),
             computer_private_key=row['computer_private_key'],
             computer_public_key=row['computer_public_key'],
+            usage_statistics=self.load_bool_from_database_field(
+                row['usage_statistics']
+            ),
+            installation_id=row['installation_id'],
+            last_usage_ping=row['last_usage_ping'],
             snapshot_enabled=self.load_bool_from_database_field(
                 row['snapshot_enabled']
             ),
@@ -155,6 +160,7 @@ class ConfigDatabase(MigrationDatabase):
                 'snapshot_max_total_mb',
                 'snapshot_max_age_days',
                 'admin_theme',
+                'usage_statistics',
             ],
         )
         field_sets = (f'`{f}` = ?' for f in fields)
@@ -169,6 +175,14 @@ class ConfigDatabase(MigrationDatabase):
             'UPDATE `info` SET `computer_private_key` = ?, `computer_public_key` = ?',
             (private_key, public_key),
         )
+
+    def update_installation_id(self, installation_id: str) -> None:
+        """Records the ID the usage statistics are sent under."""
+        self.execute('UPDATE `info` SET `installation_id` = ?', (installation_id,))
+
+    def update_last_usage_ping(self, day: str) -> None:
+        """Records the day the last usage ping was sent."""
+        self.execute('UPDATE `info` SET `last_usage_ping` = ?', (day,))
 
     # ---------------------------------------------------------------------------------
     # StoredPlugin

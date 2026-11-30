@@ -6,6 +6,7 @@
 - A backup taken by hand can be given a comment (5.3.0)
 - More can be done from the keyboard: in a window with a split button such as "Create" / "Create and add another", Shift+Enter submits with the other choice of the button; in the players tab, the arrow keys move from row to row, Enter opens the player, Space checks them in or out, and the check-in icon can be reached with the Tab key (5.3.0)
 - The Settings tab of the application window opens at once, instead of being seen laying itself out for a while, and switching between the tabs of the window is quicker (5.3.3)
+- _Sharly Chess_ sends anonymous usage statistics once a day, on the days it is used, so that we know how many copies are in use, which versions they run and in which countries: a random installation number drawn for this purpose alone, linked neither to an account nor to the computer, the version, the operating system and its version (the distribution and its version on Linux), the processor type, whether it was installed with Flatpak and the federation chosen in the settings. Nothing about the events, the players or the user is sent, and nothing at all before the first settings have been given (5.3.3)
 
 ## Tournaments
 
