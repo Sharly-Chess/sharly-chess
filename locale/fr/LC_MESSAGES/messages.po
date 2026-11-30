@@ -12915,8 +12915,8 @@ msgstr "Cela améliorera les performances. Vous devez avoir les droits d'adminis
 msgid "Threshold"
 msgstr "Seuil"
 
-msgid "Tick the players to add; with no words to search, the filters alone list the players they match, such as all the players of a club."
-msgstr "Cocher les joueur·euses à ajouter ; sans mot à chercher, les filtres seuls listent les joueur·euses qui y répondent, comme tou·tes les joueur·euses d'un club."
+msgid "Tick the players to add; the search and the filters narrow the list, such as to the players of a club."
+msgstr "Cocher les joueur·euses à ajouter ; la recherche et les filtres réduisent la liste, par exemple aux joueur·euses d'un club."
 
 #, python-format
 msgid "Tie-break [%(tie_break)s] successfully created!"
@@ -13296,9 +13296,6 @@ msgstr "Type A (préférences simples)"
 
 msgid "Type B (strong + mild preferences)"
 msgstr "Type B (préférences fortes + faibles)"
-
-msgid "Type a name or set a filter to list players."
-msgstr "Saisir un nom ou choisir un filtre pour lister des joueur·euses."
 
 msgid "Type of teams:"
 msgstr "Type d'équipes :"

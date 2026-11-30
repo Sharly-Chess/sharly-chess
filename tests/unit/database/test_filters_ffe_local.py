@@ -360,3 +360,9 @@ def test_search_repeating_a_word(init_mock_FFE_database):
     database = init_mock_FFE_database
 
     assert len(database.search_player('dupont dupont', 'FRA', 0, None, {})) == 10
+
+
+def test_without_words_the_players_are_listed_by_name(init_mock_FFE_database):
+    database = init_mock_FFE_database
+    result = database.search_player('', 'FRA', 0, 3, {})
+    assert [player.first_name for player in result] == ['Alice', 'Benoit', 'Christine']

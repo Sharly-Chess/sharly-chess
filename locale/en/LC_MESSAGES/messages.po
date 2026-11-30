@@ -12913,7 +12913,7 @@ msgstr ""
 msgid "Threshold"
 msgstr ""
 
-msgid "Tick the players to add; with no words to search, the filters alone list the players they match, such as all the players of a club."
+msgid "Tick the players to add; the search and the filters narrow the list, such as to the players of a club."
 msgstr ""
 
 #, python-format
@@ -13293,9 +13293,6 @@ msgid "Type A (simple preferences)"
 msgstr ""
 
 msgid "Type B (strong + mild preferences)"
-msgstr ""
-
-msgid "Type a name or set a filter to list players."
 msgstr ""
 
 msgid "Type of teams:"

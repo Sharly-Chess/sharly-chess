@@ -139,10 +139,4 @@
             }
         }
     </style>
-{% elif usage == 'bulk' %}
-    <li class="list-group-item border-0">
-        {% call components.empty_state('') %}
-            <p class="mb-0">{{ _('Type a name or set a filter to list players.') }}</p>
-        {% endcall %}
-    </li>
 {% endif %}

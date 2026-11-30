@@ -4007,9 +4007,9 @@ class PlayerAdminController(BaseEventAdminController):
         tournament_id: FromQuery[int | None] = None,
     ) -> Template:
         """With *players_before*, the rest of the page whose first players
-        were shown. Picking several players (*usage* 'bulk'), the filters
-        alone list their players without words to search, and the players
-        already entered in *tournament_id*, or in the event, are marked."""
+        were shown. Picking several players (*usage* 'bulk'), the players are
+        listed without words to search, and those already entered in
+        *tournament_id*, or in the event, are marked."""
         web_context = PlayerAdminWebContext(
             request, player_id, data_source_id=data_source_id
         )
@@ -4021,9 +4021,7 @@ class PlayerAdminController(BaseEventAdminController):
         connection_error: str | None = None
         search = search.strip()
         search_filters = self._convert_filters(event, filters)
-        searched = bool(search) or (
-            usage == 'bulk' and self._filters_narrow(event, data_source, search_filters)
-        )
+        searched = bool(search) or usage == 'bulk'
         if searched:
             try:
                 search_args = (
@@ -4091,26 +4089,6 @@ class PlayerAdminController(BaseEventAdminController):
             for search_filter in SearchFilterManager(event).get_filters().values()
             for filter_id, value in search_filter.get('bulk_defaults', {}).items()
         }
-
-    @classmethod
-    def _filters_narrow(
-        cls, event: Event, data_source: DataSource, search_filters: dict
-    ) -> bool:
-        """Whether a filter *data_source* filters its players by is set,
-        other than to its default: the filters of the other data sources are
-        sent too."""
-        supported = (
-            SearchFilterManager(event)
-            .get_filters_by_datasource()
-            .get(data_source.id, [])
-        )
-        defaults = cls._bulk_default_filters(event)
-        return any(
-            (value.strip() if isinstance(value, str) else value)
-            and value != defaults.get(filter_id)
-            for filter_id, value in search_filters.items()
-            if filter_id in supported
-        )
 
     @staticmethod
     def _convert_filters(event: Event, json_filters: str) -> dict:

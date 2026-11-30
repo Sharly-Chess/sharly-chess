@@ -1,4 +1,3 @@
-import re
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from contextlib import suppress
@@ -272,9 +271,7 @@ class NationalPlayerDatabase(LocalSourcePlayerDatabase, ABC):
         limit: int | None = None,
         filters: dict | None = None,
     ) -> list[StoredPlayer]:
-        tokens: list[str] = [
-            search_key(token) for token in re.split(r'\s+', string.strip())
-        ]
+        tokens: list[str] = [search_key(token) for token in string.split()]
         filter_conditions, filter_params = self._process_filters(filters or {})
         token_conditions: list[str] = []
         params: list[Any] = list(filter_params)
@@ -310,11 +307,14 @@ class NationalPlayerDatabase(LocalSourcePlayerDatabase, ABC):
                 ' END'
             )
             params += [*starts, f'{token}%', *inner_starts]
-        order_expr = ' + '.join(order_clauses) or '0'
-        query = (
-            f'SELECT * FROM player WHERE {conditions} '
-            f'ORDER BY {order_expr}, last_name, first_name'
+        # Without words the players are listed by name, which the index on
+        # the names gives without sorting the whole list
+        order_by = (
+            f'{" + ".join(order_clauses)}, last_name, first_name'
+            if order_clauses
+            else 'last_name_key, first_name_key'
         )
+        query = f'SELECT * FROM player WHERE {conditions} ORDER BY {order_by}'
         if limit:
             query += ' LIMIT ?'
             params.append(limit)

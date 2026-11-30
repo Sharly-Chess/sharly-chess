@@ -254,13 +254,13 @@ def test_a_filter_lists_its_players_without_a_word_to_search(
 
 
 @pytest.mark.unit
-def test_nothing_is_searched_without_words_or_filters(
+def test_the_players_are_listed_without_words_or_filters(
     http: TestClient, tournament_id: int, searched: AsyncMock
 ):
     response = search(http, usage='bulk')
     assert response.status_code == 200
-    assert not searched.called
-    assert 'Type a name or set a filter to list players.' in response.text
+    assert searched.called
+    assert 'BRAVO' in response.text
 
 
 @pytest.mark.unit
@@ -283,36 +283,6 @@ def test_the_players_already_entered_are_marked(
     assert response.status_code == 200
     assert response.text.count('Already entered') == 1
     assert response.text.count('bulk-add-result"') == 2
-
-
-@pytest.mark.unit
-def test_a_filter_of_another_data_source_lists_nothing(
-    http: TestClient, tournament_id: int, searched: AsyncMock
-):
-    """The filters of every data source are sent, those the data source
-    searched does not have included."""
-    with patch.object(
-        SearchFilterManager,
-        'get_filters_by_datasource',
-        return_value={SOURCE_ID: ['gender_filter']},
-    ):
-        response = search(
-            http, usage='bulk', filters=json.dumps({'club_filter': 'Club X'})
-        )
-    assert response.status_code == 200
-    assert not searched.called
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    'filters', [{'club_filter': '  '}, {'category_filter': []}], ids=str
-)
-def test_a_blank_filter_lists_nothing(
-    http: TestClient, tournament_id: int, searched: AsyncMock, filters: dict
-):
-    response = search(http, usage='bulk', filters=json.dumps(filters))
-    assert response.status_code == 200
-    assert not searched.called
 
 
 @pytest.mark.unit
@@ -381,28 +351,6 @@ def test_namesakes_are_not_added_together_to_a_team_event(
     )
     assert response.status_code == 200
     assert 'ALPHA two (picked twice)' in response.text
-
-
-@pytest.mark.unit
-def test_a_filter_left_at_its_default_lists_nothing(
-    http: TestClient, tournament_id: int, searched: AsyncMock
-):
-    """The licensed players alone are what the modal starts from, not a
-    choice of players to list."""
-    with patch.object(
-        PlayerAdminController,
-        '_bulk_default_filters',
-        return_value={'ffe_licence_filter': 'B'},
-    ):
-        response = search(
-            http, usage='bulk', filters=json.dumps({'ffe_licence_filter': 'B'})
-        )
-        assert not searched.called
-        assert response.status_code == 200
-        response = search(
-            http, usage='bulk', filters=json.dumps({'ffe_licence_filter': 'A'})
-        )
-    assert searched.called
 
 
 @pytest.mark.unit

@@ -50,9 +50,6 @@
             class="{{ 'list-group bulk-add-results overflow-auto mt-2' if usage == 'bulk' else 'dropdown-menu search-results-dropdown position-absolute ms-3 me-3 start-0 end-0' }}"
             hx-on::after-settle="refreshSearchResultsVisibility(); handleInitialQuery(event);"
         >
-            {% if usage == 'bulk' %}
-                {% include '/admin/common/search_results.html' %}
-            {% endif %}
         </ul>
     </div>
     <script>
