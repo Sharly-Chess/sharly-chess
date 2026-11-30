@@ -89,9 +89,19 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
         screen_type_id: str | None = None,
         screen_set_id: int | None = None,
         reload_event: bool = False,
+        source_family_id: int | None = None,
     ):
         super().__init__(request, reload_event)
         assert self.admin_event is not None
+        # The paged screen turned into a screen (action 'convert').
+        self.source_family: Family | None = None
+        if source_family_id:
+            try:
+                self.source_family = self.admin_event.families_by_id[source_family_id]
+            except KeyError:
+                raise NotFoundException(
+                    f'Family [{source_family_id}] not found.'
+                ) from None
         self.admin_screen: Screen | None = None
         self.admin_screen_set: ScreenSet | None = None
         if screen_id:
@@ -115,6 +125,8 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
         self.screen_type_id: str | None = None
         if self.admin_screen:
             self.screen_type_id = self.admin_screen.type
+        elif self.source_family:
+            self.screen_type_id = self.source_family.type
         elif screen_type_id:
             if screen_type_id not in ScreenTypeManager(self.get_admin_event()).ids():
                 raise NotFoundException(f'Unknown screen type [{screen_type_id}].')
@@ -123,6 +135,10 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
     def get_admin_screen(self) -> Screen:
         assert self.admin_screen is not None
         return self.admin_screen
+
+    def get_source_family(self) -> Family:
+        assert self.source_family is not None
+        return self.source_family
 
     def get_admin_screen_set(self) -> ScreenSet:
         assert self.admin_screen_set is not None
@@ -146,6 +162,7 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
     def template_context(self) -> dict[str, Any]:
         return super().template_context | {
             'admin_screen': self.admin_screen,
+            'source_family': self.source_family,
             'screen_type': self.screen_type,
             'admin_screen_set': self.admin_screen_set,
         }
@@ -279,6 +296,31 @@ class ScreenAdminRenderer(BaseEventAdminController):
         return form_values
 
     @classmethod
+    def family_to_screen_form_values(cls, family: Family) -> dict[str, Any]:
+        """The values of the paged screen *family*, as the values of the edit
+        form of the screen it is turned into (the type-specific fields have
+        the same names on both). The tournament and the range of the paged
+        screen go to the set of the screen, which the form does not show."""
+        stored_family = family.stored_family
+        form_values: dict[str, Any] = {
+            'public': stored_family.public,
+            'name': stored_family.name,
+            'columns': stored_family.columns,
+            'font_size': stored_family.font_size,
+            'menu_text': stored_family.menu_text,
+            'timer_id': stored_family.timer_id,
+            'message_text_checkbox': stored_family.message_default,
+            'message_text': stored_family.message_text,
+            'display_controller_ids': [
+                display_controller.id
+                for display_controller in family.display_controllers
+            ],
+        } | family.screen_type.default_family_form_data(family)
+        return cls.with_live_overrides(
+            form_values, family.event.uniq_id, 'family', family.uniq_id
+        )
+
+    @classmethod
     def _admin_event_screens_render(
         cls,
         request: HTMXRequest,
@@ -293,6 +335,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
         scroll_to_screen_id: int | str | None = None,
         edit_scrolled_to: bool = False,
         selected_item_ids: list[str] | None = None,
+        source_family_id: int | None = None,
     ) -> HTMXTemplate | Redirect:
         web_context = ScreenAdminWebContext(
             request,
@@ -300,6 +343,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
             screen_type_id=screen_type,
             screen_set_id=screen_set_id,
             reload_event=reload_event,
+            source_family_id=source_family_id,
         )
         event = web_context.get_admin_event()
         admin_screen_types_data: dict[ScreenType, dict[str, Any]] = {
@@ -416,6 +460,10 @@ class ScreenAdminRenderer(BaseEventAdminController):
                             } | type_values
                             form_values['background_color_checkbox'] = (
                                 form_values.get('background_color') is None
+                            )
+                        case 'convert':
+                            form_values = cls.family_to_screen_form_values(
+                                web_context.get_source_family()
                             )
                         case 'delete':
                             form_values = {}
@@ -649,6 +697,12 @@ class ScreenAdminController(ScreenAdminRenderer):
         type_: str
         init_set_tournament_ids: list[int] = []
         match action:
+            case 'convert':
+                # The set of the screen shows the tournament of the paged
+                # screen, which the form does not show.
+                family = web_context.get_source_family()
+                type_ = family.type
+                init_set_tournament_ids = [family.tournament_id]
             case 'create' | 'clone':
                 if action == 'create':
                     screen_type = web_context.screen_type
@@ -700,7 +754,7 @@ class ScreenAdminController(ScreenAdminRenderer):
         # Plugin-provided screen data, persisted into StoredScreen.plugin_data.
         plugin_data: dict[str, dict[str, Any]] = {}
         match action:
-            case 'create' | 'clone' | 'update':
+            case 'create' | 'clone' | 'update' | 'convert':
                 name = WebContext.form_data_to_str(data, 'name') or ''
                 public = WebContext.form_data_to_bool(data, 'public')
                 field = 'columns'
@@ -811,10 +865,19 @@ class ScreenAdminController(ScreenAdminRenderer):
                     # do not change the original value when the default message is used
                     # (needed since disabled fields are not submitted)
                     message_text = web_context.admin_screen.stored_screen.message_text
+                elif message_default and web_context.source_family:
+                    # the message of the paged screen turned into a screen
+                    message_text = web_context.source_family.stored_family.message_text
                 else:
                     message_text = WebContext.form_data_to_str(data, field)
                 if action == 'update':
                     uniq_id = web_context.get_admin_screen().uniq_id
+                elif action == 'convert':
+                    # The screen keeps the address of the paged screen, unless
+                    # another screen already has it.
+                    uniq_id = event.get_unused_screen_uniq_id(
+                        base_uniq_id=web_context.get_source_family().uniq_id
+                    )
                 else:
                     uniq_id = event.get_unused_screen_uniq_id(
                         web_context.screen_type,
@@ -1066,14 +1129,20 @@ class ScreenAdminController(ScreenAdminRenderer):
             dict[str, str],
             Body(media_type=RequestEncodingType.URL_ENCODED),
         ],
+        source_family_id: int | None = None,
     ) -> Template | Redirect:
-        assert screen_id is not None or screen_type is not None
+        assert (
+            screen_id is not None
+            or screen_type is not None
+            or source_family_id is not None
+        )
         match action:
-            case 'update' | 'delete' | 'clone' | 'create':
+            case 'update' | 'delete' | 'clone' | 'create' | 'convert':
                 web_context = ScreenAdminWebContext(
                     request,
                     screen_id=screen_id,
                     screen_type_id=screen_type,
+                    source_family_id=source_family_id,
                 )
             case _:
                 raise ValueError(f'action=[{action}]')
@@ -1096,6 +1165,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                 screen_type=screen_type,
                 data=data,
                 errors=stored_screen.errors,
+                source_family_id=source_family_id,
             )
         scroll_to_screen_id: int | None = None
         with EventDatabase(event.uniq_id, write=True) as event_database:
@@ -1178,6 +1248,47 @@ class ScreenAdminController(ScreenAdminRenderer):
                             screen_uniq_id=stored_screen.uniq_id
                         ),
                     )
+                case 'convert':
+                    family = web_context.get_source_family()
+                    stored_screen = event_database.add_stored_screen(stored_screen)
+                    assert stored_screen.id is not None
+                    event_database.set_stored_screen_display_controllers(
+                        stored_screen.id, display_controller_ids
+                    )
+                    # The set of the screen shows the tournament and the range
+                    # of the paged screen.
+                    stored_screen_set = event_database.add_stored_screen_set(
+                        stored_screen.id, family.tournament_id
+                    )
+                    stored_screen_set.first = family.first
+                    stored_screen_set.last = family.last
+                    stored_screen_set.fixed_board_order = family.fixed_board_order
+                    event_database.update_stored_screen_set(stored_screen_set)
+                    event_database.move_stored_family_references_to_screen(
+                        family.id, stored_screen.id
+                    )
+                    # The live update of the paged screen goes with it.
+                    stop_live_layout(
+                        event_database.uniq_id, live_key('family', family.uniq_id)
+                    )
+                    event_database.delete_stored_family(family.id)
+                    self._show_screen_type(request, stored_screen.type)
+                    scroll_to_screen_id = stored_screen.id
+                    Message.success(
+                        request,
+                        (
+                            _(
+                                'Paged screen [{family_uniq_id}] has been turned into a screen.'
+                            )
+                            if stored_screen.uniq_id == family.uniq_id
+                            else _(
+                                'Paged screen [{family_uniq_id}] has been turned into screen [{screen_uniq_id}].'
+                            )
+                        ).format(
+                            family_uniq_id=family.uniq_id,
+                            screen_uniq_id=stored_screen.uniq_id,
+                        ),
+                    )
                 case 'delete':
                     screen = web_context.get_admin_screen()
                     event_database.delete_stored_screen(screen.id)
@@ -1214,6 +1325,49 @@ class ScreenAdminController(ScreenAdminRenderer):
             screen_id=None,
             screen_type=screen_type,
             data=WebContext.flatten_list_data(data),
+        )
+
+    @get(
+        path='/screen-convert-modal/{event_uniq_id:str}/{family_id:int}',
+        name='admin-screen-convert-modal',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
+    )
+    async def htmx_admin_screen_convert_modal(
+        self,
+        request: HTMXRequest,
+        family_id: FromPath[int],
+    ) -> Template | Redirect:
+        """The edit form of the screen the paged screen *family_id* turns
+        into, filled with the values of the paged screen."""
+        return self._admin_event_screens_render(
+            request,
+            modal='screen',
+            action='convert',
+            source_family_id=family_id,
+        )
+
+    @post(
+        path='/screen-convert/{event_uniq_id:str}/{family_id:int}',
+        name='admin-screen-convert',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
+    )
+    async def htmx_admin_screen_convert(
+        self,
+        request: HTMXRequest,
+        family_id: FromPath[int],
+        data: Annotated[
+            dict[str, str | list[str]],
+            Body(media_type=RequestEncodingType.URL_ENCODED),
+        ],
+    ) -> Template | Redirect:
+        """Turns the paged screen *family_id* into a screen."""
+        return await self._admin_screen_update(
+            request,
+            action='convert',
+            screen_id=None,
+            screen_type=None,
+            data=WebContext.flatten_list_data(data),
+            source_family_id=family_id,
         )
 
     @post(

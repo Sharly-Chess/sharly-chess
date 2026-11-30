@@ -5,7 +5,7 @@
 {% block title %}
     {% if action in ['create', 'clone', ] %}
         {{ _('Create screen') }}
-    {% elif action == 'update' %}
+    {% elif action in ['update', 'convert', ] %}
         {{ _('Edit paged screen') }}
     {% elif action == 'delete' %}
         {{ _('Delete paged screen') }}
@@ -15,6 +15,8 @@
 {% block subtitle %}
     {% if action == 'update' %}
         {% include 'family_update_modal_header.html' %}
+    {% elif action == 'convert' %}
+        {{ _('Unique ID: [%(uniq_id)s]', uniq_id=source_screen.uniq_id) }}
     {% elif action in ['create', 'clone', ] %}
         {{ _('%(string)s: %(value)s', string=_('Screen type'), value=family_type.name) }}
     {% elif action == 'delete' %}
@@ -36,6 +38,8 @@
                     hx-post="{{ url_for('admin-family-' ~ action, event_uniq_id=admin_event.uniq_id, family_id=admin_family.id) }}"
                 {% elif action == 'update' %}
                     hx-patch="{{ url_for('admin-family-' ~ action, event_uniq_id=admin_event.uniq_id, family_id=admin_family.id) }}"
+                {% elif action == 'convert' %}
+                    hx-post="{{ url_for('admin-family-' ~ action, event_uniq_id=admin_event.uniq_id, screen_id=source_screen.id) }}"
                 {% elif action == 'delete' %}
                     hx-delete="{{ url_for('admin-family-' ~ action, event_uniq_id=admin_event.uniq_id, family_id=admin_family.id) }}"
                 {% else %}
@@ -245,12 +249,14 @@
                     </div>
                 {% endif %}
             </form>
-            {% if action in ['create', 'clone', 'update'] and admin_event.is_team_event %}
+            {% if action in ['create', 'clone', 'update', 'convert'] and admin_event.is_team_event %}
                 {# The selection labels depend on the selected tournament's
                    pairing system (matches vs boards) — reload the modal
                    with the current form values when it changes. #}
                 {% if action == 'create' %}
                     {% set _reload_url = url_for('admin-family-create-modal', event_uniq_id=admin_event.uniq_id, family_type=family_type.value) %}
+                {% elif action == 'convert' %}
+                    {% set _reload_url = url_for('admin-family-convert-modal', event_uniq_id=admin_event.uniq_id, screen_id=source_screen.id) %}
                 {% else %}
                     {% set _reload_url = url_for('admin-family-modal', action=action, event_uniq_id=admin_event.uniq_id, family_id=admin_family.id) %}
                 {% endif %}
@@ -272,7 +278,7 @@
         {{ components.button(_('Delete'), kind='danger', icon='delete', type='submit', attrs={'form': 'modal-form'}) }}
     {% else %}
         {{ components.button(
-            _('Save') if action == 'update' else _('Create'),
+            _('Save') if action in ['update', 'convert', ] else _('Create'),
             kind='primary',
             icon='save',
             type='submit',

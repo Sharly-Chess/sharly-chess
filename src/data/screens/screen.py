@@ -12,6 +12,7 @@ from data.screens.live_layout import live_key, live_layout, live_value
 from data.screens.screen_set import ScreenSet, format_range
 from data.screens.timer import Timer
 from plugins.utils import PluginData
+from utils.enum import BoardSelectionMode
 
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredScreen
@@ -143,6 +144,35 @@ class Screen:
     @property
     def is_paged(self) -> bool:
         return False
+
+    @property
+    def paging_obstacle(self) -> str | None:
+        """Why this screen, of a type that pages, cannot be turned into a
+        paged screen, ``None`` when it can: a paged screen shows a range of a
+        single tournament."""
+        if len(self.screen_sets) > 1:
+            return _(
+                'This screen cannot be paged: it shows several sets, a paged screen shows only one.'
+            )
+        if any(
+            screen_set.board_selection_mode == BoardSelectionMode.SPECIFIC
+            for screen_set in self.screen_sets
+        ):
+            return _(
+                'This screen cannot be paged: it shows specific board numbers, a paged screen shows a range of boards.'
+            )
+        return None
+
+    @property
+    def can_be_paged(self) -> bool:
+        """Whether this screen can be turned into a paged screen: one of a
+        type that pages, showing at most one set, whose items are a range
+        (not specific board numbers)."""
+        return (
+            self.stored_screen is not None
+            and self.screen_type.families_allowed
+            and self.paging_obstacle is None
+        )
 
     @property
     def collection_item_id(self) -> str:

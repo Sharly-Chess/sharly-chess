@@ -4140,6 +4140,54 @@ class EventDatabase(MigrationDatabase):
                 (display_controller_id, family_id),
             )
 
+    def move_stored_screen_references_to_family(
+        self, screen_id: int, family_id: int
+    ) -> None:
+        """Makes the rotators, the menus and the channels that show the screen
+        *screen_id* show the paged screen *family_id* instead (a channel then
+        goes through all its pages). The channels the screen is set up for
+        are not moved: they come with the edit form."""
+        self.execute(
+            'UPDATE `rotating_screen` SET `screen_id` = NULL, `family_id` = ? '
+            'WHERE `screen_id` = ?',
+            (family_id, screen_id),
+        )
+        self.execute(
+            'UPDATE `menu_item` SET `screen_id` = NULL, `family_id` = ? '
+            'WHERE `screen_id` = ?',
+            (family_id, screen_id),
+        )
+        self.execute(
+            'UPDATE `display_controller` SET `screen_id` = NULL, `family_id` = ?, '
+            '`family_page` = NULL, `last_update` = ? WHERE `screen_id` = ?',
+            (family_id, self.now_as_database_timestamp(), screen_id),
+        )
+
+    def move_stored_family_references_to_screen(
+        self, family_id: int, screen_id: int
+    ) -> None:
+        """Makes the rotators, the menus and the channels that show the paged
+        screen *family_id* show the screen *screen_id* instead (a channel held
+        on one of its pages then shows the whole screen). The channels the
+        paged screen is set up for are not moved: they come with the edit
+        form."""
+        self.execute(
+            'UPDATE `rotating_screen` SET `family_id` = NULL, `screen_id` = ? '
+            'WHERE `family_id` = ?',
+            (screen_id, family_id),
+        )
+        self.execute(
+            'UPDATE `menu_item` SET `family_id` = NULL, `screen_id` = ? '
+            'WHERE `family_id` = ?',
+            (screen_id, family_id),
+        )
+        self.execute(
+            'UPDATE `display_controller` SET `family_id` = NULL, '
+            '`family_page` = NULL, `screen_id` = ?, `last_update` = ? '
+            'WHERE `family_id` = ?',
+            (screen_id, self.now_as_database_timestamp(), family_id),
+        )
+
     def _write_stored_display_controller(
         self,
         stored_display_controller: StoredDisplayController,
