@@ -287,13 +287,13 @@ class FFESqlServer(SqlServer):
             return await self._scan(search)
         offset = page * limit
         # The whole search scans the 1.3 million players, which takes about a
-        # second. Only a word that starts the last name ranks 0, the others
-        # rank 1 or more: the players ranked below the number of words, which
-        # come first, have their last name started by some word and are found
-        # in about 100 ms by seeking the (Nom, Prenom) index. When they fill
-        # the page, the scan running alongside is cancelled. The scan is read
-        # at the same offset, leaving them out of it would cost its conditions
-        # on every player.
+        # second. Only a word that starts the last name, alone or after the
+        # previous words, ranks 0, the others rank 1 or more: the players
+        # ranked below the number of words, which come first, have their last
+        # name started by some word and are found in about 100 ms by seeking
+        # the (Nom, Prenom) index. When they fill the page, the scan running
+        # alongside is cancelled. The scan is read at the same offset, leaving
+        # them out of it would cost its conditions on every player.
         first_players_count = self._first_players_count(search)
         if first_players_count is not None and offset + limit > first_players_count:
             # Looking for first players that cannot fill the page would slow
@@ -458,11 +458,23 @@ class FFESqlServer(SqlServer):
         order_clauses = []
         rank_params: list[str] = []
         v = self.VARCHAR
-        for token in tokens:
+        for index, token in enumerate(tokens):
+            # A word continuing the last name the previous words start ranks
+            # as one starting it (LE HER for "le her"), the start of a later
+            # word of the last name as a first name (LE HER for "her")
+            starts: list[str] = [f'{token}%']
+            if index:
+                starts.append(f'{" ".join(tokens[: index + 1])}%')
+            inner_starts: list[str] = [f'% {token}%'] if len(token) >= 3 else []
+            start_matches = ' OR '.join([f'joueur.Nom LIKE {v}'] * len(starts))
+            first_name_matches = ' OR '.join(
+                [f'joueur.Prenom LIKE {v}']
+                + [f'joueur.Nom LIKE {v}'] * len(inner_starts)
+            )
             order_clauses.append(f"""
                 CASE
-                    WHEN joueur.Nom LIKE {v} AND joueur.Federation = {v} THEN 0
-                    WHEN joueur.Prenom LIKE {v} AND joueur.Federation = {v} THEN 1
+                    WHEN ({start_matches}) AND joueur.Federation = {v} THEN 0
+                    WHEN ({first_name_matches}) AND joueur.Federation = {v} THEN 1
                     WHEN joueur.Nom LIKE {v} OR joueur.Prenom LIKE {v} THEN 2
                     WHEN joueur.Federation = {v} THEN 3
                     ELSE 4
@@ -471,9 +483,10 @@ class FFESqlServer(SqlServer):
 
             # Params for this token in the same order
             rank_params += [
-                f'{token}%',
+                *starts,
                 federation,
                 f'{token}%',
+                *inner_starts,
                 federation,
                 f'{token}%',
                 f'{token}%',
