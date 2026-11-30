@@ -19,7 +19,7 @@ from litestar.config.response_cache import CACHE_FOREVER
 from litestar.di import NamedDependency
 from litestar.exceptions import HTTPException, WebSocketDisconnect
 from litestar.params import Body, FromPath, FromQuery
-from litestar.plugins.htmx import HTMXRequest, HTMXTemplate
+from litestar.plugins.htmx import ClientRedirect, HTMXRequest, HTMXTemplate
 from litestar.response import Redirect, Template
 from litestar.status_codes import HTTP_204_NO_CONTENT
 from uvicorn.protocols.utils import ClientDisconnected
@@ -34,6 +34,7 @@ from web.controllers.admin.index_admin_controller import IndexAdminController
 from web.controllers.base_controller import BaseController, WebContext
 from web.guards import ActionGuard, EventGuard
 from web.session import SessionEventsShowDetails
+from web.utils import MovedScreenException
 
 
 logger: Logger = get_logger()
@@ -158,7 +159,18 @@ class IndexController(BaseController):
     @classmethod
     def handle_exception(
         cls, request: HTMXRequest, exception: HTTPException
-    ) -> Redirect | HTMXTemplate:
+    ) -> Redirect | ClientRedirect | HTMXTemplate:
+        if isinstance(exception, MovedScreenException) and request.method == 'GET':
+            # A screen turned into a paged screen, or the reverse: the page
+            # viewing it (or refreshing it) goes to its new address.
+            path = request.app.route_reverse(
+                exception.route_name, **exception.path_params
+            )
+            if request.url.query:
+                path += f'?{request.url.query}'
+            if request.htmx:
+                return ClientRedirect(path)
+            return Redirect(path=path)
         return cls._render_error(request, getattr(exception, 'status_code', 500))
 
     @classmethod

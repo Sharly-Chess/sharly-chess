@@ -1,16 +1,50 @@
+{# The switch between a screen on one page and a paged screen, at the top of
+   their modals: on creation, it picks the kind of the new screen; on edition,
+   it turns the screen into the other kind (the form of the other kind opens,
+   filled with the values of the screen, and the screen is turned into it when
+   the form is saved). A screen of a type that pages, but that cannot be paged
+   itself (several sets, specific boards), shows the switch with the paged
+   choice unavailable, its tooltip saying why. #}
+{% set kind_urls = none %}
+{% set paging_obstacle = none %}
 {% if action == 'create' and screen_kind_type.families_allowed %}
+    {% set kind_urls = {
+        false: url_for('admin-screen-create-modal', event_uniq_id=admin_event.uniq_id, screen_type=screen_kind_type.value),
+        true: url_for('admin-family-create-modal', event_uniq_id=admin_event.uniq_id, family_type=screen_kind_type.value),
+    } %}
+{% elif action == 'update' and not screen_kind_paged and screen_kind_type.families_allowed and admin_screen.stored_screen %}
+    {% set paging_obstacle = admin_screen.paging_obstacle %}
+    {% set kind_urls = {
+        true: url_for('admin-family-convert-modal', event_uniq_id=admin_event.uniq_id, screen_id=admin_screen.id),
+    } %}
+{% elif action == 'convert' and screen_kind_paged %}
+    {% set kind_urls = {
+        false: url_for('admin-screen-modal', action='update', event_uniq_id=admin_event.uniq_id, screen_id=source_screen.id),
+    } %}
+{% elif action == 'update' and screen_kind_paged %}
+    {% set kind_urls = {
+        false: url_for('admin-screen-convert-modal', event_uniq_id=admin_event.uniq_id, family_id=admin_family.id),
+    } %}
+{% elif action == 'convert' and not screen_kind_paged %}
+    {% set kind_urls = {
+        true: url_for('admin-family-modal', action='update', event_uniq_id=admin_event.uniq_id, family_id=source_family.id),
+    } %}
+{% endif %}
+{% if kind_urls %}
     {% call components.segmented(_('Pages'), class='w-100 mb-3 screen-kind-switch', attrs={'data-testid': 'screen-kind-switch'}) %}
-        {% for paged, label, icon, route, argument in [
-            (false, _('One or more tournaments, on one page'), screen_kind_type.icon_str, 'admin-screen-create-modal', 'screen_type'),
-            (true, _('One tournament, over several pages'), 'bi-window-split', 'admin-family-create-modal', 'family_type'),
+        {% for paged, label, icon in [
+            (false, _('One or more tournaments, on one page'), screen_kind_type.icon_str),
+            (true, _('One tournament, over several pages'), 'bi-window-split'),
         ] %}
             {{ components.segment_button(
                 label,
                 icon=icon,
                 active=paged == screen_kind_paged,
+                allowed=not (paged and paging_obstacle),
+                reason=paging_obstacle if paged else none,
                 class='w-50',
                 attrs={} if paged == screen_kind_paged else {
-                    'hx-get': url_for(route, event_uniq_id=admin_event.uniq_id, **{argument: screen_kind_type.value}),
+                    'hx-get': kind_urls[paged],
                     'hx-target': 'body',
                     'hx-indicator': '#please-wait',
                     'data-testid': 'screen-kind-' ~ ('paged' if paged else 'single'),
@@ -18,4 +52,13 @@
             ) }}
         {% endfor %}
     {% endcall %}
+    {% if action == 'convert' %}
+        {{ components.note(
+            'info',
+            _('Once saved, the screen will be turned into a paged screen: the rotators, the menus and the channels that show it will show the paged screen, at the same address.')
+            if screen_kind_paged else
+            _('Once saved, the paged screen will be turned into a screen on one page: the rotators, the menus and the channels that show it will show the screen, at the same address.'),
+            icon='info',
+        ) }}
+    {% endif %}
 {% endif %}

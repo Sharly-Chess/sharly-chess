@@ -7619,6 +7619,12 @@ msgstr "Sur l'ordinateur de l'arbitre, le canal"
 msgid "On this computer"
 msgstr "Sur cet ordinateur"
 
+msgid "Once saved, the paged screen will be turned into a screen on one page: the rotators, the menus and the channels that show it will show the screen, at the same address."
+msgstr "Une fois enregistré, l'écran paginé deviendra un écran sur une seule page : les rotateurs, les menus et les canaux qui l'affichent afficheront l'écran, à la même adresse."
+
+msgid "Once saved, the screen will be turned into a paged screen: the rotators, the menus and the channels that show it will show the paged screen, at the same address."
+msgstr "Une fois enregistré, l'écran deviendra un écran paginé : les rotateurs, les menus et les canaux qui l'affichent afficheront l'écran paginé, à la même adresse."
+
 msgid "One category can be marked as the main prize category for overall rankings, with tie options: no sharing, equal sharing, or Hort system."
 msgstr "Une catégorie peut être désignée comme la catégorie principale pour le classement général, avec des options de partage en cas d’égalité : aucun partage, partage égal ou système de Hort."
 
@@ -7940,6 +7946,14 @@ msgstr "L'écran paginé [{family}] a été envoyé au canal [{display_controlle
 
 msgid "Paged Screens"
 msgstr "Écrans paginés"
+
+#, python-brace-format
+msgid "Paged screen [{family_uniq_id}] has been turned into a screen."
+msgstr "L'écran paginé [{family_uniq_id}] a été transformé en écran."
+
+#, python-brace-format
+msgid "Paged screen [{family_uniq_id}] has been turned into screen [{screen_uniq_id}]."
+msgstr "L'écran paginé [{family_uniq_id}] a été transformé en écran [{screen_uniq_id}]."
 
 msgid "Paged screen submenus"
 msgstr "Sous-menus des écrans paginés"
@@ -10195,6 +10209,14 @@ msgstr "L'écran [{screen_uniq_id}] a été supprimé."
 #, python-brace-format
 msgid "Screen [{screen_uniq_id}] has been sent to channel [{display_controller}]."
 msgstr "L'écran [{screen_uniq_id}] a été envoyé au canal [{display_controller}]."
+
+#, python-brace-format
+msgid "Screen [{screen_uniq_id}] has been turned into a paged screen."
+msgstr "L'écran [{screen_uniq_id}] a été transformé en écran paginé."
+
+#, python-brace-format
+msgid "Screen [{screen_uniq_id}] has been turned into paged screen [{family_uniq_id}]."
+msgstr "L'écran [{screen_uniq_id}] a été transformé en écran paginé [{family_uniq_id}]."
 
 #, python-brace-format
 msgid "Screen [{screen_uniq_id}] has been updated."
@@ -12757,6 +12779,12 @@ msgstr "Cette ligne contient des erreurs empêchant son import."
 
 msgid "This screen already belongs to this menu."
 msgstr "Cet écran appartient déjà à ce menu."
+
+msgid "This screen cannot be paged: it shows several sets, a paged screen shows only one."
+msgstr "Cet écran ne peut pas être paginé : il affiche plusieurs ensembles, un écran paginé n'en affiche qu'un."
+
+msgid "This screen cannot be paged: it shows specific board numbers, a paged screen shows a range of boards."
+msgstr "Cet écran ne peut pas être paginé : il affiche des numéros de tables précis, un écran paginé affiche une plage de tables."
 
 msgid "This screen cannot show this tournament."
 msgstr "Cet écran ne peut pas afficher ce tournoi."

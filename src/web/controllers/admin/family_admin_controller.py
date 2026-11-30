@@ -12,6 +12,7 @@ from litestar_htmx import HTMXTemplate
 from common.i18n import _
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
+from data.screens.live_layout import live_key, stop_live_layout
 from data.screens.screen import Screen
 from data.screens.family import Family
 from utils import Utils
@@ -40,6 +41,7 @@ class FamilyAdminWebContext(BaseEventAdminWebContext):
         family_id: int | None = None,
         family_type_id: str | None = None,
         reload_event: bool = False,
+        source_screen_id: int | None = None,
     ):
         super().__init__(request, reload_event)
         if self.admin_event is None:
@@ -50,10 +52,27 @@ class FamilyAdminWebContext(BaseEventAdminWebContext):
                 self.admin_family = self.admin_event.families_by_id[family_id]
             except KeyError:
                 raise NotFoundException(f'Family [{family_id}] not found.') from None
+        # The screen turned into a paged screen (action 'convert').
+        self.source_screen: Screen | None = None
+        if source_screen_id:
+            try:
+                self.source_screen = self.admin_event.basic_screens_by_id[
+                    source_screen_id
+                ]
+            except KeyError:
+                raise NotFoundException(
+                    f'Screen [{source_screen_id}] not found.'
+                ) from None
+            if not self.source_screen.can_be_paged:
+                raise ClientException(
+                    f'Screen [{self.source_screen.uniq_id}] cannot be paged.'
+                )
 
         self.family_type_id: str | None = None
         if self.admin_family:
             self.family_type_id = self.admin_family.type
+        elif self.source_screen:
+            self.family_type_id = self.source_screen.type
         elif family_type_id:
             if family_type_id not in ScreenTypeManager(self.get_admin_event()).ids():
                 raise NotFoundException(f'Unknown screen type [{family_type_id}].')
@@ -62,6 +81,10 @@ class FamilyAdminWebContext(BaseEventAdminWebContext):
     def get_admin_family(self) -> Family:
         assert self.admin_family is not None
         return self.admin_family
+
+    def get_source_screen(self) -> Screen:
+        assert self.source_screen is not None
+        return self.source_screen
 
     @property
     def family_type(self) -> ScreenType | None:
@@ -73,6 +96,7 @@ class FamilyAdminWebContext(BaseEventAdminWebContext):
     def template_context(self) -> dict[str, Any]:
         return super().template_context | {
             'admin_family': self.admin_family,
+            'source_screen': self.source_screen,
             'family_type': self.family_type,
             'family_screen_types': [
                 type_
@@ -104,7 +128,7 @@ class FamilyAdminController(BaseEventAdminController):
         field: str
         type_: str
         match action:
-            case 'create':
+            case 'create' | 'convert':
                 family_type = web_context.family_type
                 assert family_type is not None
                 assert web_context.family_type_id is not None
@@ -136,7 +160,7 @@ class FamilyAdminController(BaseEventAdminController):
         name = WebContext.form_data_to_str(data, 'name')
         public = WebContext.form_data_to_bool(data, 'public')
         match action:
-            case 'create' | 'clone' | 'update':
+            case 'create' | 'clone' | 'update' | 'convert':
                 field = 'tournament_id'
                 try:
                     if len(event.tournaments_by_id) == 1:
@@ -231,10 +255,23 @@ class FamilyAdminController(BaseEventAdminController):
                     # do not change the original value when the default message is used
                     # (needed since disabled fields are not submitted)
                     message_text = web_context.admin_family.stored_family.message_text
+                elif (
+                    message_default
+                    and web_context.source_screen
+                    and web_context.source_screen.stored_screen
+                ):
+                    # the message of the screen turned into a paged screen
+                    message_text = web_context.source_screen.stored_screen.message_text
                 else:
                     message_text = WebContext.form_data_to_str(data, field)
                 if action == 'update':
                     uniq_id = web_context.get_admin_family().uniq_id
+                elif action == 'convert':
+                    # The paged screen keeps the address of the screen, unless
+                    # another paged screen already has it.
+                    uniq_id = event.get_unused_family_uniq_id(
+                        base_uniq_id=web_context.get_source_screen().uniq_id
+                    )
                 else:
                     uniq_id = event.get_unused_family_uniq_id(
                         web_context.family_type,
@@ -307,6 +344,35 @@ class FamilyAdminController(BaseEventAdminController):
             ],
         } | family.screen_type.default_family_form_data(family)
 
+    @staticmethod
+    def screen_to_family_form_values(screen: Screen) -> dict[str, Any]:
+        """The values of the screen *screen*, as the values of the edit form
+        of the paged screen it is turned into: the type-specific fields have
+        the same names on both, and the range of the set of the screen
+        becomes that of the paged screen."""
+        event = screen.event
+        form_values = ScreenAdminRenderer.with_live_overrides(
+            ScreenAdminRenderer.screen_form_values(screen),
+            event.uniq_id,
+            'screen',
+            screen.uniq_id,
+        )
+        screen_set = next(iter(screen.sorted_screen_sets), None)
+        stored_screen_set = screen_set.stored_screen_set if screen_set else None
+        form_values |= {
+            'tournament_id': (
+                stored_screen_set.tournament_id
+                if stored_screen_set
+                else next(iter(event.tournaments_by_id.keys()))
+            ),
+            'first': stored_screen_set.first if stored_screen_set else None,
+            'last': stored_screen_set.last if stored_screen_set else None,
+            'fixed_board_order': (
+                stored_screen_set.fixed_board_order if stored_screen_set else None
+            ),
+        }
+        return form_values
+
     @classmethod
     def _admin_event_families_render(
         cls,
@@ -318,6 +384,7 @@ class FamilyAdminController(BaseEventAdminController):
         family_type: str | None = None,
         data: dict[str, str] | None = None,
         errors: dict[str, str] | None = None,
+        source_screen_id: int | None = None,
     ) -> Template | Redirect:
         if modal is None:
             return ScreenAdminRenderer._admin_event_screens_render(
@@ -328,6 +395,7 @@ class FamilyAdminController(BaseEventAdminController):
             family_id=family_id,
             family_type_id=family_type,
             reload_event=reload_event,
+            source_screen_id=source_screen_id,
         )
         event = web_context.get_admin_event()
         template_context = web_context.template_context | {
@@ -372,6 +440,10 @@ class FamilyAdminController(BaseEventAdminController):
                                 'columns': type_values.pop('columns', None),
                                 'message_text_checkbox': True,
                             } | type_values
+                        case 'convert':
+                            form_values = cls.screen_to_family_form_values(
+                                web_context.get_source_screen()
+                            )
                         case 'delete':
                             form_values = {}
                         case _:
@@ -490,11 +562,13 @@ class FamilyAdminController(BaseEventAdminController):
             dict[str, str],
             Body(media_type=RequestEncodingType.URL_ENCODED),
         ],
+        source_screen_id: int | None = None,
     ) -> Template | Redirect:
         web_context = FamilyAdminWebContext(
             request,
             family_id=family_id,
             family_type_id=family_type,
+            source_screen_id=source_screen_id,
         )
         if web_context.admin_event is None:
             raise RuntimeError('admin_event not defined')
@@ -513,6 +587,7 @@ class FamilyAdminController(BaseEventAdminController):
                 family_type=family_type,
                 data=data,
                 errors=stored_family.errors,
+                source_screen_id=source_screen_id,
             )
         with EventDatabase(
             web_context.admin_event.uniq_id, write=True
@@ -543,6 +618,36 @@ class FamilyAdminController(BaseEventAdminController):
                         request,
                         _('Paged Screen [{family_uniq_id}] has been updated.').format(
                             family_uniq_id=stored_family.uniq_id
+                        ),
+                    )
+                case 'convert':
+                    screen = web_context.get_source_screen()
+                    stored_family = event_database.add_stored_family(stored_family)
+                    assert stored_family.id is not None
+                    event_database.set_stored_family_display_controllers(
+                        stored_family.id, display_controller_ids
+                    )
+                    event_database.move_stored_screen_references_to_family(
+                        screen.id, stored_family.id
+                    )
+                    # The live update of the screen goes with it.
+                    stop_live_layout(
+                        event_database.uniq_id, live_key('screen', screen.uniq_id)
+                    )
+                    event_database.delete_stored_screen(screen.id)
+                    Message.success(
+                        request,
+                        (
+                            _(
+                                'Screen [{screen_uniq_id}] has been turned into a paged screen.'
+                            )
+                            if stored_family.uniq_id == screen.uniq_id
+                            else _(
+                                'Screen [{screen_uniq_id}] has been turned into paged screen [{family_uniq_id}].'
+                            )
+                        ).format(
+                            screen_uniq_id=screen.uniq_id,
+                            family_uniq_id=stored_family.uniq_id,
                         ),
                     )
                 case 'delete':
@@ -579,6 +684,48 @@ class FamilyAdminController(BaseEventAdminController):
             family_id=None,
             family_type=family_type,
             data=WebContext.flatten_list_data(data),
+        )
+
+    @get(
+        path='/family-convert-modal/{event_uniq_id:str}/{screen_id:int}',
+        name='admin-family-convert-modal',
+    )
+    async def htmx_admin_family_convert_modal(
+        self,
+        request: HTMXRequest,
+        screen_id: FromPath[int],
+    ) -> Template | Redirect:
+        """The edit form of the paged screen the screen *screen_id* turns
+        into, filled with the values of the screen."""
+        return self._admin_event_families_render(
+            request,
+            modal='family',
+            action='convert',
+            source_screen_id=screen_id,
+            data=self._family_modal_live_data(request),
+        )
+
+    @post(
+        path='/family-convert/{event_uniq_id:str}/{screen_id:int}',
+        name='admin-family-convert',
+    )
+    async def htmx_admin_family_convert(
+        self,
+        request: HTMXRequest,
+        screen_id: FromPath[int],
+        data: Annotated[
+            dict[str, str | list[str]],
+            Body(media_type=RequestEncodingType.URL_ENCODED),
+        ],
+    ) -> Template | Redirect:
+        """Turns the screen *screen_id* into a paged screen."""
+        return self._admin_family_update(
+            request,
+            action='convert',
+            family_id=None,
+            family_type=None,
+            data=WebContext.flatten_list_data(data),
+            source_screen_id=screen_id,
         )
 
     @post(

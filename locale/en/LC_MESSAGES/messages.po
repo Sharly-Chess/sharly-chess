@@ -7617,6 +7617,12 @@ msgstr ""
 msgid "On this computer"
 msgstr ""
 
+msgid "Once saved, the paged screen will be turned into a screen on one page: the rotators, the menus and the channels that show it will show the screen, at the same address."
+msgstr ""
+
+msgid "Once saved, the screen will be turned into a paged screen: the rotators, the menus and the channels that show it will show the paged screen, at the same address."
+msgstr ""
+
 msgid "One category can be marked as the main prize category for overall rankings, with tie options: no sharing, equal sharing, or Hort system."
 msgstr ""
 
@@ -7937,6 +7943,14 @@ msgid "Paged Screen [{family}] has been sent to channel [{display_controller}]."
 msgstr ""
 
 msgid "Paged Screens"
+msgstr ""
+
+#, python-brace-format
+msgid "Paged screen [{family_uniq_id}] has been turned into a screen."
+msgstr ""
+
+#, python-brace-format
+msgid "Paged screen [{family_uniq_id}] has been turned into screen [{screen_uniq_id}]."
 msgstr ""
 
 msgid "Paged screen submenus"
@@ -10192,6 +10206,14 @@ msgstr ""
 
 #, python-brace-format
 msgid "Screen [{screen_uniq_id}] has been sent to channel [{display_controller}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Screen [{screen_uniq_id}] has been turned into a paged screen."
+msgstr ""
+
+#, python-brace-format
+msgid "Screen [{screen_uniq_id}] has been turned into paged screen [{family_uniq_id}]."
 msgstr ""
 
 #, python-brace-format
@@ -12754,6 +12776,12 @@ msgid "This row contains errors that prevent it from being imported."
 msgstr ""
 
 msgid "This screen already belongs to this menu."
+msgstr ""
+
+msgid "This screen cannot be paged: it shows several sets, a paged screen shows only one."
+msgstr ""
+
+msgid "This screen cannot be paged: it shows specific board numbers, a paged screen shows a range of boards."
 msgstr ""
 
 msgid "This screen cannot show this tournament."

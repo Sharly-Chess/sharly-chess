@@ -2501,6 +2501,24 @@ a.screens-type-filter-chip {
     white-space: normal;
 }
 
+/* The current choice of a segmented control does nothing when clicked: it
+   keeps the default cursor (a checked checkbox, which a click unchecks,
+   keeps the hand). */
+.sc-segmented .sc-btn.active,
+.sc-segmented .btn-check[type=radio]:checked + .sc-btn {
+    cursor: default;
+}
+
+/* A choice of a segmented control that cannot be made: it looks disabled but
+   still shows the tooltip that says why. */
+.sc-segmented .sc-segment-unavailable,
+.sc-segmented .sc-segment-unavailable:hover {
+    opacity: var(--bs-btn-disabled-opacity, .65);
+    cursor: not-allowed;
+    background-color: transparent;
+    color: var(--bs-btn-color);
+}
+
 .display-explainer {
     --dx-accent: var(--bs-primary);
     --dx-accent-soft: rgba(var(--bs-primary-rgb), .14);
