@@ -16,6 +16,7 @@ import os
 import platform
 import sys
 import time
+from urllib.parse import urlparse
 from pathlib import Path
 from datetime import UTC, datetime
 from logging import Logger
@@ -33,7 +34,7 @@ from common import (
     TEST_ENV,
 )
 from common.logger import get_logger
-from common.network import host_resolves
+from common.network import host_resolves, NetworkMonitor
 from database.sqlite.config.config_database import ConfigDatabase
 
 logger: Logger = get_logger()
@@ -182,12 +183,19 @@ def send_usage_ping(now: datetime | None = None) -> bool:
         or stored_config.last_usage_ping == day
     ):
         return False
+    if not NetworkMonitor.connected():
+        logger.debug('Usage statistics not sent: [not connected].')
+        return False
     if not host_resolves(USAGE_STATISTICS_URL):
+        logger.debug(
+            'Usage statistics not sent: [could not resolve %s].',
+            urlparse(USAGE_STATISTICS_URL).hostname,
+        )
         return False
     try:
-        response = post(
-            USAGE_STATISTICS_URL, json=usage_ping(), timeout=REQUEST_TIMEOUT
-        )
+        data: dict[str, str | None] = usage_ping()
+        response = post(USAGE_STATISTICS_URL, json=data, timeout=REQUEST_TIMEOUT)
+        logger.debug('Usage statistics sent: [%s].', data)
     except RequestException as ex:
         logger.debug('Usage statistics not sent: [%s].', ex)
         return False
