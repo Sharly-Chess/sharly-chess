@@ -6,6 +6,7 @@ from pathlib import Path
 
 from common.logger import get_logger
 from scripts.export.project_builder import ProjectBuilder
+from scripts.export.windows.code_signing import sign_unsigned_binaries
 
 logger: Logger = get_logger()
 
@@ -46,3 +47,9 @@ class WinProjectBuilder(ProjectBuilder):
 
     def _rename_executable_file(self):
         shutil.move(self.project_dir / f'{self.basename}.exe', self.exe)
+
+    def hook_post_build_project(self) -> bool:
+        # Smart App Control blocks unsigned .pyd and .dll files: sign the ones
+        # that third-party packages ship unsigned (the executables are signed
+        # later by Inno Setup).
+        return sign_unsigned_binaries(self.project_dir)
