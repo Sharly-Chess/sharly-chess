@@ -1,3 +1,4 @@
+import sys
 from dataclasses import dataclass
 from logging import Logger
 from typing import Annotated, ClassVar
@@ -24,6 +25,7 @@ from litestar.response import Redirect, Template
 from litestar.status_codes import HTTP_204_NO_CONTENT
 from uvicorn.protocols.utils import ClientDisconnected
 
+from common import DEVEL_ENV
 from common.i18n import _
 from common.logger import get_logger
 from common.sharly_chess_config import SharlyChessConfig
@@ -94,7 +96,9 @@ class IndexController(BaseController):
         return Redirect(
             request.app.route_reverse(
                 'static',
-                file_path='/images/sharly-chess.ico',
+                file_path='/images/sharly-chess-dev.ico'
+                if (DEVEL_ENV and sys.platform == 'win32')
+                else '/images/sharly-chess.ico',
                 version=SharlyChessConfig.version,
             )
         )
