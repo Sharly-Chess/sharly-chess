@@ -175,3 +175,17 @@ def test_a_filter_value_is_not_read_as_sql(init_mock_FIDE_database):
         'dupont', 'FRA', 1, None, {'federation_filter': "FRA' OR '1'='1"}
     )
     assert result == []
+
+
+def test_without_words_the_players_are_listed_by_name(init_mock_FIDE_database):
+    database = init_mock_FIDE_database
+
+    def first_names(page: int, filters: dict) -> list[str | None]:
+        return [
+            player.first_name
+            for player in database.search_player('', 'FRA', page, 3, filters)
+        ]
+
+    assert first_names(0, {}) == ['Alice', 'Benoit', 'Christine']
+    assert first_names(1, {}) == ['David', 'Eva', 'Frank']
+    assert first_names(0, {'gender_filter': 'F'}) == ['Alice', 'Christine', 'Eva']
