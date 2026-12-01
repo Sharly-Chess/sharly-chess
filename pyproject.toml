@@ -14,7 +14,8 @@ authors = [
   { name = "Timothy Armes", email = "support@sharly-chess.com" },
   { name = "Youri Aubry", email = "support@sharly-chess.com" },
 ]
-license = { text = "AGPL v3.0" }
+license = "AGPL-3.0-only"
+license-files = ["LICENSE.md"]
 readme = "README.md"
 dependencies = [
   "advancedhtmlparser ~= 9.0.2",
