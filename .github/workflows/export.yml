@@ -92,13 +92,10 @@ jobs:
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Using version: ${VERSION}"
-      - name: Build project
-        shell: powershell
-        run: |
-          python scripts/export/build.py --github-version="${{ steps.version.outputs.version }}"
-      # Inno must sign the installer/updater AND the generated uninstaller
-      # (unins000.exe) via its own SignTool — the external action can't reach it.
-      # Install Inno + the Trusted Signing dlib and expose the paths azuresign.cmd needs.
+      # Install Inno + the Trusted Signing dlib and expose the paths needed by
+      # build.py (to sign the unsigned .pyd and .dll files, blocked by Smart App
+      # Control) and by azuresign.cmd (Inno must sign the installer/updater AND
+      # the generated uninstaller unins000.exe via its own SignTool).
       - name: Install Inno Setup and Trusted Signing tooling
         shell: pwsh
         run: |
@@ -113,6 +110,14 @@ jobs:
           "TS_METADATA=$meta"  | Out-File $env:GITHUB_ENV -Append
           "ISCC=C:\Program Files (x86)\Inno Setup 6\ISCC.exe" | Out-File $env:GITHUB_ENV -Append
           Write-Host "signtool=$signtool"; Write-Host "dlib=$dlib"
+      - name: Build project
+        shell: powershell
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          python scripts/export/build.py --github-version="${{ steps.version.outputs.version }}"
       - name: Compile Installer
         shell: pwsh
         env:
