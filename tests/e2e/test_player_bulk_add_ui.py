@@ -97,6 +97,11 @@ def test_the_players_ticked_are_kept_across_searches_until_added(
 
     _show(page, 'selected')
     expect(page.locator('#search-results')).to_be_hidden()
+    # The players selected are listed under the search box, not over it
+    search_box = search.bounding_box()
+    selected_list = page.locator('#bulk-add-selected').bounding_box()
+    assert search_box and selected_list
+    assert search_box['y'] + search_box['height'] <= selected_list['y']
     expect(picks).to_have_count(2)
     picks.filter(has_text='BRAVO Ben').click()
     expect(picks).to_have_count(1)

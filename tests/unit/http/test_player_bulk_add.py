@@ -282,6 +282,8 @@ def test_the_players_already_entered_are_marked(
     response = search(http, usage='bulk', search='x', tournament_id=str(tournament_id))
     assert response.status_code == 200
     assert response.text.count('Already entered') == 1
+    # Their box is ticked and cannot be unticked
+    assert response.text.count('disabled checked') == 1
     assert response.text.count('bulk-add-result"') == 2
 
 

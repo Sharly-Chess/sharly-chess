@@ -1751,6 +1751,7 @@ tr.live-updated > td {
     overflow-y: auto;
 }
 
-#player-bulk-add-modal .bulk-add-showing-selected #player-search-widget {
+#player-bulk-add-modal .bulk-add-showing-selected #player-search-widget,
+#player-bulk-add-modal .bulk-add-showing-selected #player-search-widget > .col-12 {
     flex: 0 0 auto;
 }

@@ -56,7 +56,7 @@
                         type="checkbox"
                         class="form-check-input flex-shrink-0 mt-0 bulk-add-check"
                         aria-label="{{ player.full_name }}"
-                        {% if entered %}disabled{% endif %}
+                        {% if entered %}disabled checked{% endif %}
                     >
                     <span class="bulk-add-result-content text-truncate flex-grow-1">{% include data_source.player_search_result_template %}</span>
                     {% if entered %}
