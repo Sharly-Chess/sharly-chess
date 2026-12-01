@@ -2478,6 +2478,9 @@ msgstr ""
 msgid "Checked in"
 msgstr ""
 
+msgid "Checking…"
+msgstr ""
+
 msgid "Cheque"
 msgstr ""
 
@@ -5314,6 +5317,9 @@ msgstr ""
 msgid "If left empty, a name is derived from the menu content."
 msgstr ""
 
+msgid "If this address does not open, use the server address on"
+msgstr ""
+
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr ""
 
@@ -5640,6 +5646,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Invalid mail [{mail}]."
+msgstr ""
+
+msgid "Invalid name"
 msgstr ""
 
 msgid "Invalid password."
@@ -6656,6 +6665,9 @@ msgstr ""
 
 msgctxt "name column header"
 msgid "Name"
+msgstr ""
+
+msgid "Name already used"
 msgstr ""
 
 msgid "Name format:"
@@ -7838,6 +7850,9 @@ msgid "Origin: {template_origin}"
 msgstr ""
 
 msgid "Other"
+msgstr ""
+
+msgid "Other devices on the network can connect to this server at:"
 msgstr ""
 
 #, python-brace-format
@@ -11830,6 +11845,9 @@ msgstr ""
 msgid "The minimum value of a shared prize in this category (by default: no threshold)."
 msgstr ""
 
+msgid "The name can only contain letters, digits and hyphens, and can not start or end with a hyphen."
+msgstr ""
+
 msgid "The network on which the devices are connected."
 msgstr ""
 
@@ -15052,6 +15070,9 @@ msgstr ""
 msgid "the menu"
 msgstr ""
 
+msgid "the networks to which it is connected:"
+msgstr ""
+
 msgid "the number of moves is required for a non-final period."
 msgstr ""
 
@@ -15364,6 +15385,10 @@ msgid "{name} and {count} other tournament"
 msgid_plural "{name} and {count} other tournaments"
 msgstr[0] ""
 msgstr[1] ""
+
+#, python-brace-format
+msgid "{name} is already used by another device on the network, choose another name."
+msgstr ""
 
 #, python-brace-format
 msgid "{name}, page {page}"

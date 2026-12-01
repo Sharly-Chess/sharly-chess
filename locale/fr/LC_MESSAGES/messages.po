@@ -2478,6 +2478,9 @@ msgstr "Pointage sur écrans publics"
 msgid "Checked in"
 msgstr "Pointé·e"
 
+msgid "Checking…"
+msgstr "Vérification…"
+
 msgid "Cheque"
 msgstr "Chèque"
 
@@ -5314,6 +5317,9 @@ msgstr "Si définie, toutes les dates des tournois et des chronomètres seront m
 msgid "If left empty, a name is derived from the menu content."
 msgstr "Si vide, un nom est dérivé du contenu du menu."
 
+msgid "If this address does not open, use the server address on"
+msgstr "Si cette adresse ne s’ouvre pas, utilisez l’adresse du serveur sur"
+
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr "Si vous ne pouvez pas contrôler qui a accès au réseau auquel vous êtes connecté, il est fortement recommandé de ne pas créer de compte."
 
@@ -5641,6 +5647,9 @@ msgstr "Nom de fichier image invalide [{name}]."
 #, python-brace-format
 msgid "Invalid mail [{mail}]."
 msgstr "Mél [{mail}] non valide."
+
+msgid "Invalid name"
+msgstr "Nom invalide"
 
 msgid "Invalid password."
 msgstr "Mot de passe invalide."
@@ -6657,6 +6666,9 @@ msgstr "Nom"
 msgctxt "name column header"
 msgid "Name"
 msgstr "Nom"
+
+msgid "Name already used"
+msgstr "Nom déjà utilisé"
 
 msgid "Name format:"
 msgstr "Format des noms :"
@@ -7841,6 +7853,9 @@ msgstr "Origine : {template_origin}"
 
 msgid "Other"
 msgstr "Autre"
+
+msgid "Other devices on the network can connect to this server at:"
+msgstr "Les autres appareils du réseau peuvent se connecter à ce serveur à l’adresse :"
 
 #, python-brace-format
 msgid "Other kinds of screens exist too: {types}. Create them directly from the “Create a screen” menu of the Screens tab."
@@ -11832,6 +11847,9 @@ msgstr "Le nombre minimum de points réalisé par les joueur·euses affiché·es
 msgid "The minimum value of a shared prize in this category (by default: no threshold)."
 msgstr "La valeur minimale d'un prix partagé dans cette catégorie (pas de seuil par défaut)."
 
+msgid "The name can only contain letters, digits and hyphens, and can not start or end with a hyphen."
+msgstr "Le nom ne peut contenir que des lettres, des chiffres et des traits d’union, et ne peut pas commencer ou finir par un trait d’union."
+
 msgid "The network on which the devices are connected."
 msgstr "Le réseau auquel les appareils sont connectés."
 
@@ -15054,6 +15072,9 @@ msgstr "le fichier ne le précise pas, et décrit le tournoi comme « {type} �
 msgid "the menu"
 msgstr "le menu"
 
+msgid "the networks to which it is connected:"
+msgstr "les réseaux auxquels il est connecté :"
+
 msgid "the number of moves is required for a non-final period."
 msgstr "le nombre de coups est requis pour une période (hors la dernière)."
 
@@ -15366,6 +15387,10 @@ msgid "{name} and {count} other tournament"
 msgid_plural "{name} and {count} other tournaments"
 msgstr[0] "{name} et {count} autre tournoi"
 msgstr[1] "{name} et {count} autres tournois"
+
+#, python-brace-format
+msgid "{name} is already used by another device on the network, choose another name."
+msgstr "{name} est déjà utilisé par un autre appareil du réseau, choisissez un autre nom."
 
 #, python-brace-format
 msgid "{name}, page {page}"

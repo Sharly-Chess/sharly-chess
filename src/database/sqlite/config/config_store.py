@@ -77,6 +77,9 @@ class StoredConfig:
     installation_id: str | None = None
     #: The day the last usage ping was sent, as `YYYY-MM-DD`.
     last_usage_ping: str | None = None
+    #: The name the server is reached at on the local network, without
+    #: `.local`, None for the default name.
+    local_host_name: str | None = None
 
 
 @dataclass

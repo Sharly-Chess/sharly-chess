@@ -47,6 +47,11 @@ from common import (
 )
 from common.i18n import _, locales, ngettext
 from common.i18n.utils import locale_localized_name
+from common.local_host_name import (
+    DEFAULT_HOST_NAME,
+    LocalHostName,
+    normalize_host_name,
+)
 from common.logger import get_logger
 from common.updaters.sparkle_updater import SparkleUpdater
 from common.updaters.version_updater import VersionUpdater
@@ -355,6 +360,7 @@ class SharlyChessServerToga(toga.App):
 
         self.gui_loop = self.loop
         self.server_loop = asyncio.SelectorEventLoop()
+        LocalHostName.add_listener(self._schedule_local_host_name_change)
 
         # reset the locale after having called toga.App.__init__(), needed by Togo 0.5.3+
         locale.setlocale(locale.LC_ALL, (None, None))
@@ -417,6 +423,11 @@ class SharlyChessServerToga(toga.App):
         # Networks view
         self.networks_view: toga.Box | None = None
         self.lan_ifaces: list[dict[str, str]] | None = None
+        self.lan_host_name: str | None = None
+        self.host_name_row: toga.Box | None = None
+        self.host_name_input: toga.TextInput | None = None
+        self.host_name_save_button: toga.Button | None = None
+        self.host_name_cancel_button: toga.Button | None = None
 
         # Plugins view
         self.plugins_view: toga.Box | None = None
@@ -1386,6 +1397,94 @@ class SharlyChessServerToga(toga.App):
         self._show_view('networks')
         self._refresh_networks_view(hard_refresh=False)
 
+    def _show_host_name(self, url: str) -> None:
+        assert self.host_name_row is not None
+        self.host_name_row.clear()
+        link_button = self.make_link_button(url)
+        link_button.style.update(font_weight='bold', font_size=16)
+        self.host_name_row.add(link_button)
+        self.host_name_row.add(
+            toga.Button(
+                _('Change'), on_press=self._edit_host_name, style=Pack(margin_top=5)
+            )
+        )
+
+    def _edit_host_name(self, widget: Any = None, **kwargs: Any) -> None:
+        assert self.host_name_row is not None
+        self.host_name_row.clear()
+        self.host_name_input = toga.TextInput(
+            value=LocalHostName.base_name,
+            on_confirm=self._confirm_host_name,
+            style=Pack(width=200),
+        )
+        self.host_name_save_button = toga.Button(
+            _('Save'), on_press=self._save_host_name, style=Pack(font_weight='bold')
+        )
+        self.host_name_cancel_button = toga.Button(
+            _('Cancel'), on_press=self._refresh_networks_view
+        )
+        self.host_name_row.add(self.host_name_input)
+        self.host_name_row.add(toga.Label('.local'))
+        self.host_name_row.add(self.host_name_save_button)
+        self.host_name_row.add(self.host_name_cancel_button)
+        self.host_name_input.focus()
+
+    def _set_host_name_checking(self, checking: bool) -> None:
+        assert self.host_name_input is not None
+        assert self.host_name_save_button is not None
+        assert self.host_name_cancel_button is not None
+        self.host_name_input.enabled = not checking
+        self.host_name_save_button.enabled = not checking
+        self.host_name_cancel_button.enabled = not checking
+        self.host_name_save_button.text = _('Checking…') if checking else _('Save')
+
+    def _confirm_host_name(self, widget: toga.TextInput, **kwargs: Any) -> None:
+        self._spawn_task(self._save_host_name(widget))
+
+    async def _save_host_name(self, widget: Any = None, **kwargs: Any) -> None:
+        assert self.host_name_input is not None
+        base_name = normalize_host_name(self.host_name_input.value)
+        if base_name is None:
+            assert isinstance(self.main_window, toga.Window)
+            await self.main_window.dialog(
+                toga.ErrorDialog(
+                    self._dialog_title(_('Invalid name')),
+                    _(
+                        'The name can only contain letters, digits and hyphens, '
+                        'and can not start or end with a hyphen.'
+                    ),
+                )
+            )
+            self.host_name_input.focus()
+            return
+        self._set_host_name_checking(True)
+        is_free = await asyncio.to_thread(LocalHostName.is_free, base_name)
+        self._set_host_name_checking(False)
+        if not is_free:
+            assert isinstance(self.main_window, toga.Window)
+            await self.main_window.dialog(
+                toga.ErrorDialog(
+                    self._dialog_title(_('Name already used')),
+                    _(
+                        '{name} is already used by another device on the network, '
+                        'choose another name.'
+                    ).format(name=f'{base_name}.local'),
+                )
+            )
+            self.host_name_input.focus()
+            return
+        stored_name = None if base_name == DEFAULT_HOST_NAME else base_name
+        self._update_config('local_host_name', stored_name)
+        LocalHostName.rename(stored_name)
+        self._refresh_networks_view()
+
+    def _schedule_local_host_name_change(self) -> None:
+        self.gui_loop.call_soon_threadsafe(self._on_local_host_name_change)
+
+    def _on_local_host_name_change(self) -> None:
+        if self.active_view_name == 'networks':
+            self._refresh_networks_view(hard_refresh=False)
+
     def _show_settings_view(self, widget: Any) -> None:
         with self._single_layout():
             self._show_view('settings')
@@ -1872,34 +1971,71 @@ class SharlyChessServerToga(toga.App):
         assert self.networks_view is not None
         config = SharlyChessConfig()
         lan_ifaces = SharlyChessConfig().lan_ifaces
+        lan_host_name = LocalHostName.host_name
         if (
             not hard_refresh
             and self.lan_ifaces is not None
             and lan_ifaces == self.lan_ifaces
+            and lan_host_name == self.lan_host_name
         ):  # don't do anything if networks did not change
             return
         self.lan_ifaces = lan_ifaces
+        self.lan_host_name = lan_host_name
         self.networks_view.clear()
 
         if lan_ifaces:
-            self.networks_view.add(
-                toga.Label(
-                    text=_(
-                        'You may also connect to this server from other devices using'
-                    ),
-                    align_items='center',
-                    text_align='center',
+            if lan_host_name:
+                self.networks_view.add(
+                    toga.Label(
+                        text=_(
+                            'Other devices on the network can connect to this server at:'
+                        ),
+                        align_items='center',
+                        text_align='center',
+                    )
                 )
-            )
-            self.networks_view.add(
-                toga.Label(
-                    text=_(
-                        'the server address on the networks to which it is connected:'
-                    ),
-                    align_items='center',
-                    text_align='center',
+                self.host_name_row = toga.Box(
+                    style=Pack(
+                        direction=ROW, align_items='center', gap=5, margin_bottom=15
+                    )
                 )
-            )
+                self._show_host_name(config.app_url(lan_host_name))
+                self.networks_view.add(self.host_name_row)
+                self.networks_view.add(
+                    toga.Label(
+                        text=_(
+                            'If this address does not open, use the server address on'
+                        ),
+                        align_items='center',
+                        text_align='center',
+                    )
+                )
+                self.networks_view.add(
+                    toga.Label(
+                        text=_('the networks to which it is connected:'),
+                        align_items='center',
+                        text_align='center',
+                    )
+                )
+            else:
+                self.networks_view.add(
+                    toga.Label(
+                        text=_(
+                            'You may also connect to this server from other devices using'
+                        ),
+                        align_items='center',
+                        text_align='center',
+                    )
+                )
+                self.networks_view.add(
+                    toga.Label(
+                        text=_(
+                            'the server address on the networks to which it is connected:'
+                        ),
+                        align_items='center',
+                        text_align='center',
+                    )
+                )
             network_section = toga.Box(
                 style=Pack(direction=ROW, margin_top=15, gap=self.network_gap)
             )
