@@ -51,7 +51,9 @@ $unsigned = @(
     foreach ($file in $files) {
         $signature = Get-AuthenticodeSignature -LiteralPath $file
         if ($signature.Status -ne 'Valid' -or $signature.SignatureType -ne 'Authenticode') {
-            $file
+            # Cast to a plain string: Windows PowerShell 5.1 serializes the strings
+            # read by Get-Content as objects (with PSPath, ReadCount...) otherwise.
+            [string]$file
         }
     }
 )
