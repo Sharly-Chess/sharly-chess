@@ -18,7 +18,8 @@ import subprocess
 import sys
 import threading
 import webbrowser
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -928,20 +929,38 @@ class SharlyChessServerToga(toga.App):
             self._build_capitalise_last_name_switch(),
         )
 
+    @contextmanager
+    def _single_layout(self) -> Iterator[None]:
+        """Lays the window out once, when the block is done. Toga lays the whole
+        window out again on every change of a style, and moves all of its
+        widgets every time, so that the view being built is seen being laid out
+        step by step."""
+        assert isinstance(self.main_window, toga.Window)
+        content = self.main_window.content
+        if content is None or 'refresh' in vars(content):
+            yield
+            return
+        # The widgets of the window hand their layouts to its content.
+        content.refresh = lambda: None  # type: ignore[method-assign]
+        try:
+            yield
+        finally:
+            del content.refresh
+            content.refresh()
+
     def _center_snapshot_switches(self) -> None:
         """Centres the backup switches as one block.
 
         A switch asks for at least the width of its text and then takes all the
         width it is given, so it fills its box and no alignment can centre it.
-        The block is given the width of the widest of the two instead, which is
-        only known once they have been laid out."""
+        The block is given the width of the widest of the two instead."""
         assert isinstance(self.main_window, toga.Window)
         if self.snapshot_switches_box is None or self.main_window.content is None:
             return
-        self.main_window.content.refresh()
         widths = []
         for switch in (self.snapshot_switch, self.snapshot_custom_dir_switch):
             assert switch is not None
+            switch._impl.rehint()
             intrinsic = switch.intrinsic.width
             widths.append(getattr(intrinsic, 'value', intrinsic) or 0)
         if width := max(widths):
@@ -965,19 +984,19 @@ class SharlyChessServerToga(toga.App):
         width = max(widths)
         if not width:
             return
-        for label in self.settings_labels:
-            label.style.width = width
-        # A selection asks for the width of its longest item, which would make
-        # it wider than the others and than the row.
-        field_width = self.settings_row_width - width - self.settings_row_gap
-        for field in self.settings_fields:
-            field.style.width = field_width
-        for label in self.settings_labels:
-            label.parent.style.width = self.settings_row_width
-        for path_input in (self.data_path_input, self.snapshot_path_input):
-            if path_input is not None:
-                path_input.style.width = self.compact_view_width
-        self.main_window.content.refresh()
+        with self._single_layout():
+            for label in self.settings_labels:
+                label.style.width = width
+            # A selection asks for the width of its longest item, which would
+            # make it wider than the others and than the row.
+            field_width = self.settings_row_width - width - self.settings_row_gap
+            for field in self.settings_fields:
+                field.style.width = field_width
+            for label in self.settings_labels:
+                label.parent.style.width = self.settings_row_width
+            for path_input in (self.data_path_input, self.snapshot_path_input):
+                if path_input is not None:
+                    path_input.style.width = self.compact_view_width
 
     @staticmethod
     def _select(
@@ -1202,6 +1221,10 @@ class SharlyChessServerToga(toga.App):
     def _show_view(self, name: str, is_compact_window: bool = True) -> None:
         if self.active_view_name == name:
             return
+        with self._single_layout():
+            self._display_view(name, is_compact_window)
+
+    def _display_view(self, name: str, is_compact_window: bool) -> None:
         assert self.main_box is not None
         self.is_window_resizing = True
         for menu_view in self.menu_views:
@@ -1354,11 +1377,13 @@ class SharlyChessServerToga(toga.App):
         self._refresh_networks_view(hard_refresh=False)
 
     def _show_settings_view(self, widget: Any) -> None:
-        self._show_view('settings')
-        # The labels can only be measured once the view they are in is laid out.
-        self._align_settings_labels()
-        self._center_snapshot_switches()
-        self._update_snapshot_path_widgets()
+        with self._single_layout():
+            self._show_view('settings')
+            # The labels can only be measured once the view they are in is in
+            # the window.
+            self._align_settings_labels()
+            self._center_snapshot_switches()
+            self._update_snapshot_path_widgets()
 
     def _show_about_view(self, widget: Any) -> None:
         self._show_view('about')

@@ -2501,6 +2501,24 @@ a.screens-type-filter-chip {
     white-space: normal;
 }
 
+/* The current choice of a segmented control does nothing when clicked: it
+   keeps the default cursor (a checked checkbox, which a click unchecks,
+   keeps the hand). */
+.sc-segmented .sc-btn.active,
+.sc-segmented .btn-check[type=radio]:checked + .sc-btn {
+    cursor: default;
+}
+
+/* A choice of a segmented control that cannot be made: it looks disabled but
+   still shows the tooltip that says why. */
+.sc-segmented .sc-segment-unavailable,
+.sc-segmented .sc-segment-unavailable:hover {
+    opacity: var(--bs-btn-disabled-opacity, .65);
+    cursor: not-allowed;
+    background-color: transparent;
+    color: var(--bs-btn-color);
+}
+
 .display-explainer {
     --dx-accent: var(--bs-primary);
     --dx-accent-soft: rgba(var(--bs-primary-rgb), .14);
@@ -4670,11 +4688,31 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     font-weight: 600;
 }
 
+/* A heading with a control on its right, such as a switch. */
+.sc-section-heading-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.5rem;
+    row-gap: 0.25rem;
+    margin: 0 0 1rem;
+}
+
+.sc-section-heading-bar > .sc-section-heading {
+    margin: 0;
+}
+
+.sc-section-heading-bar > .input-block {
+    width: auto;
+}
+
 /* Space above a heading that follows content: hidden inputs, scripts and
    styles show nothing, so a heading after them alone opens its container. */
 :is(
     :not(input[type=hidden], script, style) + .sc-section-heading,
     :not(input[type=hidden], script, style) + script + .sc-section-heading,
+    :not(input[type=hidden], script, style) + .screen-live-update,
+    :not(input[type=hidden], script, style) + script + .screen-live-update,
     * + form > .sc-section-heading:first-child
 ) {
     margin-top: 1.5rem;

@@ -1060,6 +1060,9 @@ msgstr ""
 msgid "Add rule"
 msgstr ""
 
+msgid "Add several players"
+msgstr ""
+
 msgid "Add the first tournament to start building the standings."
 msgstr ""
 
@@ -1076,6 +1079,10 @@ msgid "Add tournaments"
 msgstr ""
 
 msgid "Added automatically, on top of any manual points below."
+msgstr ""
+
+#, python-brace-format
+msgid "Added but not matching the tournament criteria: {players}."
 msgstr ""
 
 msgid "Adding a player found in another list, and checking the ratings, read the online database before the installed copy, which stands in when it cannot be reached."
@@ -1321,6 +1328,9 @@ msgstr ""
 msgid "Alphabetical order"
 msgstr ""
 
+msgid "Already entered"
+msgstr ""
+
 msgid "Already in the timer"
 msgstr ""
 
@@ -1337,6 +1347,10 @@ msgid "An error found after the end of the next round is corrected for the ratin
 msgstr ""
 
 msgid "An error occurred. Consult the logs for more details."
+msgstr ""
+
+#, python-brace-format
+msgid "An integer between {min} and {max} is expected."
 msgstr ""
 
 msgid "An integer greater than 1 is expected."
@@ -2541,6 +2555,9 @@ msgid "Choose the screens and rotators that display this timer."
 msgstr ""
 
 msgid "Choose the screens that display the timer"
+msgstr ""
+
+msgid "Choose the tournament to add the players to."
 msgstr ""
 
 msgid "Choose what to show"
@@ -4625,6 +4642,9 @@ msgstr ""
 msgid "Fetch from a data source"
 msgstr ""
 
+msgid "Fewer columns"
+msgstr ""
+
 #, python-brace-format
 msgid "Fide ID [{fide_id}] already present in tournament [{tournament}]."
 msgstr ""
@@ -4757,8 +4777,7 @@ msgstr ""
 msgid "Font"
 msgstr ""
 
-#, python-format
-msgid "Font size adjustment (%%):"
+msgid "Font size"
 msgstr ""
 
 msgid "For best results, make the groups equal in size — ideally a power-of-two number of players each (2, 4, 8, 16…) — so the bracket needs no byes."
@@ -6015,6 +6034,9 @@ msgstr ""
 msgid "Lithuania"
 msgstr ""
 
+msgid "Live update"
+msgstr ""
+
 msgid "Loading more results…"
 msgstr ""
 
@@ -6543,6 +6565,9 @@ msgstr ""
 msgid "More"
 msgstr ""
 
+msgid "More columns"
+msgstr ""
+
 msgid "Morocco"
 msgstr ""
 
@@ -7046,6 +7071,9 @@ msgstr ""
 msgid "No players matching the criteria."
 msgstr ""
 
+msgid "No players selected yet."
+msgstr ""
+
 msgid "No players to choose from."
 msgstr ""
 
@@ -7354,6 +7382,10 @@ msgstr ""
 msgid "Not FIDE numbers ({values}), left empty"
 msgstr ""
 
+#, python-brace-format
+msgid "Not added: {players}."
+msgstr ""
+
 msgid "Not assigned"
 msgstr ""
 
@@ -7606,6 +7638,12 @@ msgid "On the arbiter computer, channel"
 msgstr ""
 
 msgid "On this computer"
+msgstr ""
+
+msgid "Once saved, the paged screen will be turned into a screen on one page: the rotators, the menus and the channels that show it will show the screen, at the same address."
+msgstr ""
+
+msgid "Once saved, the screen will be turned into a paged screen: the rotators, the menus and the channels that show it will show the paged screen, at the same address."
 msgstr ""
 
 msgid "One category can be marked as the main prize category for overall rankings, with tie options: no sharing, equal sharing, or Hort system."
@@ -7928,6 +7966,14 @@ msgid "Paged Screen [{family}] has been sent to channel [{display_controller}]."
 msgstr ""
 
 msgid "Paged Screens"
+msgstr ""
+
+#, python-brace-format
+msgid "Paged screen [{family_uniq_id}] has been turned into a screen."
+msgstr ""
+
+#, python-brace-format
+msgid "Paged screen [{family_uniq_id}] has been turned into screen [{screen_uniq_id}]."
 msgstr ""
 
 msgid "Paged screen submenus"
@@ -8553,6 +8599,9 @@ msgid "Players rewarded (%%):"
 msgstr ""
 
 msgid "Players screens show pairings by alphabetical order."
+msgstr ""
+
+msgid "Players shown"
 msgstr ""
 
 msgid "Players successfully distributed among the tournaments."
@@ -9515,6 +9564,9 @@ msgstr ""
 msgid "Reset the absent/present status of all the teams."
 msgstr ""
 
+msgid "Reset the font size"
+msgstr ""
+
 msgid "Reset zoom"
 msgstr ""
 
@@ -10183,6 +10235,14 @@ msgid "Screen [{screen_uniq_id}] has been sent to channel [{display_controller}]
 msgstr ""
 
 #, python-brace-format
+msgid "Screen [{screen_uniq_id}] has been turned into a paged screen."
+msgstr ""
+
+#, python-brace-format
+msgid "Screen [{screen_uniq_id}] has been turned into paged screen [{family_uniq_id}]."
+msgstr ""
+
+#, python-brace-format
 msgid "Screen [{screen_uniq_id}] has been updated."
 msgstr ""
 
@@ -10191,6 +10251,9 @@ msgid "Screen [{screen}]"
 msgstr ""
 
 msgid "Screen configuration has been updated."
+msgstr ""
+
+msgid "Screen controls"
 msgstr ""
 
 msgid "Screen settings"
@@ -10253,6 +10316,9 @@ msgid "Search for updates"
 msgstr ""
 
 msgid "Search players…"
+msgstr ""
+
+msgid "Search results"
 msgstr ""
 
 msgid "Searching for updates..."
@@ -10385,6 +10451,10 @@ msgid "Select this empty table (forfeit for the paired player)"
 msgstr ""
 
 msgid "Select to pair (White, then pick the opponent)"
+msgstr ""
+
+msgctxt "players ticked"
+msgid "Selected"
 msgstr ""
 
 msgid "Selection"
@@ -11540,6 +11610,9 @@ msgid "The device opens Sharly Chess over the same network: type this computer's
 msgstr ""
 
 msgid "The devices"
+msgstr ""
+
+msgid "The devices currently showing the screen update automatically in real time with your changes. The changes are only final when you click the Save button."
 msgstr ""
 
 msgid "The director is the person in charge of the event."
@@ -12741,6 +12814,12 @@ msgstr ""
 msgid "This screen already belongs to this menu."
 msgstr ""
 
+msgid "This screen cannot be paged: it shows several sets, a paged screen shows only one."
+msgstr ""
+
+msgid "This screen cannot be paged: it shows specific board numbers, a paged screen shows a range of boards."
+msgstr ""
+
 msgid "This screen cannot show this tournament."
 msgstr ""
 
@@ -12838,6 +12917,9 @@ msgid "This will improve performances. You must have administrator rights."
 msgstr ""
 
 msgid "Threshold"
+msgstr ""
+
+msgid "Tick the players to add; the search and the filters narrow the list, such as to the players of a club."
 msgstr ""
 
 #, python-format
@@ -13539,6 +13621,9 @@ msgstr ""
 msgid "Update the ratings"
 msgstr ""
 
+msgid "Update the screen in real time on the devices currently showing it."
+msgstr ""
+
 msgid "Update tournaments"
 msgstr ""
 
@@ -14236,6 +14321,9 @@ msgstr ""
 msgid "You are trying to modify the pairings of the previous round. This will have an impact on pairings and rankings of all future rounds."
 msgstr ""
 
+msgid "You can also adjust the layout directly on the devices that show the screen."
+msgstr ""
+
 msgid "You can ask the administrator for permission to access the event screens."
 msgstr ""
 
@@ -14654,6 +14742,9 @@ msgstr ""
 msgid "no"
 msgstr ""
 
+msgid "no longer found in the data source"
+msgstr ""
+
 msgid "no reason was given."
 msgstr ""
 
@@ -14803,6 +14894,9 @@ msgstr ""
 msgid "pairings on {parts} pages"
 msgstr ""
 
+msgid "picked twice"
+msgstr ""
+
 #, python-brace-format
 msgid "place {place}"
 msgstr ""
@@ -14907,6 +15001,10 @@ msgstr ""
 msgid "split the players belonging to the same club between the balanced tournaments, as much as possible."
 msgstr ""
 
+#, python-brace-format
+msgid "team [{team}] is full"
+msgstr ""
+
 msgid "teams"
 msgstr ""
 
@@ -14936,6 +15034,12 @@ msgstr ""
 
 #, python-brace-format
 msgid "teams on {parts} pages"
+msgstr ""
+
+msgid "the data source could not be reached"
+msgstr ""
+
+msgid "the data source is not available"
 msgstr ""
 
 msgid "the file does not code it"
@@ -15113,6 +15217,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{count} name has no comma between last and first name: it is imported whole as the last name."
 msgid_plural "{count} names have no comma between last and first name: they are imported whole as the last name."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} player added."
+msgid_plural "{count} players added."
 msgstr[0] ""
 msgstr[1] ""
 

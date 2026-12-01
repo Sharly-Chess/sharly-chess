@@ -1,15 +1,21 @@
 import asyncio
+import math
+import re
 from typing import Annotated, Any
 
 import requests
 import validators
 from litestar import post, get, delete, patch
 from litestar.enums import RequestEncodingType
-from litestar.exceptions import NotFoundException, ClientException
+from litestar.exceptions import (
+    ClientException,
+    NotFoundException,
+    PermissionDeniedException,
+)
 from litestar.params import Body, FromPath, FromQuery
 from litestar.plugins.htmx import ClientRefresh, HTMXRequest
 from litestar.response import Template
-from litestar.status_codes import HTTP_200_OK
+from litestar.status_codes import HTTP_200_OK, HTTP_204_NO_CONTENT
 from litestar_htmx import HTMXTemplate
 
 from common import REQUEST_TIMEOUT
@@ -21,22 +27,50 @@ from common.background import (
 from common.i18n import _
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
+from data.event import Event
+from data.screens.live_layout import (
+    LAYOUT_FIELDS,
+    live_key,
+    live_layout,
+    start_live_layout,
+    stop_live_layout,
+    update_live_layout,
+)
 from data.screens.screen import Screen
 from data.screens.screen_set import ScreenSet
 from data.screens.family import Family
 from data.screens.manager import ScreenTypeManager
-from data.screens.screen_types import ScreenType
+from data.screens.screen_types import (
+    ColumnTogglesScreenType,
+    ImageScreenType,
+    PlayersScreenType,
+    RankingScreenType,
+    ResultsScreenType,
+    RoundRobinGridScreenType,
+    ScreenType,
+)
 from utils import Utils
-from utils.enum import BoardSelectionMode
+from utils.enum import (
+    BoardSelectionMode,
+    PlayersScreenBoardFormat,
+    PlayersScreenOpponentFormat,
+    PlayersScreenPlayerFormat,
+)
 from database.sqlite.event.event_database import EventDatabase
-from database.sqlite.event.event_store import StoredScreen, StoredScreenSet
+from database.sqlite.event.event_store import (
+    StoredFamily,
+    StoredScreen,
+    StoredScreenSet,
+)
 from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminWebContext,
     BaseEventAdminController,
 )
 from litestar.response import Redirect
 from web.controllers.base_controller import WebContext
+from web.channels import notify_changes, publish_ws_event
 from web.guards import EventGuard, ActionGuard, ManageScreenEntityGuard
+from web.utils import RequestUtils
 from web.messages import Message
 from web.session import (
     SessionScreensShowDetails,
@@ -55,9 +89,19 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
         screen_type_id: str | None = None,
         screen_set_id: int | None = None,
         reload_event: bool = False,
+        source_family_id: int | None = None,
     ):
         super().__init__(request, reload_event)
         assert self.admin_event is not None
+        # The paged screen turned into a screen (action 'convert').
+        self.source_family: Family | None = None
+        if source_family_id:
+            try:
+                self.source_family = self.admin_event.families_by_id[source_family_id]
+            except KeyError:
+                raise NotFoundException(
+                    f'Family [{source_family_id}] not found.'
+                ) from None
         self.admin_screen: Screen | None = None
         self.admin_screen_set: ScreenSet | None = None
         if screen_id:
@@ -81,6 +125,8 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
         self.screen_type_id: str | None = None
         if self.admin_screen:
             self.screen_type_id = self.admin_screen.type
+        elif self.source_family:
+            self.screen_type_id = self.source_family.type
         elif screen_type_id:
             if screen_type_id not in ScreenTypeManager(self.get_admin_event()).ids():
                 raise NotFoundException(f'Unknown screen type [{screen_type_id}].')
@@ -89,6 +135,10 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
     def get_admin_screen(self) -> Screen:
         assert self.admin_screen is not None
         return self.admin_screen
+
+    def get_source_family(self) -> Family:
+        assert self.source_family is not None
+        return self.source_family
 
     def get_admin_screen_set(self) -> ScreenSet:
         assert self.admin_screen_set is not None
@@ -112,9 +162,33 @@ class ScreenAdminWebContext(BaseEventAdminWebContext):
     def template_context(self) -> dict[str, Any]:
         return super().template_context | {
             'admin_screen': self.admin_screen,
+            'source_family': self.source_family,
             'screen_type': self.screen_type,
             'admin_screen_set': self.admin_screen_set,
         }
+
+
+PLAYERS_LIVE_FIELDS: tuple[str, ...] = (
+    'players_show_unpaired',
+    'players_player_format',
+    'players_board_format',
+    'players_opponent_format',
+)
+"""The fields of the players screens that their live update shows."""
+
+RESULTS_LIVE_FIELDS: tuple[str, ...] = ('results_limit', 'results_max_age')
+"""The fields of the results screens that their live update shows."""
+
+RANKING_POINTS_LIVE_FIELDS: tuple[str, ...] = (
+    'ranking_min_points',
+    'ranking_max_points',
+)
+"""The points fields of the ranking screens that their live update shows."""
+
+
+def _points_form_value(value: float | None) -> str:
+    """A number of points as the edit modals show it."""
+    return '' if value is None else f'{value:g}'
 
 
 class ScreenAdminRenderer(BaseEventAdminController):
@@ -124,6 +198,79 @@ class ScreenAdminRenderer(BaseEventAdminController):
         EventGuard(),
         ActionGuard(AuthAction.VIEW_PUBLIC_SCREENS),
     ]
+
+    @staticmethod
+    def live_form_overrides(
+        event_uniq_id: str, kind: str, uniq_id: str
+    ) -> dict[str, Any]:
+        """The values the live update of the screen or family (*kind*)
+        *uniq_id* shows, as values of its edit form: a modal opened while it
+        is on shows them rather than the stored ones."""
+        values = live_layout(event_uniq_id, live_key(kind, uniq_id)) or {}
+        overrides: dict[str, Any] = {
+            field: values[field]
+            for field in ('columns', 'font_size', 'timer_id', 'background_blurred')
+            if field in values
+        }
+        if 'background_color' in values:
+            overrides['background_color'] = values['background_color']
+            overrides['background_color_checkbox'] = values['background_color'] is None
+        if 'background_image' in values:
+            image = values['background_image'] or ''
+            uploaded = image.startswith('data:')
+            overrides['background_image'] = '' if uploaded else image
+            overrides['background_image_upload'] = image if uploaded else ''
+        for field in PLAYERS_LIVE_FIELDS:
+            if field in values:
+                overrides[field] = values[field]
+        for field in RESULTS_LIVE_FIELDS:
+            if field in values:
+                value = values[field]
+                overrides[field] = '' if value is None else str(value)
+        for field in RANKING_POINTS_LIVE_FIELDS:
+            if field in values:
+                overrides[field] = _points_form_value(values[field])
+        if 'ranking_hidden_columns' in values:
+            overrides['ranking_hidden_columns'] = list(values['ranking_hidden_columns'])
+        if 'round_robin_grid_by_rank' in values:
+            overrides['round_robin_grid_by_rank'] = bool(
+                values['round_robin_grid_by_rank']
+            )
+        if 'message_default' in values:
+            overrides['message_text_checkbox'] = bool(values['message_default'])
+        if 'message_text' in values:
+            overrides['message_text'] = values['message_text']
+        return overrides
+
+    @classmethod
+    def with_live_overrides(
+        cls, form_values: dict[str, Any], event_uniq_id: str, kind: str, uniq_id: str
+    ) -> dict[str, Any]:
+        """The edit form values *form_values* of the screen or family (*kind*)
+        *uniq_id*, with those its live update shows (see
+        `live_form_overrides`)."""
+        overrides = cls.live_form_overrides(event_uniq_id, kind, uniq_id)
+        hidden = overrides.pop('ranking_hidden_columns', None)
+        if hidden is not None:
+            prefix = ColumnTogglesScreenType.ranking_column_field('')
+            for field in form_values:
+                if field.startswith(prefix):
+                    overrides[field] = field.removeprefix(prefix) not in hidden
+        return form_values | overrides
+
+    @staticmethod
+    def live_update_context(
+        kind: str, uniq_id: str, event_uniq_id: str
+    ) -> dict[str, Any]:
+        """What the edit modal of a screen or family needs to show the switch
+        of its live update."""
+        return {
+            'live_update': {
+                'kind': kind,
+                'target': uniq_id,
+                'on': live_layout(event_uniq_id, live_key(kind, uniq_id)) is not None,
+            }
+        }
 
     @staticmethod
     def screen_form_values(screen: Screen) -> dict[str, Any]:
@@ -149,6 +296,31 @@ class ScreenAdminRenderer(BaseEventAdminController):
         return form_values
 
     @classmethod
+    def family_to_screen_form_values(cls, family: Family) -> dict[str, Any]:
+        """The values of the paged screen *family*, as the values of the edit
+        form of the screen it is turned into (the type-specific fields have
+        the same names on both). The tournament and the range of the paged
+        screen go to the set of the screen, which the form does not show."""
+        stored_family = family.stored_family
+        form_values: dict[str, Any] = {
+            'public': stored_family.public,
+            'name': stored_family.name,
+            'columns': stored_family.columns,
+            'font_size': stored_family.font_size,
+            'menu_text': stored_family.menu_text,
+            'timer_id': stored_family.timer_id,
+            'message_text_checkbox': stored_family.message_default,
+            'message_text': stored_family.message_text,
+            'display_controller_ids': [
+                display_controller.id
+                for display_controller in family.display_controllers
+            ],
+        } | family.screen_type.default_family_form_data(family)
+        return cls.with_live_overrides(
+            form_values, family.event.uniq_id, 'family', family.uniq_id
+        )
+
+    @classmethod
     def _admin_event_screens_render(
         cls,
         request: HTMXRequest,
@@ -163,6 +335,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
         scroll_to_screen_id: int | str | None = None,
         edit_scrolled_to: bool = False,
         selected_item_ids: list[str] | None = None,
+        source_family_id: int | None = None,
     ) -> HTMXTemplate | Redirect:
         web_context = ScreenAdminWebContext(
             request,
@@ -170,6 +343,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
             screen_type_id=screen_type,
             screen_set_id=screen_set_id,
             reload_event=reload_event,
+            source_family_id=source_family_id,
         )
         event = web_context.get_admin_event()
         admin_screen_types_data: dict[ScreenType, dict[str, Any]] = {
@@ -241,8 +415,12 @@ class ScreenAdminRenderer(BaseEventAdminController):
                     form_values: dict[str, Any]
                     match action:
                         case 'update':
-                            form_values = cls.screen_form_values(
-                                web_context.get_admin_screen()
+                            admin_screen = web_context.get_admin_screen()
+                            form_values = cls.with_live_overrides(
+                                cls.screen_form_values(admin_screen),
+                                event.uniq_id,
+                                'screen',
+                                admin_screen.uniq_id,
                             )
                         case 'clone':
                             screen = web_context.get_admin_screen()
@@ -283,6 +461,10 @@ class ScreenAdminRenderer(BaseEventAdminController):
                             form_values['background_color_checkbox'] = (
                                 form_values.get('background_color') is None
                             )
+                        case 'convert':
+                            form_values = cls.family_to_screen_form_values(
+                                web_context.get_source_family()
+                            )
                         case 'delete':
                             form_values = {}
                         case _:
@@ -318,6 +500,10 @@ class ScreenAdminRenderer(BaseEventAdminController):
                     'data': data,
                     'errors': errors,
                 }
+                if action == 'update':
+                    template_context |= cls.live_update_context(
+                        'screen', web_context.get_admin_screen().uniq_id, event.uniq_id
+                    )
             case 'screen_sets':
                 template_context |= {
                     'modal': modal,
@@ -511,6 +697,12 @@ class ScreenAdminController(ScreenAdminRenderer):
         type_: str
         init_set_tournament_ids: list[int] = []
         match action:
+            case 'convert':
+                # The set of the screen shows the tournament of the paged
+                # screen, which the form does not show.
+                family = web_context.get_source_family()
+                type_ = family.type
+                init_set_tournament_ids = [family.tournament_id]
             case 'create' | 'clone':
                 if action == 'create':
                     screen_type = web_context.screen_type
@@ -562,13 +754,31 @@ class ScreenAdminController(ScreenAdminRenderer):
         # Plugin-provided screen data, persisted into StoredScreen.plugin_data.
         plugin_data: dict[str, dict[str, Any]] = {}
         match action:
-            case 'create' | 'clone' | 'update':
+            case 'create' | 'clone' | 'update' | 'convert':
                 name = WebContext.form_data_to_str(data, 'name') or ''
                 public = WebContext.form_data_to_bool(data, 'public')
                 field = 'columns'
-                columns = WebContext.read_int_field(data, field, errors, minimum=1)
+                columns = WebContext.read_int_field(
+                    data,
+                    field,
+                    errors,
+                    minimum=Screen.COLUMNS_MIN,
+                    maximum=Screen.COLUMNS_MAX,
+                    message=_('An integer between {min} and {max} is expected.').format(
+                        min=Screen.COLUMNS_MIN, max=Screen.COLUMNS_MAX
+                    ),
+                )
                 field = 'font_size'
-                font_size = WebContext.read_int_field(data, field, errors, minimum=1)
+                font_size = WebContext.read_int_field(
+                    data,
+                    field,
+                    errors,
+                    minimum=Screen.FONT_SIZE_MIN,
+                    maximum=Screen.FONT_SIZE_MAX,
+                    message=_('An integer between {min} and {max} is expected.').format(
+                        min=Screen.FONT_SIZE_MIN, max=Screen.FONT_SIZE_MAX
+                    ),
+                )
                 menu_text = WebContext.form_data_to_str(data, 'menu_text', '')
                 field = 'timer_id'
                 timer_id = WebContext.read_int_field(data, field, errors)
@@ -655,10 +865,19 @@ class ScreenAdminController(ScreenAdminRenderer):
                     # do not change the original value when the default message is used
                     # (needed since disabled fields are not submitted)
                     message_text = web_context.admin_screen.stored_screen.message_text
+                elif message_default and web_context.source_family:
+                    # the message of the paged screen turned into a screen
+                    message_text = web_context.source_family.stored_family.message_text
                 else:
                     message_text = WebContext.form_data_to_str(data, field)
                 if action == 'update':
                     uniq_id = web_context.get_admin_screen().uniq_id
+                elif action == 'convert':
+                    # The screen keeps the address of the paged screen, unless
+                    # another screen already has it.
+                    uniq_id = event.get_unused_screen_uniq_id(
+                        base_uniq_id=web_context.get_source_family().uniq_id
+                    )
                 else:
                     uniq_id = event.get_unused_screen_uniq_id(
                         web_context.screen_type,
@@ -910,14 +1129,20 @@ class ScreenAdminController(ScreenAdminRenderer):
             dict[str, str],
             Body(media_type=RequestEncodingType.URL_ENCODED),
         ],
+        source_family_id: int | None = None,
     ) -> Template | Redirect:
-        assert screen_id is not None or screen_type is not None
+        assert (
+            screen_id is not None
+            or screen_type is not None
+            or source_family_id is not None
+        )
         match action:
-            case 'update' | 'delete' | 'clone' | 'create':
+            case 'update' | 'delete' | 'clone' | 'create' | 'convert':
                 web_context = ScreenAdminWebContext(
                     request,
                     screen_id=screen_id,
                     screen_type_id=screen_type,
+                    source_family_id=source_family_id,
                 )
             case _:
                 raise ValueError(f'action=[{action}]')
@@ -940,6 +1165,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                 screen_type=screen_type,
                 data=data,
                 errors=stored_screen.errors,
+                source_family_id=source_family_id,
             )
         scroll_to_screen_id: int | None = None
         with EventDatabase(event.uniq_id, write=True) as event_database:
@@ -1009,6 +1235,9 @@ class ScreenAdminController(ScreenAdminRenderer):
                 case 'update':
                     stored_screen = event_database.update_stored_screen(stored_screen)
                     assert stored_screen.id is not None
+                    self.end_live_layout_on_save(
+                        event_database.uniq_id, 'screen', stored_screen
+                    )
                     event_database.set_stored_screen_display_controllers(
                         stored_screen.id, display_controller_ids
                     )
@@ -1017,6 +1246,47 @@ class ScreenAdminController(ScreenAdminRenderer):
                         request,
                         _('Screen [{screen_uniq_id}] has been updated.').format(
                             screen_uniq_id=stored_screen.uniq_id
+                        ),
+                    )
+                case 'convert':
+                    family = web_context.get_source_family()
+                    stored_screen = event_database.add_stored_screen(stored_screen)
+                    assert stored_screen.id is not None
+                    event_database.set_stored_screen_display_controllers(
+                        stored_screen.id, display_controller_ids
+                    )
+                    # The set of the screen shows the tournament and the range
+                    # of the paged screen.
+                    stored_screen_set = event_database.add_stored_screen_set(
+                        stored_screen.id, family.tournament_id
+                    )
+                    stored_screen_set.first = family.first
+                    stored_screen_set.last = family.last
+                    stored_screen_set.fixed_board_order = family.fixed_board_order
+                    event_database.update_stored_screen_set(stored_screen_set)
+                    event_database.move_stored_family_references_to_screen(
+                        family.id, stored_screen.id
+                    )
+                    # The live update of the paged screen goes with it.
+                    stop_live_layout(
+                        event_database.uniq_id, live_key('family', family.uniq_id)
+                    )
+                    event_database.delete_stored_family(family.id)
+                    self._show_screen_type(request, stored_screen.type)
+                    scroll_to_screen_id = stored_screen.id
+                    Message.success(
+                        request,
+                        (
+                            _(
+                                'Paged screen [{family_uniq_id}] has been turned into a screen.'
+                            )
+                            if stored_screen.uniq_id == family.uniq_id
+                            else _(
+                                'Paged screen [{family_uniq_id}] has been turned into screen [{screen_uniq_id}].'
+                            )
+                        ).format(
+                            family_uniq_id=family.uniq_id,
+                            screen_uniq_id=stored_screen.uniq_id,
                         ),
                     )
                 case 'delete':
@@ -1055,6 +1325,49 @@ class ScreenAdminController(ScreenAdminRenderer):
             screen_id=None,
             screen_type=screen_type,
             data=WebContext.flatten_list_data(data),
+        )
+
+    @get(
+        path='/screen-convert-modal/{event_uniq_id:str}/{family_id:int}',
+        name='admin-screen-convert-modal',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
+    )
+    async def htmx_admin_screen_convert_modal(
+        self,
+        request: HTMXRequest,
+        family_id: FromPath[int],
+    ) -> Template | Redirect:
+        """The edit form of the screen the paged screen *family_id* turns
+        into, filled with the values of the paged screen."""
+        return self._admin_event_screens_render(
+            request,
+            modal='screen',
+            action='convert',
+            source_family_id=family_id,
+        )
+
+    @post(
+        path='/screen-convert/{event_uniq_id:str}/{family_id:int}',
+        name='admin-screen-convert',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
+    )
+    async def htmx_admin_screen_convert(
+        self,
+        request: HTMXRequest,
+        family_id: FromPath[int],
+        data: Annotated[
+            dict[str, str | list[str]],
+            Body(media_type=RequestEncodingType.URL_ENCODED),
+        ],
+    ) -> Template | Redirect:
+        """Turns the paged screen *family_id* into a screen."""
+        return await self._admin_screen_update(
+            request,
+            action='convert',
+            screen_id=None,
+            screen_type=None,
+            data=WebContext.flatten_list_data(data),
+            source_family_id=family_id,
         )
 
     @post(
@@ -1144,6 +1457,326 @@ class ScreenAdminController(ScreenAdminRenderer):
             re_swap='innerHTML',
             re_target='.sc-modal-subtitle',
         )
+
+    # The actions on the live update of a screen that only the clients that
+    # manage the screens make, from the edit modals; the others are made from
+    # the controls shown on the screens, by any client that sees them.
+    LIVE_MANAGER_ACTIONS: tuple[str, ...] = ('start', 'stop', 'cancel')
+    LIVE_ACTIONS: tuple[str, ...] = (*LIVE_MANAGER_ACTIONS, 'update', 'save')
+
+    @staticmethod
+    def _live_target(
+        event: Event, target_kind: str, target_uniq_id: str
+    ) -> Screen | Family:
+        """The screen or the family whose live update is acted on."""
+        try:
+            match target_kind:
+                case 'screen':
+                    screen = event.screens_by_uniq_id[target_uniq_id]
+                    if screen.stored_screen is None:
+                        raise KeyError(target_uniq_id)
+                    return screen
+                case 'family':
+                    return event.families_by_uniq_id[target_uniq_id]
+        except KeyError:
+            pass
+        raise NotFoundException(
+            f'Screen [{target_kind}:{target_uniq_id}] not found.'
+        ) from None
+
+    @staticmethod
+    def read_live_layout_values(
+        target: Screen | Family, data: dict[str, str]
+    ) -> dict[str, Any]:
+        """The layout values given by *data* (the fields of the edit form
+        that the live update shows), checked against what the screen or the
+        family can show. Only the fields present in *data* are read."""
+        screen_type = target.screen_type
+        event = target.event
+        values: dict[str, Any] = {}
+        errors: dict[str, str] = {}
+        if 'columns' in data and screen_type.columns_adjustable:
+            values['columns'] = WebContext.read_int_field(
+                data,
+                'columns',
+                errors,
+                minimum=Screen.COLUMNS_MIN,
+                maximum=Screen.COLUMNS_MAX,
+            )
+        if 'font_size' in data and screen_type.font_size_adjustable:
+            values['font_size'] = WebContext.read_int_field(
+                data,
+                'font_size',
+                errors,
+                minimum=Screen.FONT_SIZE_MIN,
+                maximum=Screen.FONT_SIZE_MAX,
+            )
+        if 'timer_id' in data:
+            timer_id = WebContext.read_int_field(data, 'timer_id', errors, minimum=1)
+            if timer_id is not None and timer_id not in event.timers_by_id:
+                errors['timer_id'] = 'unknown timer'
+            values['timer_id'] = timer_id
+        if isinstance(screen_type, ImageScreenType):
+            if 'background_image' in data:
+                image = (data.get('background_image') or '').strip()
+                if image.startswith('data:'):
+                    if len(
+                        image
+                    ) > MAX_UPLOADED_IMAGE_CHARS or not uploaded_image_is_an_image(
+                        image
+                    ):
+                        errors['background_image'] = 'invalid image'
+                elif image and not validators.url(image):
+                    errors['background_image'] = 'invalid URL'
+                values['background_image'] = image
+            if 'background_blurred' in data:
+                values['background_blurred'] = WebContext.form_data_to_bool(
+                    data, 'background_blurred'
+                )
+            if 'background_color' in data:
+                color = (data.get('background_color') or '').strip()
+                if color and not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
+                    errors['background_color'] = 'invalid colour'
+                values['background_color'] = color or None
+        if isinstance(screen_type, PlayersScreenType):
+            if 'players_show_unpaired' in data:
+                values['players_show_unpaired'] = WebContext.form_data_to_bool(
+                    data, 'players_show_unpaired'
+                )
+            for field, formats in (
+                ('players_player_format', PlayersScreenPlayerFormat),
+                ('players_board_format', PlayersScreenBoardFormat),
+                ('players_opponent_format', PlayersScreenOpponentFormat),
+            ):
+                if field in data:
+                    value = WebContext.read_int_field(data, field, errors)
+                    if value is None or value not in set(formats):
+                        errors[field] = 'unknown format'
+                    values[field] = value
+        if isinstance(screen_type, ResultsScreenType):
+            for field in RESULTS_LIVE_FIELDS:
+                if field in data:
+                    values[field] = WebContext.read_int_field(
+                        data, field, errors, minimum=0
+                    )
+        if isinstance(screen_type, RankingScreenType):
+            for field in RANKING_POINTS_LIVE_FIELDS:
+                if field in data:
+                    try:
+                        points = WebContext.form_data_to_float(data, field, minimum=0)
+                        if points is not None and not math.isfinite(points):
+                            raise ValueError(points)
+                        values[field] = points
+                    except ValueError:
+                        errors[field] = 'a number is expected'
+            if screen_type.ranking_columns_marker in data:
+                values['ranking_hidden_columns'] = (
+                    screen_type.hidden_columns_form_value(data, event)
+                )
+        if isinstance(screen_type, RoundRobinGridScreenType):
+            if 'round_robin_grid_by_rank' in data:
+                values['round_robin_grid_by_rank'] = WebContext.form_data_to_bool(
+                    data, 'round_robin_grid_by_rank'
+                )
+            if screen_type.ranking_columns_marker in data:
+                values['ranking_hidden_columns'] = (
+                    screen_type.hidden_columns_form_value(data, event)
+                )
+        if 'message_text_checkbox' in data:
+            values['message_default'] = WebContext.form_data_to_bool(
+                data, 'message_text_checkbox'
+            )
+        if 'message_text' in data:
+            values['message_text'] = WebContext.form_data_to_str(data, 'message_text')
+        if errors:
+            raise ClientException(f'Invalid layout values: {errors}.')
+        return values
+
+    @staticmethod
+    def live_layout_form_values(values: dict[str, Any]) -> dict[str, Any]:
+        """The layout *values* as the edit modals show them. An uploaded image
+        is not sent to the pages, only that there is one."""
+        form_values: dict[str, Any] = {}
+        for field, value in values.items():
+            match field:
+                case 'columns' | 'font_size' | 'timer_id':
+                    form_values[field] = '' if value is None else str(value)
+                case 'background_blurred' | 'players_show_unpaired':
+                    form_values[field] = bool(value)
+                case (
+                    'players_player_format'
+                    | 'players_board_format'
+                    | 'players_opponent_format'
+                    | 'results_limit'
+                    | 'results_max_age'
+                ):
+                    form_values[field] = '' if value is None else str(value)
+                case 'ranking_min_points' | 'ranking_max_points':
+                    form_values[field] = _points_form_value(value)
+                case 'ranking_hidden_columns':
+                    form_values[field] = list(value or [])
+                case 'round_robin_grid_by_rank':
+                    form_values[field] = 'on' if value else 'off'
+                case 'message_default':
+                    form_values['message_text_checkbox'] = bool(value)
+                case 'message_text':
+                    form_values[field] = value or ''
+                case 'background_color':
+                    form_values[field] = value or ''
+                case 'background_image':
+                    if value and value.startswith('data:'):
+                        form_values['background_image_uploaded'] = True
+                    else:
+                        form_values[field] = value or ''
+        return form_values
+
+    @staticmethod
+    def stored_layout_values(stored: StoredScreen | StoredFamily) -> dict[str, Any]:
+        """The stored layout values of a screen or a family."""
+        return {
+            field: getattr(stored, field)
+            for field in LAYOUT_FIELDS
+            if hasattr(stored, field)
+        }
+
+    @staticmethod
+    def _stored_target(target: Screen | Family) -> StoredScreen | StoredFamily:
+        if isinstance(target, Family):
+            return target.stored_family
+        assert target.stored_screen is not None
+        return target.stored_screen
+
+    @classmethod
+    def publish_live_layout(
+        cls,
+        event_uniq_id: str,
+        kind: str,
+        target_uniq_id: str,
+        active: bool,
+        values: dict[str, Any] | None = None,
+        origin: str = '',
+    ) -> None:
+        """Tells the pages of the event (the edit modals and the screens)
+        whether the live update of the screen or the family (*kind*) is on,
+        and the layout values they should show."""
+        publish_ws_event(
+            f'screen-live|{event_uniq_id}',
+            {
+                'kind': kind,
+                'target': target_uniq_id,
+                'active': active,
+                'values': cls.live_layout_form_values(values or {}),
+                'origin': origin,
+            },
+            event_uniq_id=event_uniq_id,
+        )
+
+    @classmethod
+    def end_live_layout_on_save(
+        cls, event_uniq_id: str, kind: str, stored: StoredScreen | StoredFamily
+    ) -> None:
+        """Turns off the live update of a screen or a family (*kind*) whose
+        edit form has just been saved: the stored values are now those shown."""
+        if stop_live_layout(event_uniq_id, live_key(kind, stored.uniq_id)) is not None:
+            cls.publish_live_layout(
+                event_uniq_id,
+                kind,
+                stored.uniq_id,
+                False,
+                cls.stored_layout_values(stored),
+            )
+
+    @post(
+        path='/screen-live/{event_uniq_id:str}/{target_kind:str}'
+        '/{target_uniq_id:str}/{live_action:str}',
+        name='admin-screen-live',
+        status_code=HTTP_204_NO_CONTENT,
+    )
+    async def htmx_admin_screen_live(
+        self,
+        request: HTMXRequest,
+        target_kind: FromPath[str],
+        target_uniq_id: FromPath[str],
+        live_action: FromPath[str],
+        data: Annotated[
+            dict[str, str],
+            Body(media_type=RequestEncodingType.URL_ENCODED),
+        ],
+    ) -> None:
+        """Acts on the live update of a screen or of a family (see
+        `data.screens.live_layout`):
+
+        - *start*: turns it on with the layout values of the edit modal;
+        - *update*: changes the values shown, from a modal or from the
+          controls of a screen;
+        - *stop*: turns it off, the screens keeping what they show;
+        - *cancel*: turns it off, the screens showing the stored values again
+          (the modal is closed without saving);
+        - *save*: stores the values shown and turns it off, from the controls
+          of a screen.
+
+        Starting, stopping and cancelling are left to the clients that manage
+        the screens; any client that sees the screen may change the values
+        and save them while the live update is on."""
+        if live_action not in self.LIVE_ACTIONS:
+            raise NotFoundException(f'Unknown live action [{live_action}].')
+        web_context = WebContext(request)
+        if (
+            live_action in self.LIVE_MANAGER_ACTIONS
+            and not web_context.client.can_manage_screens
+        ):
+            raise PermissionDeniedException(
+                f'The live update cannot be [{live_action}] by this client.'
+            )
+        event = RequestUtils.get_event(request)
+        target = self._live_target(event, target_kind, target_uniq_id)
+        event_uniq_id = event.uniq_id
+        origin = data.get('origin', '')
+        values = self.read_live_layout_values(target, data)
+        stored = self._stored_target(target)
+        uniq_id = target.uniq_id
+        key = live_key(target_kind, uniq_id)
+
+        def publish(active: bool, published: dict[str, Any] | None = None) -> None:
+            self.publish_live_layout(
+                event_uniq_id, target_kind, uniq_id, active, published, origin
+            )
+
+        match live_action:
+            case 'start':
+                start_live_layout(
+                    event_uniq_id, key, self.stored_layout_values(stored) | values
+                )
+                notify_changes(event_uniq_id, [], screens=True)
+                publish(True, values)
+            case 'update':
+                if live_layout(event_uniq_id, key) is None:
+                    raise ClientException('The live update is off.')
+                if update_live_layout(event_uniq_id, key, values):
+                    notify_changes(event_uniq_id, [], screens=True)
+                publish(True, values)
+            case 'stop':
+                stop_live_layout(event_uniq_id, key)
+                publish(False)
+            case 'cancel':
+                if stop_live_layout(event_uniq_id, key) is not None:
+                    notify_changes(event_uniq_id, [], screens=True)
+                    publish(False, self.stored_layout_values(stored))
+            case 'save':
+                live_values = live_layout(event_uniq_id, key)
+                if live_values is None:
+                    raise ClientException('The live update is off.')
+                live_values = live_values | values
+                for field, value in live_values.items():
+                    if hasattr(stored, field):
+                        setattr(stored, field, value)
+                stop_live_layout(event_uniq_id, key)
+                with EventDatabase(event_uniq_id, True) as database:
+                    if isinstance(stored, StoredFamily):
+                        database.update_stored_family(stored)
+                    else:
+                        database.update_stored_screen(stored)
+                publish(False, live_values)
 
     @delete(
         path='/screen-delete/{event_uniq_id:str}/{screen_id:int}',

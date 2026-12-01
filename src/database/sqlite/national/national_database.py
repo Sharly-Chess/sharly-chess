@@ -1,4 +1,3 @@
-import re
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from contextlib import suppress
@@ -272,9 +271,7 @@ class NationalPlayerDatabase(LocalSourcePlayerDatabase, ABC):
         limit: int | None = None,
         filters: dict | None = None,
     ) -> list[StoredPlayer]:
-        tokens: list[str] = [
-            search_key(token) for token in re.split(r'\s+', string.strip())
-        ]
+        tokens: list[str] = [search_key(token) for token in string.split()]
         filter_conditions, filter_params = self._process_filters(filters or {})
         token_conditions: list[str] = []
         params: list[Any] = list(filter_params)
@@ -290,20 +287,34 @@ class NationalPlayerDatabase(LocalSourcePlayerDatabase, ABC):
             token_conditions.append(f'({" OR ".join(expressions)})')
         conditions = ' AND '.join(filter_conditions + token_conditions) or '1'
         order_clauses: list[str] = []
-        for token in tokens:
+        for index, token in enumerate(tokens):
+            # A word continuing the last name the previous words start ranks
+            # as one starting it (DE JONG for "de jon"), the start of a later
+            # word of the last name as a first name (DE JONG for "jon")
+            starts: list[str] = [f'{token}%']
+            if index:
+                starts.append(f'{" ".join(tokens[: index + 1])}%')
+            inner_starts: list[str] = [f'% {token}%'] if len(token) >= 3 else []
+            start_matches = ' OR '.join(['last_name_key LIKE ?'] * len(starts))
+            first_name_matches = ' OR '.join(
+                ['first_name_key LIKE ?'] + ['last_name_key LIKE ?'] * len(inner_starts)
+            )
             order_clauses.append(
                 'CASE'
-                ' WHEN last_name_key LIKE ? THEN 0'
-                ' WHEN first_name_key LIKE ? THEN 1'
+                f' WHEN {start_matches} THEN 0'
+                f' WHEN {first_name_matches} THEN 1'
                 ' ELSE 2'
                 ' END'
             )
-            params += [f'{token}%', f'{token}%']
-        order_expr = ' + '.join(order_clauses) or '0'
-        query = (
-            f'SELECT * FROM player WHERE {conditions} '
-            f'ORDER BY {order_expr}, last_name, first_name'
+            params += [*starts, f'{token}%', *inner_starts]
+        # Without words the players are listed by name, which the index on
+        # the names gives without sorting the whole list
+        order_by = (
+            f'{" + ".join(order_clauses)}, last_name, first_name'
+            if order_clauses
+            else 'last_name_key, first_name_key'
         )
+        query = f'SELECT * FROM player WHERE {conditions} ORDER BY {order_by}'
         if limit:
             query += ' LIMIT ?'
             params.append(limit)

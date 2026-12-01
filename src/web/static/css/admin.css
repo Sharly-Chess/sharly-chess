@@ -995,6 +995,35 @@
     padding-left: 1.25rem;
 }
 
+/* The columns and the font size of the screen forms, set with the same
+   controls as on the screens themselves. */
+.screen-form-columns .screen-form-columns-value {
+    width: 3ch;
+    flex: none;
+    padding: 0;
+    border: 0;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+}
+
+/* No room kept for the arrows of a number field: the number stays centred. */
+.screen-form-columns .screen-form-columns-value::-webkit-inner-spin-button,
+.screen-form-columns .screen-form-columns-value::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+}
+
+/* Room for the word shown when the selected screens differ. */
+.screen-form-columns .screen-form-columns-value:placeholder-shown {
+    width: 7ch;
+}
+
+.screen-form-font-size-value {
+    min-width: 3.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 .screens-bulk-mixed {
     flex-wrap: wrap;
 }
@@ -1692,4 +1721,37 @@ tr.live-updated > td {
     color: var(--bs-body-color);
     padding: .1rem .4rem .1rem .55rem;
     border-left: 2px solid var(--bs-primary);
+}
+
+/* The list of the players to tick takes the height the rest of the modal
+   leaves, so that the modal does not scroll */
+#player-bulk-add-modal .modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+#player-bulk-add-modal #player-search-widget {
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+
+    & > .col-12 {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-height: 0;
+    }
+}
+
+#player-bulk-add-modal .bulk-add-results,
+#player-bulk-add-modal #bulk-add-selected {
+    flex: 1 1 0;
+    min-height: 6rem;
+    overflow-y: auto;
+}
+
+#player-bulk-add-modal .bulk-add-showing-selected #player-search-widget,
+#player-bulk-add-modal .bulk-add-showing-selected #player-search-widget > .col-12 {
+    flex: 0 0 auto;
 }

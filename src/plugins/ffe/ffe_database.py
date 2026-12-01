@@ -1,4 +1,3 @@
-import re
 from collections import defaultdict
 from contextlib import suppress
 from datetime import date, datetime
@@ -143,9 +142,7 @@ class FfeDatabase(GitHubLocalSourcePlayerDatabase):
         limit: int | None = None,
         filters: dict | None = None,
     ) -> list[StoredPlayer]:
-        tokens: list[str] = [
-            unicode_normalize(token) for token in re.split(r'\s+', string)
-        ]
+        tokens: list[str] = [unicode_normalize(token) for token in string.split()]
         str_fields: tuple[tuple[str, str, str], ...] = (
             ('last_name', '%', '%'),
             ('first_name', '%', '%'),
@@ -184,41 +181,28 @@ class FfeDatabase(GitHubLocalSourcePlayerDatabase):
                     int_value,
                 ] * len(int_fields)
             token_conditions.append(' OR '.join(expressions))
-        conditions: str = ' AND '.join(
-            filter_conditions + [f'({condition})' for condition in token_conditions]
+        conditions: str = (
+            ' AND '.join(
+                filter_conditions + [f'({condition})' for condition in token_conditions]
+            )
+            or '1'
         )
 
-        # We build one CASE block that sorts best → worst
-        order_clauses = []
-        for token in tokens:
-            order_clauses.append("""
-                CASE
-                    WHEN last_name LIKE ? AND federation = ? THEN 0
-                    WHEN first_name LIKE ? AND federation = ? THEN 1
-                    WHEN (last_name LIKE ? OR first_name LIKE ?) THEN 2
-                    WHEN federation = ? THEN 3
-                    ELSE 4
-                END
-            """)
-
-            # Params for this token in the same order
-            params += [
-                f'{token}%',
-                federation,
-                f'{token}%',
-                federation,
-                f'{token}%',
-                f'{token}%',
-                federation,
-            ]
-
-        order_expr = ' + '.join(order_clauses)
+        order_expr, rank_params = self._name_rank(tokens, federation)
+        params += rank_params
+        # Without words the players are listed by name, which the index on
+        # the names gives without sorting the whole list
+        order_by = (
+            f'{order_expr}, last_name, first_name'
+            if order_expr
+            else 'last_name COLLATE NOCASE, first_name COLLATE NOCASE'
+        )
 
         query: str = f"""
             SELECT *
             FROM player
             WHERE {conditions}
-            ORDER BY {order_expr}, last_name, first_name
+            ORDER BY {order_by}
         """
 
         if limit:

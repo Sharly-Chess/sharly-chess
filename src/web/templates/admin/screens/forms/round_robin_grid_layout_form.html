@@ -1,0 +1,32 @@
+{#- The fields of the round-robin grid screens at the top of the Layout
+    section of their modals, inside its row. -#}
+<div class="col-12 col-md-6">
+    {{ admin_macros.select_input(
+        name='round_robin_grid_by_rank',
+        label=_('%(string)s:', string=_('Order')),
+        tooltip_text=_('By pairing number, every player keeps their row and column all through the tournament; by rank, the leaders come first.'),
+        select_options={'off': _('Pairing number'), 'on': _('Rank')},
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12">
+    {% include '/admin/common/modal/ranking_columns.html' %}
+    {#- The rank column is shown on a grid ordered by pairing number only: its
+        checkbox, always disabled, tells it. -#}
+    <script>
+        (() => {
+            const form = document.currentScript.closest('form');
+            const order = form?.querySelector('[name="round_robin_grid_by_rank"]');
+            const rank = form?.querySelector('input[type="checkbox"][name="ranking_column_grid_rank"]');
+            if (!order || !rank) {
+                return;
+            }
+            const update = () => {
+                rank.disabled = true;
+                rank.checked = order.value !== 'on';
+            };
+            $(order).on('change', update);
+            update();
+        })();
+    </script>
+</div>

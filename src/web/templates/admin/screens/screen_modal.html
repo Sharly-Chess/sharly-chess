@@ -3,7 +3,7 @@
 {% set modal_class = 'admin-screen-edit-modal' %}
 
 {% block title %}
-    {% if action == 'update' %}
+    {% if action in ['update', 'convert', ] %}
         {{ _('Edit screen') }}
     {% elif action in ['create', 'clone', ] %}
         {{ _('Create screen') }}
@@ -15,6 +15,8 @@
 {% block subtitle %}
     {% if action == 'update' %}
         {% include 'screen_update_modal_header.html' %}
+    {% elif action == 'convert' %}
+        {{ _('Unique ID: [%(uniq_id)s]', uniq_id=source_family.uniq_id) }}
     {% elif action in ['create', 'clone', ] %}
         {{ _('%(string)s: %(value)s', string=_('Screen type'), value=screen_type.name) }}
     {% elif action == 'delete' %}
@@ -23,6 +25,7 @@
 {% endblock %}
 
 {% block body %}
+{% import '/admin/screens/screen_form_controls.j2' as screen_form_controls with context %}
             {% with screen_kind_type=screen_type, screen_kind_paged=false %}
                 {% include '/admin/screens/screen_kind_switch.html' %}
             {% endwith %}
@@ -35,6 +38,8 @@
                     hx-post="{{ url_for('admin-screen-' ~ action, event_uniq_id=admin_event.uniq_id, screen_id=admin_screen.id) }}"
                 {% elif action == 'update' %}
                     hx-patch="{{ url_for('admin-screen-' ~ action, event_uniq_id=admin_event.uniq_id, screen_id=admin_screen.id) }}"
+                {% elif action == 'convert' %}
+                    hx-post="{{ url_for('admin-screen-' ~ action, event_uniq_id=admin_event.uniq_id, family_id=source_family.id) }}"
                 {% elif action == 'delete' %}
                     hx-delete="{{ url_for('admin-screen-' ~ action, event_uniq_id=admin_event.uniq_id, screen_id=admin_screen.id) }}"
                 {% else %}
@@ -88,9 +93,9 @@
                                 ) }}
                             </div>
                         {% endif %}
-                        {% if not screen_type.has_config_fields %}
+                        {% with destination_field_class='col-12' %}
                             {% include '/admin/display_controllers/destination_field.html' %}
-                        {% endif %}
+                        {% endwith %}
                     </div>
 
                     {% set timer_field %}
@@ -111,34 +116,48 @@
                         {% include screen_type.form_template %}
                     {% endif %}
 
-                    {% if not screen_type.has_config_fields and admin_event.timers_by_id %}
-                        <div class="row gy-2 gx-3 mt-0">
+                    {# The screens without the general configuration fields (the
+                       image screens) show their own content in a section of
+                       its own (see their form), and a layout of their own. #}
+                    {% if not screen_type.has_config_fields %}
+                        {% if live_update %}
+                            {% include '/admin/screens/live_update_switch.html' %}
+                        {% else %}
+                            {{ components.section_heading(_('Layout')) }}
+                        {% endif %}
+                        <div class="row gy-2 gx-3">
+                            {% if screen_type.layout_form_template %}
+                                {% include screen_type.layout_form_template %}
+                            {% endif %}
                             {{ timer_field }}
+                            <div class="col-12">
+                                {% include '../common/modal/alert_message.html' %}
+                            </div>
                         </div>
                     {% endif %}
 
                     {% if screen_type.has_config_fields %}
-                        {{ components.section_heading(_('Layout')) }}
+                        {% if live_update %}
+                            {% include '/admin/screens/live_update_switch.html' %}
+                        {% else %}
+                            {{ components.section_heading(_('Layout')) }}
+                        {% endif %}
                         <div class="row gy-2 gx-3">
-                            {% with destination_field_class='col-12' %}
-                                {% include '/admin/display_controllers/destination_field.html' %}
-                            {% endwith %}
+                            {% if screen_type and screen_type.layout_form_template %}
+                                {% include screen_type.layout_form_template %}
+                            {% endif %}
                             {% if screen_type.multi_column_allowed %}
                                 <div class="col-12 col-md-6">
-                                    {{ admin_macros.number_input(
-                                        name='columns',
+                                    {{ screen_form_controls.columns_input(
                                         label=_('%(string)s:', string=_('Columns')),
-                                        placeholder=_('E.g.: %(num)d', num=2),
                                         tooltip_text=_('The number of columns used to display data.'),
                                         data=data, errors=errors
                                     ) }}
                                 </div>
                             {% endif %}
                             <div class="col-12 col-md-6">
-                                {{ admin_macros.number_input(
-                                    name='font_size',
-                                    label=_('Font size adjustment (%%):'),
-                                    placeholder=100,
+                                {{ screen_form_controls.font_size_input(
+                                    label=_('%(string)s:', string=_('Font size')),
                                     data=data, errors=errors
                                 ) }}
                             </div>
@@ -158,7 +177,7 @@
         {{ components.button(_('Delete'), kind='danger', icon='delete', type='submit', attrs={'form': 'modal-form'}) }}
     {% else %}
         {{ components.button(
-            _('Save') if action == 'update' else _('Create'),
+            _('Save') if action in ['update', 'convert', ] else _('Create'),
             kind='primary',
             icon='save',
             type='submit',
