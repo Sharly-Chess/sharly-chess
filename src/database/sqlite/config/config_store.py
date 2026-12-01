@@ -77,6 +77,10 @@ class StoredConfig:
     installation_id: str | None = None
     #: The day the last usage ping was sent, as `YYYY-MM-DD`.
     last_usage_ping: str | None = None
+    #: The Sharly-Chess.com account this computer is signed in to.
+    account_access_token: str | None = None
+    account_refresh_token: str | None = None
+    account_token_expires_at: float | None = None
 
 
 @dataclass

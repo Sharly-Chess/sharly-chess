@@ -10790,6 +10790,12 @@ msgstr ""
 msgid "Signature"
 msgstr ""
 
+msgid "Signed in to Sharly-Chess.com."
+msgstr ""
+
+msgid "Signed out of Sharly-Chess.com."
+msgstr ""
+
 msgid "Signee"
 msgstr ""
 
@@ -12331,6 +12337,18 @@ msgid "The server will stop: the application will no longer be reachable from th
 msgstr ""
 
 msgid "The settings are set and can no longer be changed."
+msgstr ""
+
+msgid "The sign-in could not be completed, consult the logs."
+msgstr ""
+
+msgid "The sign-in did not complete."
+msgstr ""
+
+msgid "The sign-in took too long, please try again."
+msgstr ""
+
+msgid "The sign-in was refused."
 msgstr ""
 
 #, python-brace-format

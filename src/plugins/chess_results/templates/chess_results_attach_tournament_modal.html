@@ -1,0 +1,74 @@
+{% extends '/admin/components/modal.html' %}
+{% import '/admin/common/macros.j2' as admin_macros with context %}
+
+{% block title %}{{ _('Attach a Chess-Results.com tournament') }}{% endblock %}
+
+{% block body %}
+    <form
+        id="modal-form"
+        hx-post="{{ url_for(
+            'chess-results-attach-tournament',
+            event_uniq_id=admin_event.uniq_id,
+            tournament_id=tournament.id,
+        ) }}"
+        hx-target="body"
+        hx-indicator="#please-wait"
+    >
+        <p>
+            {{ _(
+                'Choose the tournament on Chess-Results.com the uploads of %(tournament)s '
+                'update instead of creating a new one.',
+                tournament=tournament.name,
+            ) }}
+        </p>
+        {% if cr_attachable %}
+            <div class="list-group mb-3">
+                {% for recorded, attached_event_name in cr_attachable %}
+                    <label class="list-group-item d-flex gap-2 align-items-start">
+                        <input
+                            class="form-check-input mt-1"
+                            type="radio"
+                            name="tnr_choice"
+                            value="{{ recorded.tnr }}"
+                            {% if data.get('tnr_choice') == recorded.tnr %}checked{% endif %}
+                        />
+                        <span>
+                            <strong>{{ recorded.name }}</strong><br />
+                            <span class="small text-body-secondary">
+                                {{ _('No. %(tnr)s, creator ID %(id)s', tnr=recorded.tnr, id=recorded.creator_id) }}
+                                · {{ recorded.owner_name }}
+                                {% if recorded.start_date %}· {{ recorded.start_date.isoformat() }}{% endif %}
+                            </span>
+                            {% if attached_event_name %}
+                                <br />
+                                <span class="small text-body-secondary">
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    {{ _('Already attached to the event %(event)s on this computer.', event=attached_event_name) }}
+                                </span>
+                            {% endif %}
+                        </span>
+                    </label>
+                {% endfor %}
+            </div>
+            <p class="small text-body-secondary mb-2">
+                {{ _('Or give the number of another tournament, the one in its address (chess-results.com/tnr123456.aspx):') }}
+            </p>
+        {% else %}
+            <p class="small text-body-secondary mb-2">
+                {{ _('Give the number of the tournament, the one in its address (chess-results.com/tnr123456.aspx):') }}
+            </p>
+        {% endif %}
+        {{ admin_macros.text_input(
+            name='tnr',
+            label=_('Number on Chess-Results.com:'),
+            placeholder='123456',
+            data=data,
+            errors=errors,
+        ) }}
+    </form>
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button() }}
+    {{ components.button(_('Attach'), kind='primary', icon='bi-link-45deg', type='submit', attrs={'form': 'modal-form'}) }}
+{% endblock %}
