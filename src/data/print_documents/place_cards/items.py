@@ -40,6 +40,8 @@ class PlaceCardItem(PlaceCardItemStyle, ABC):
         template: PlaceCardTemplate,
     ):
         self.id: str = section
+        # Empty for the interface's language.
+        self.card_language: str = template.stored_language
         super().__init__(
             data,
             section,
@@ -320,6 +322,7 @@ class PlaceCardText(PlaceCardItem):
                 'board': board,
                 'pairing': pairing,
                 'team': team,
+                'card_language': self.card_language,
             },
             on_error=self.render_error('Jinja error'),
         )
@@ -373,6 +376,20 @@ class PlaceCardText(PlaceCardItem):
             # so an item override must also reach the item's children.
             inner_css['font-family'] = self._font_family_css()
         return super()._inner_css_properties(unit) | inner_css
+
+    def render_css(
+        self,
+        template_css_class: str,
+        unit: str,
+        preview: bool,
+    ) -> str:
+        # The size every child takes would keep the ending of an ordinal
+        # ('1st') as big as the number.
+        return (
+            super().render_css(template_css_class, unit, preview)
+            + f'.{template_css_class} .{self.css_class} .card-item sup {{\n'
+            f'font-size: {self.font_size * 0.6:.2f}pt;\n}}\n'
+        )
 
     def _font_family_css(self) -> str:
         """The CSS font-family for this item. A bundled font file (``*.ttf``) is

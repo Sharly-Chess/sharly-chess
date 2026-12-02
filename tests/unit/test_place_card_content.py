@@ -143,3 +143,57 @@ def test_embedded_optional_fields_are_guarded():
                 continue
             assert not part['v'].startswith(' '), f'{name} [{section}]: {text}'
             assert not part['v'].endswith(' '), f'{name} [{section}]: {text}'
+
+
+def test_gendered_text_roundtrip():
+    text = "{{ player.gendered(man='he', woman='she', unknown='they') }}"
+    parts = parse_content(text)
+    assert parts == [{'k': 'g', 'o': 'player', 'm': 'he', 'w': 'she', 'u': 'they'}]
+    assert serialize_content(parts) == text
+
+
+def test_gendered_text_without_unknown_word():
+    parts = [{'k': 'g', 'o': 'pairing.white_player', 'm': 'il', 'w': 'elle', 'u': ''}]
+    text = serialize_content(parts)
+    assert text == "{{ pairing.white_player.gendered(man='il', woman='elle') }}"
+    assert parse_content(text) == parts
+
+
+def test_gendered_text_quotes_survive():
+    parts = [{'k': 'g', 'o': 'player', 'm': "qu'il", 'w': "qu'elle", 'u': 'a\\b'}]
+    assert parse_content(serialize_content(parts)) == parts
+
+
+def test_number_dependent_text_roundtrip():
+    text = "{{ player.points | plural(one='point', other='points') }}"
+    parts = parse_content(text)
+    assert parts == [
+        {'k': 'n', 'e': 'player.points', 'f': {'one': 'point', 'other': 'points'}}
+    ]
+    assert serialize_content(parts) == text
+
+
+def test_number_dependent_text_orders_and_drops_forms():
+    parts = [
+        {
+            'k': 'n',
+            'e': 'tournament.rounds',
+            'f': {'other': 'rondes', 'one': 'ronde', 'few': ''},
+        }
+    ]
+    assert (
+        serialize_content(parts)
+        == "{{ tournament.rounds | plural(one='ronde', other='rondes') }}"
+    )
+
+
+def test_unknown_calls_stay_fields():
+    for expr in (
+        "player.gendered('he', 'she')",
+        'player.gendered(man=player.name)',
+        "player.points | plural(one='a', bogus='b')",
+        'prize.category_rank | ordinal',
+    ):
+        assert parse_content('{{ ' + expr + ' }}') == [
+            {'k': 'f', 'e': expr, 'p': '', 's': ''}
+        ]

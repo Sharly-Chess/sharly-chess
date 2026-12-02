@@ -12,15 +12,34 @@
             transform: scale(0.5);
             transform-origin: top left;
         }
+        #pc-preview-width {
+            position: absolute;
+            visibility: hidden;
+            width: {{ card_width }};
+        }
     </style>
     <body>
         {% set preview=true %}
         {% include 'place_cards.html' %}
+        <div id="pc-preview-width"></div>
+        <script>
+            // A frame narrower than the half-size card shrinks the card with it.
+            (function () {
+                function fit() {
+                    var width = document.getElementById('pc-preview-width').offsetWidth;
+                    var ratio = width ? Math.min(1, document.documentElement.clientWidth / width) : 1;
+                    var wrapper = document.querySelector('.cards-wrapper');
+                    if (wrapper) wrapper.style.transform = 'scale(' + (0.5 * ratio) + ')';
+                }
+                fit();
+                window.addEventListener('resize', fit);
+            })();
+        </script>
     </body>
 </html>
 {% endset %}
 <iframe
     title="{{ _('Preview') }}"
-    src="data:text/html;charset=UTF-8,{{ pc|urlencode }}"
-    style="width: {{ card_width }}; height: {{ card_height }};"
+    srcdoc="{{ pc | forceescape }}"
+    style="width: {{ card_width }}; max-width: 100%; height: auto; aspect-ratio: {{ card_width | replace(unit, '') }} / {{ card_height | replace(unit, '') }};"
 ></iframe>

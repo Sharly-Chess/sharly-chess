@@ -108,20 +108,73 @@ def _ordinal_affix_fr(value: int) -> tuple[str, str]:
     return '', 'er' if value == 1 else 'e'
 
 
-def ordinal_integer(value: int) -> str:
-    """The ordinal of *value*, its ending raised — '1st', '1er', '8e'."""
-    from common.i18n import get_locale, _
+_ORDINAL_AFFIX_FUNCTIONS: dict[str, Callable[[int], tuple[str, str]]] = {
+    'en': _ordinal_affix_en,
+    'fr': _ordinal_affix_fr,
+}
 
-    locale = get_locale()
-    affix_fn: Callable[[int], tuple[str, str]]
-    match locale:
-        case 'en':
-            affix_fn = _ordinal_affix_en
-        case 'fr':
-            affix_fn = _ordinal_affix_fr
-        case _:
-            raise NotImplementedError(f'no ordinal affix function for locale {locale}')
+
+def has_ordinals(locale: str) -> bool:
+    """Whether ordinals can be written in *locale*."""
+    return locale in _ORDINAL_AFFIX_FUNCTIONS
+
+
+def ordinal_integer(value: int, locale: str | None = None) -> str:
+    """The ordinal of *value*, its ending raised — '1st', '1er', '8e' — in
+    *locale*, the current language by default."""
+    from common.i18n import get_locale
+
+    locale = locale or get_locale()
+    try:
+        affix_fn = _ORDINAL_AFFIX_FUNCTIONS[locale]
+    except KeyError:
+        raise NotImplementedError(
+            f'no ordinal affix function for locale {locale}'
+        ) from None
     prefix, suffix = affix_fn(value)
-    return _('{prefix}{int_value}<sup>{suffix}</sup>').format(
-        prefix=prefix, int_value=value, suffix=suffix
-    )
+    return f'{prefix}{value}<sup>{suffix}</sup>'
+
+
+# ---------------------------------------------------------------------------
+# Plurals
+# ---------------------------------------------------------------------------
+
+# The CLDR plural categories, in the order they are presented.
+PLURAL_CATEGORIES: tuple[str, ...] = ('zero', 'one', 'two', 'few', 'many', 'other')
+
+# The numbers a chess document counts: scores in half points, ranks, rounds,
+# players. A category no number of this range falls into (the French 'many'
+# of the millions) is never offered.
+_PLURAL_SAMPLES: tuple[int | float, ...] = tuple(
+    half // 2 if half % 2 == 0 else half / 2 for half in range(2 * 1000 + 1)
+)
+
+
+def plural_category(value: float, locale: str) -> str:
+    """The CLDR plural category of *value* in *locale* ('one', 'few', 'other'...)."""
+    if float(value).is_integer():
+        value = int(value)
+    return str(Locale.parse(locale).plural_form(value))
+
+
+@cache
+def plural_categories(locale: str) -> tuple[tuple[str, str], ...]:
+    """The plural categories a chess document can meet in *locale*, each with
+    a few of its numbers for an example — (('one', '0, ½, 1…'), ('other',
+    '2, 2½, 3…')) in French."""
+    from utils import Utils
+
+    samples: dict[str, list[int | float]] = {}
+    for value in _PLURAL_SAMPLES:
+        samples.setdefault(plural_category(value, locale), []).append(value)
+    categories: list[tuple[str, str]] = []
+    for category in PLURAL_CATEGORIES:
+        values = samples.get(category)
+        if not values:
+            continue
+        shown = values[:3]
+        example = ', '.join(Utils.points_str(value) for value in shown)
+        if len(values) > len(shown):
+            example += '…'
+        categories.append((category, example))
+    return tuple(categories)

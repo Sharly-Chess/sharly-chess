@@ -227,15 +227,18 @@
         // the content-builder early-return so image/advanced panels get it too.
         const props = document.getElementById('pc-props');
         if (props) props.querySelectorAll('textarea.pc-code').forEach(autosizeTextarea);
+        const languageSel = document.getElementById('pc-card-language');
+        if (languageSel) initFieldSelect(languageSel);
         const root = contentEl();
         if (!root) return;
         // Each field row's <select> carries its expression in data-value (so the
         // same option markup can be cloned for new rows); apply it, adding a
         // custom option when a hand-authored expression is not in the list.
-        root.querySelectorAll('.pc-part-expr').forEach(function (sel) {
+        root.querySelectorAll('.pc-part-expr, .pc-part-number').forEach(function (sel) {
             setSelectValue(sel, sel.dataset.value || '');
             initFieldSelect(sel);
         });
+        root.querySelectorAll('select.pc-part-subject').forEach(initFieldSelect);
         // The font picker is another panel select loaded via innerHTML, so it
         // needs the same manual select2 init (and a search box for long lists).
         const fontSel = document.getElementById('pc-font-family');
@@ -294,10 +297,35 @@
         root.querySelectorAll('.pc-part').forEach(function (row) {
             if (row.dataset.part === 't') {
                 parts.push({ k: 't', v: row.querySelector('.pc-part-text').value });
+            } else if (row.dataset.part === 'g') {
+                const man = row.querySelector('.pc-part-man').value;
+                const woman = row.querySelector('.pc-part-woman').value;
+                // Left empty, the unknown case prints both words.
+                row.querySelector('.pc-part-unknown').placeholder = [man, woman].filter(Boolean).join('/');
+                parts.push({
+                    k: 'g',
+                    o: row.querySelector('.pc-part-subject').value,
+                    m: man,
+                    w: woman,
+                    u: row.querySelector('.pc-part-unknown').value,
+                });
+            } else if (row.dataset.part === 'n') {
+                const forms = {};
+                row.querySelectorAll('.pc-part-form').forEach(function (input) {
+                    if (input.value) forms[input.dataset.category] = input.value;
+                });
+                parts.push({ k: 'n', e: row.querySelector('.pc-part-number').value, f: forms });
             } else {
+                const sel = row.querySelector('.pc-part-expr');
+                const option = sel.options[sel.selectedIndex];
+                const toggle = row.querySelector('.pc-ordinal-toggle');
+                const checkbox = toggle.querySelector('.pc-part-ordinal');
+                const canBeOrdinal = checkbox.checked || !!(option && option.hasAttribute('data-ordinal'));
+                toggle.classList.toggle('d-none', !canBeOrdinal);
+                const ordinal = canBeOrdinal && checkbox.checked;
                 parts.push({
                     k: 'f',
-                    e: row.querySelector('.pc-part-expr').value,
+                    e: sel.value + (ordinal ? ' | ordinal' : ''),
                     p: row.querySelector('.pc-part-prefix').value,
                     s: row.querySelector('.pc-part-suffix').value,
                 });
@@ -309,14 +337,18 @@
 
     function addPart(kind) {
         const root = contentEl();
-        const tplId = { t: 'pc-part-text-tpl', f: 'pc-part-field-tpl' }[kind];
+        const tplId = {
+            t: 'pc-part-text-tpl',
+            f: 'pc-part-field-tpl',
+            g: 'pc-part-gendered-tpl',
+            n: 'pc-part-plural-tpl',
+        }[kind];
         const tpl = document.getElementById(tplId);
         if (!root || !tpl) return;
         const row = tpl.content.firstElementChild.cloneNode(true);
         root.appendChild(row);
-        const expr = row.querySelector('.pc-part-expr');
-        if (expr) initFieldSelect(expr);
-        const focusable = row.querySelector('input, select');
+        row.querySelectorAll('.pc-part-expr, .pc-part-number, select.pc-part-subject').forEach(initFieldSelect);
+        const focusable = row.querySelector('input:not([type="hidden"]), select');
         if (focusable) focusable.focus();
         pushContent();
     }
