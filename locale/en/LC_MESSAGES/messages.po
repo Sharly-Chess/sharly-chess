@@ -5320,9 +5320,6 @@ msgstr ""
 msgid "If left empty, a name is derived from the menu content."
 msgstr ""
 
-msgid "If the first address does not open, use the address of the network the device is connected to."
-msgstr ""
-
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr ""
 

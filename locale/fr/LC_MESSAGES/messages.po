@@ -5320,9 +5320,6 @@ msgstr "Si définie, toutes les dates des tournois et des chronomètres seront m
 msgid "If left empty, a name is derived from the menu content."
 msgstr "Si vide, un nom est dérivé du contenu du menu."
 
-msgid "If the first address does not open, use the address of the network the device is connected to."
-msgstr "Si la première adresse ne s’ouvre pas, utilisez l’adresse du réseau auquel l’appareil est connecté."
-
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr "Si vous ne pouvez pas contrôler qui a accès au réseau auquel vous êtes connecté, il est fortement recommandé de ne pas créer de compte."
 

@@ -2061,18 +2061,6 @@ class SharlyChessServerToga(toga.App):
                         ],
                     )
                 )
-            if lan_host_name:
-                self.networks_view.add(
-                    toga.Label(
-                        text=_(
-                            'If the first address does not open, use the address of '
-                            'the network the device is connected to.'
-                        ),
-                        margin_top=10,
-                        align_items='center',
-                        text_align='center',
-                    )
-                )
         else:
             self.networks_view.add(
                 toga.Label(
