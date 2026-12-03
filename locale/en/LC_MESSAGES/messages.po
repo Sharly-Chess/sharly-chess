@@ -1224,6 +1224,9 @@ msgstr ""
 msgid "All hours have been cleared."
 msgstr ""
 
+msgid "All networks"
+msgstr ""
+
 msgid "All pages in turn"
 msgstr ""
 
@@ -5317,7 +5320,7 @@ msgstr ""
 msgid "If left empty, a name is derived from the menu content."
 msgstr ""
 
-msgid "If this address does not open, use the server address on"
+msgid "If the first address does not open, use the address of the network the device is connected to."
 msgstr ""
 
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
@@ -15068,9 +15071,6 @@ msgid "the file does not code it, and describes the tournament as \"{type}\""
 msgstr ""
 
 msgid "the menu"
-msgstr ""
-
-msgid "the networks to which it is connected:"
 msgstr ""
 
 msgid "the number of moves is required for a non-final period."

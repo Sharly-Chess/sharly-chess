@@ -1224,6 +1224,9 @@ msgstr "Tous les groupes"
 msgid "All hours have been cleared."
 msgstr "Tous les horaires ont été supprimés."
 
+msgid "All networks"
+msgstr "Tous les réseaux"
+
 msgid "All pages in turn"
 msgstr "Toutes les pages à tour de rôle"
 
@@ -5317,8 +5320,8 @@ msgstr "Si définie, toutes les dates des tournois et des chronomètres seront m
 msgid "If left empty, a name is derived from the menu content."
 msgstr "Si vide, un nom est dérivé du contenu du menu."
 
-msgid "If this address does not open, use the server address on"
-msgstr "Si cette adresse ne s’ouvre pas, utilisez l’adresse du serveur sur"
+msgid "If the first address does not open, use the address of the network the device is connected to."
+msgstr "Si la première adresse ne s’ouvre pas, utilisez l’adresse du réseau auquel l’appareil est connecté."
 
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr "Si vous ne pouvez pas contrôler qui a accès au réseau auquel vous êtes connecté, il est fortement recommandé de ne pas créer de compte."
@@ -7855,7 +7858,7 @@ msgid "Other"
 msgstr "Autre"
 
 msgid "Other devices on the network can connect to this server at:"
-msgstr "Les autres appareils du réseau peuvent se connecter à ce serveur à l’adresse :"
+msgstr "Les autres appareils du réseau peuvent se connecter à ce serveur à ces adresses :"
 
 #, python-brace-format
 msgid "Other kinds of screens exist too: {types}. Create them directly from the “Create a screen” menu of the Screens tab."
@@ -15071,9 +15074,6 @@ msgstr "le fichier ne le précise pas, et décrit le tournoi comme « {type} �
 
 msgid "the menu"
 msgstr "le menu"
-
-msgid "the networks to which it is connected:"
-msgstr "les réseaux auxquels il est connecté :"
 
 msgid "the number of moves is required for a non-final period."
 msgstr "le nombre de coups est requis pour une période (hors la dernière)."
