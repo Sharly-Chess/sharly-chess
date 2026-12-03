@@ -85,9 +85,21 @@
             {% for group in field_tokens %}
                 <optgroup label="{{ group.label }}">
                     {% for token in group.tokens %}
-                        <option value="{{ token.expr | replace('{{ ', '') | replace(' }}', '') | trim }}">{{ token.label }}</option>
+                        <option value="{{ token.expr | replace('{{ ', '') | replace(' }}', '') | trim }}"{% if token.ordinal %} data-ordinal{% endif %}>{{ token.label }}</option>
                     {% endfor %}
                 </optgroup>
+            {% endfor %}
+        {% endset %}
+        {% set number_options %}
+            {% for group in field_tokens %}
+                {% set numeric_tokens = group.tokens | selectattr('numeric') | list %}
+                {% if numeric_tokens %}
+                    <optgroup label="{{ group.label }}">
+                        {% for token in numeric_tokens %}
+                            <option value="{{ token.expr | replace('{{ ', '') | replace(' }}', '') | trim }}">{{ token.label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endif %}
             {% endfor %}
         {% endset %}
 
@@ -108,6 +120,8 @@
         {% endmacro %}
 
         {% macro field_row(expr, prefix, suffix, options) %}
+            {% set ordinal = expr.endswith(' | ordinal') %}
+            {% set expr = expr[:-10] if ordinal else expr %}
             <div class="pc-part border rounded p-1 mb-1" data-part="f">
                 <div class="d-flex align-items-center gap-1">
                     {{ drag_handle() }}
@@ -116,13 +130,68 @@
                     </div>
                     {{ remove_btn() }}
                 </div>
-                <button type="button" class="btn btn-sm p-0 mt-1 pc-affix-toggle {% if prefix or suffix %}active{% endif %}" title="{{ _('Prefix / suffix (shown only when the field has a value)') }}"><i class="bi-chevron-right pc-affix-caret"></i>{{ _('Prefix / suffix') }}</button>
+                <div class="d-flex align-items-center gap-3 mt-1">
+                    <button type="button" class="btn btn-sm p-0 pc-affix-toggle {% if prefix or suffix %}active{% endif %}" title="{{ _('Prefix / suffix (shown only when the field has a value)') }}"><i class="bi-chevron-right pc-affix-caret"></i>{{ _('Prefix / suffix') }}</button>
+                    <label class="pc-ordinal-toggle d-none small mb-0" title="{{ _('Write the number as an ordinal') }}">
+                        <input type="checkbox" class="form-check-input mt-0 me-1 pc-part-ordinal" {% if ordinal %}checked{% endif %}>{{ _('1st, 2nd…') }}
+                    </label>
+                </div>
                 <div class="input-group input-group-sm mt-1 pc-affixes {% if not prefix and not suffix %}d-none{% endif %}">
                     <span class="input-group-text">{{ pgettext('prefix', 'Pre') }}</span>
                     <input type="text" class="form-control pc-part-prefix" value="{{ prefix }}">
                     <span class="input-group-text">{{ pgettext('suffix', 'Suf') }}</span>
                     <input type="text" class="form-control pc-part-suffix" value="{{ suffix }}">
                 </div>
+            </div>
+        {% endmacro %}
+
+        {% macro part_header(icon, label, note='', note_tooltip='') %}
+            <div class="d-flex align-items-center gap-1">
+                {{ drag_handle() }}
+                <span class="flex-grow-1 small text-body-secondary"><i class="{{ icon }} me-1"></i>{{ label }}{% if note %} · <span class="text-nowrap" title="{{ note_tooltip }}">{{ note }}</span>{% endif %}</span>
+                {{ remove_btn() }}
+            </div>
+        {% endmacro %}
+
+        {% macro word_input(label, class, value, placeholder='', category='') %}
+            <div class="input-group input-group-sm mt-1">
+                <span class="input-group-text pc-word-label text-truncate" title="{{ label }}">{{ label }}</span>
+                <input type="text" class="form-control {{ class }}" value="{{ value }}" placeholder="{{ placeholder }}"{% if category %} data-category="{{ category }}"{% endif %}>
+            </div>
+        {% endmacro %}
+
+        {% macro gendered_row(part) %}
+            <div class="pc-part border rounded p-1 mb-1" data-part="g">
+                {{ part_header('bi-gender-ambiguous', _('Gendered text')) }}
+                {% if gender_subjects | length > 1 %}
+                    <div class="mt-1">
+                        <select class="form-select form-select-sm sharly-chess-select2 pc-part-subject">
+                            {% for subject in gender_subjects %}
+                                <option value="{{ subject.expr }}" {% if subject.expr == part.o %}selected{% endif %}>{{ subject.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% else %}
+                    <input type="hidden" class="pc-part-subject" value="{{ part.o }}">
+                {% endif %}
+                {{ word_input(pgettext('gendered text', 'Man'), 'pc-part-man', part.m) }}
+                {{ word_input(pgettext('gendered text', 'Woman'), 'pc-part-woman', part.w) }}
+                {{ word_input(pgettext('gendered text', 'Unknown'), 'pc-part-unknown', part.u,
+                    placeholder=[part.m, part.w] | select | join('/')) }}
+            </div>
+        {% endmacro %}
+
+        {% macro plural_row(part) %}
+            <div class="pc-part border rounded p-1 mb-1" data-part="n">
+                {{ part_header('bi-123', _('Number-dependent text'), note=plural_rules,
+                    note_tooltip=_('The language of the card, set in the card properties, sets the rules.')) }}
+                <div class="mt-1">
+                    <select class="form-select form-select-sm sharly-chess-select2 pc-part-number" data-value="{{ part.e }}">{{ number_options | safe }}</select>
+                </div>
+                {% for category in plural_categories %}
+                    {{ word_input(category.example, 'pc-part-form', (part.f or {}).get(category.key, ''),
+                        category=category.key) }}
+                {% endfor %}
             </div>
         {% endmacro %}
 
@@ -169,6 +238,8 @@
                 <div id="pc-content">
                     {% for part in data.parts %}
                         {% if part.k == 't' %}{{ text_row(part.v) }}
+                        {% elif part.k == 'g' %}{{ gendered_row(part) }}
+                        {% elif part.k == 'n' %}{{ plural_row(part) }}
                         {% else %}{{ field_row(part.e, part.p, part.s, field_options) }}{% endif %}
                     {% endfor %}
                 </div>
@@ -176,9 +247,19 @@
                 <div class="d-flex gap-1 mt-2">
                     {{ components.button(_('Text'), icon='add', size='sm', class='flex-fill', attrs={'data-pc-add-part': 't'}) }}
                     {{ components.button(_('Field'), icon='add', size='sm', class='flex-fill', attrs={'data-pc-add-part': 'f'}) }}
+                    {% call components.menu_button(_('More blocks'), icon='bi-three-dots', size='sm', icon_only=true, align='end') %}
+                        {% if gender_subjects %}
+                            {{ components.menu_item(_('Gendered text'), icon='bi-gender-ambiguous', tooltip=_('Words that agree with the player\'s gender (he, she…)'), attrs={'data-pc-add-part': 'g'}) }}
+                        {% endif %}
+                        {{ components.menu_item(_('Number-dependent text'), icon='bi-123', tooltip=_('Words that agree with a number (point, points…)'), attrs={'data-pc-add-part': 'n'}) }}
+                    {% endcall %}
                 </div>
                 <template id="pc-part-text-tpl">{{ text_row('') }}</template>
                 <template id="pc-part-field-tpl">{{ field_row('', '', '', field_options) }}</template>
+                {% if gender_subjects %}
+                    <template id="pc-part-gendered-tpl">{{ gendered_row({'o': gender_subjects[0].expr, 'm': '', 'w': '', 'u': ''}) }}</template>
+                {% endif %}
+                <template id="pc-part-plural-tpl">{{ plural_row({'e': '', 'f': {}}) }}</template>
             {% endif %}
         </div>
 
