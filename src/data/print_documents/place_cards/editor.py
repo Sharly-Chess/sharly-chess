@@ -34,6 +34,7 @@ IMAGE_EXTENSIONS: frozenset[str] = frozenset(
 # ``name`` are handled separately (see PlaceCardTemplateEditor.save_metadata).
 TEMPLATE_META_DEFAULTS: dict[str, Any] = {
     'creator': '',
+    'language': '',
     'unit': 'mm',
     'width': 116.0,
     'height': 36.0,

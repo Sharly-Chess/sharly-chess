@@ -559,6 +559,9 @@ msgstr ""
 msgid "1st day of the month"
 msgstr ""
 
+msgid "1st, 2nd…"
+msgstr ""
+
 #, python-format
 msgid "2/3 of %(n)s opponents"
 msgstr ""
@@ -4968,6 +4971,9 @@ msgstr ""
 msgid "Gender ({gender})"
 msgstr ""
 
+msgid "Gendered text"
+msgstr ""
+
 msgid "Genders"
 msgstr ""
 
@@ -5548,6 +5554,9 @@ msgstr ""
 msgid "Installing…"
 msgstr ""
 
+msgid "Interface language"
+msgstr ""
+
 msgid "Intermediate"
 msgstr ""
 
@@ -5848,6 +5857,9 @@ msgid "L"
 msgstr ""
 
 msgid "Label"
+msgstr ""
+
+msgid "Language"
 msgstr ""
 
 msgid "Language:"
@@ -6162,6 +6174,10 @@ msgid "Mali"
 msgstr ""
 
 msgid "Malta"
+msgstr ""
+
+msgctxt "gendered text"
+msgid "Man"
 msgstr ""
 
 msgctxt "name for gender man"
@@ -6563,6 +6579,9 @@ msgid "Montenegro"
 msgstr ""
 
 msgid "More"
+msgstr ""
+
+msgid "More blocks"
 msgstr ""
 
 msgid "More columns"
@@ -7591,6 +7610,9 @@ msgid "Number of tournaments"
 msgstr ""
 
 msgid "Number of wins"
+msgstr ""
+
+msgid "Number-dependent text"
 msgstr ""
 
 msgid "Numbers or ranges of numbers of the boards (example: 1-10 20 25)."
@@ -10570,6 +10592,9 @@ msgstr ""
 msgid "Set to <b>{value}</b>"
 msgstr ""
 
+msgid "Sets how ranks (1st, 2nd…) and words that depend on a number are written."
+msgstr ""
+
 msgid "Settings"
 msgstr ""
 
@@ -11730,6 +11755,9 @@ msgid "The label used for this paged screen in menus. Its range is appended auto
 msgstr ""
 
 msgid "The label used for this screen in menus. If left empty, the tournament name is used."
+msgstr ""
+
+msgid "The language of the card, set in the card properties, sets the rules."
 msgstr ""
 
 msgid "The last backup could not be written."
@@ -13404,6 +13432,10 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+msgctxt "gendered text"
+msgid "Unknown"
+msgstr ""
+
 #, python-brace-format
 msgid "Unknown colour [{color}]."
 msgstr ""
@@ -14111,6 +14143,10 @@ msgstr ""
 msgid "Without the exit button, people cannot leave the screen by mistake."
 msgstr ""
 
+msgctxt "gendered text"
+msgid "Woman"
+msgstr ""
+
 msgctxt "name for gender woman"
 msgid "Woman"
 msgstr ""
@@ -14148,11 +14184,20 @@ msgstr ""
 msgid "Word"
 msgstr ""
 
+msgid "Words that agree with a number (point, points…)"
+msgstr ""
+
+msgid "Words that agree with the player's gender (he, she…)"
+msgstr ""
+
 #, python-format
 msgid "Write %%s where the time goes. Leave a text empty to keep the wording above."
 msgstr ""
 
 msgid "Write in the journal what the actions do not say: a decision, an appeal, a remark."
+msgstr ""
+
+msgid "Write the number as an ordinal"
 msgstr ""
 
 msgid "Written by hand"
@@ -15339,6 +15384,10 @@ msgid "{label}: round {round} starts in %%s"
 msgstr ""
 
 #, python-brace-format
+msgid "{language} rules"
+msgstr ""
+
+#, python-brace-format
 msgctxt "rating sequence"
 msgid "{list}: {ratings}"
 msgstr ""
@@ -15471,10 +15520,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "{plugin} (disabled)"
-msgstr ""
-
-#, python-brace-format
-msgid "{prefix}{int_value}<sup>{suffix}</sup>"
 msgstr ""
 
 #, python-brace-format
