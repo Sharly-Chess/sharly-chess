@@ -5438,7 +5438,7 @@ msgid "Include non-monetary prizes"
 msgstr "Inclure les prix non monétaires"
 
 msgid "Include own ranking value in score"
-msgstr "Inclure la valeur de classement du joueur dans le score"
+msgstr "Inclure la valeur de classement du·de la joueur·euse dans le score"
 
 msgid "Include pairings"
 msgstr "Inclure les appariements"
@@ -12682,7 +12682,7 @@ msgid "This is fake data"
 msgstr "Données fictives"
 
 msgid "This keeps players facing opponents of similar strength. When on (standard Keizer), each player's score includes their own current ranking value, so the standings stay stable and each round pairs players of near-equal strength: one bad result does not drop a strong player far down the field, and pairings do not swing wildly. When off, the score comes purely from results, which can make the early standings, and so the pairings, more volatile."
-msgstr "Cela permet aux joueurs d'affronter des adversaires de force similaire. Lorsque l'option est activée (Keizer standard), le score de chaque joueur inclut sa propre valeur de classement actuelle : le classement reste stable et chaque ronde apparie des joueurs de force proche. Un mauvais résultat ne fait pas chuter un joueur fort loin dans le classement, et les appariements ne varient pas brutalement. Lorsque l'option est désactivée, le score provient uniquement des résultats, ce qui peut rendre le classement initial, et donc les appariements, plus instables."
+msgstr "Cela permet aux joueurs d'affronter des adversaires de force similaire. Lorsque l'option est activée (Keizer standard), le score de chaque joueur·euse inclut sa propre valeur de classement actuelle : le classement reste stable et chaque ronde apparie des joueurs de force proche. Un mauvais résultat ne fait pas chuter un joueur fort loin dans le classement, et les appariements ne varient pas brutalement. Lorsque l'option est désactivée, le score provient uniquement des résultats, ce qui peut rendre le classement initial, et donc les appariements, plus instables."
 
 msgid "This menu is empty."
 msgstr "Ce menu est vide."
@@ -14151,7 +14151,7 @@ msgid "Words that agree with a number (point, points…)"
 msgstr "Des mots qui s'accordent avec un nombre (point, points…)"
 
 msgid "Words that agree with the player's gender (he, she…)"
-msgstr "Des mots qui s'accordent avec le genre du joueur·euse (il, elle…)"
+msgstr "Des mots qui s'accordent avec le genre des joueur·euses (il, elle…)"
 
 #, python-format
 msgid "Write %%s where the time goes. Leave a text empty to keep the wording above."
