@@ -1079,8 +1079,28 @@
         }
     }
 
-    function init() {
+    // The toolbar shows only on the host that served the document: a copy of
+    // the page saved from the browser or published on a website has none.
+    function showToolbar() {
+        const root = document.documentElement;
         const toolbar = document.querySelector('.document-export-toolbar');
+        if (toolbar && toolbar.dataset.host === location.host) {
+            root.classList.add('document-export-shown');
+            return toolbar;
+        }
+        toolbar?.remove();
+        root.classList.remove('document-export-shown');
+        root.style.removeProperty('--document-export-toolbar-height');
+        if (!root.getAttribute('style')) {
+            root.removeAttribute('style');
+        }
+        return null;
+    }
+
+    const shownToolbar = showToolbar();
+
+    function init() {
+        const toolbar = shownToolbar;
         if (!toolbar) {
             return;
         }

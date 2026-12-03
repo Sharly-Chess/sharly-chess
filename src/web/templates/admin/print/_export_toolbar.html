@@ -1,11 +1,14 @@
 <link rel="stylesheet" href="{{ url_for('static', file_path=export_toolbar_icons) }}">
 <style>
     @media screen {
-        html {
+        html.document-export-shown {
             padding-top: var(--document-export-toolbar-height, 44px);
         }
     }
     .document-export-toolbar {
+        display: none;
+    }
+    html.document-export-shown .document-export-toolbar {
         position: fixed;
         top: 0;
         left: 0;
@@ -89,7 +92,7 @@
         }
     }
 </style>
-<div class="document-export-toolbar"{% if word_export_url %} data-word-export-url="{{ word_export_url }}"{% endif %}{% if pdf_export_url %} data-pdf-export-url="{{ pdf_export_url }}"{% endif %}>
+<div class="document-export-toolbar" data-host="{{ export_toolbar_host }}"{% if word_export_url %} data-word-export-url="{{ word_export_url }}"{% endif %}{% if pdf_export_url %} data-pdf-export-url="{{ pdf_export_url }}"{% endif %}>
     <div class="document-export-heading">
         <span class="document-export-title"></span>
         {% if document_notes %}

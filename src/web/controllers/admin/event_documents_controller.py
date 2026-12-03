@@ -67,7 +67,9 @@ def export_toolbar_context(
 ) -> dict[str, Any]:
     """The context of a document viewed in the browser, which shows the export
     toolbar. The documents of an event can be exported to Word, and to PDF when
-    the desktop application renders them."""
+    the desktop application renders them. The toolbar only shows on the host
+    that served the document, not in a copy of the page saved or published
+    elsewhere."""
     word_export_url: str | None = None
     pdf_export_url: str | None = None
     if event is not None:
@@ -89,6 +91,7 @@ def export_toolbar_context(
         ),
         'word_export_url': word_export_url,
         'pdf_export_url': pdf_export_url,
+        'export_toolbar_host': request.headers.get('host', ''),
     }
 
 
