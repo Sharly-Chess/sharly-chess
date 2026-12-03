@@ -75,6 +75,7 @@ from utils.program_variables import ProgramVar
 from utils.relaunch import relaunch
 from web.channels import publish_ws_event
 from web.server_engine import ServerEngine
+from common.network import network_label
 from common.sharly_chess_config import SharlyChessConfig
 
 logger = get_logger()
@@ -424,6 +425,7 @@ class SharlyChessServerToga(toga.App):
         self.networks_view: toga.Box | None = None
         self.lan_ifaces: list[dict[str, str]] | None = None
         self.lan_host_name: str | None = None
+        self.other_addresses_shown = False
         self.host_name_row: toga.Box | None = None
         self.host_name_input: toga.TextInput | None = None
         self.host_name_save_button: toga.Button | None = None
@@ -1395,14 +1397,27 @@ class SharlyChessServerToga(toga.App):
 
     def _show_networks_view(self, widget: Any) -> None:
         self._show_view('networks')
-        self._refresh_networks_view(hard_refresh=False)
+        was_shown, self.other_addresses_shown = self.other_addresses_shown, False
+        self._refresh_networks_view(hard_refresh=was_shown)
 
     def _show_host_name(self, url: str) -> None:
         assert self.host_name_row is not None
         self.host_name_row.clear()
-        self.host_name_row.add(self.make_link_button(url))
-        self.host_name_row.add(toga.Label(text=_('All networks'), align_items='center'))
-        self.host_name_row.add(toga.Button(_('Change'), on_press=self._edit_host_name))
+        link_button = self.make_link_button(url)
+        link_button.style.update(font_weight='bold')
+        self.host_name_row.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', gap=5),
+                children=[
+                    link_button,
+                    toga.Button(
+                        _('Change'),
+                        on_press=self._edit_host_name,
+                        style=Pack(margin_top=5),
+                    ),
+                ],
+            )
+        )
 
     def _edit_host_name(self, widget: Any = None, **kwargs: Any) -> None:
         assert self.host_name_row is not None
@@ -1983,6 +1998,83 @@ class SharlyChessServerToga(toga.App):
             children=[qr_widget, *children],
         )
 
+    def _add_host_name_section(
+        self, lan_host_name: str, lan_ifaces: list[dict[str, str]]
+    ) -> None:
+        """The name of the server, the same on all the local networks, with
+        the addresses of the networks folded below it for the devices that
+        can not resolve it."""
+        assert self.networks_view is not None
+        config = SharlyChessConfig()
+        self.networks_view.add(
+            toga.Label(
+                text=_('Other devices on the network can connect to this server at:'),
+                align_items='center',
+                text_align='center',
+            )
+        )
+        url = config.app_url(lan_host_name)
+        self.host_name_row = toga.Box(
+            style=Pack(direction=COLUMN, gap=5, align_items='center')
+        )
+        self._show_host_name(url)
+        self.networks_view.add(
+            toga.Box(
+                style=Pack(direction=ROW, margin_top=10),
+                children=[self._network_item(url, children=[self.host_name_row])],
+            )
+        )
+
+        self.networks_view.add(
+            toga.Label(
+                text=_('If this address does not open on a device,'),
+                style=Pack(margin_top=15, text_align='center'),
+            )
+        )
+        self.networks_view.add(
+            toga.Label(
+                text=_('use the address of its network instead.'),
+                style=Pack(text_align='center'),
+            )
+        )
+        self.networks_view.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', margin_top=5),
+                children=[
+                    toga.Button(
+                        f'▾ {_("Hide the address of each network")}'
+                        if self.other_addresses_shown
+                        else f'▸ {_("Show the address of each network")}',
+                        on_press=self._toggle_other_addresses,
+                    )
+                ],
+            )
+        )
+        if not self.other_addresses_shown:
+            return
+        # The rows start together, so that the labels end at the same place.
+        addresses = toga.Box(
+            style=Pack(direction=COLUMN, gap=5, margin_top=5, align_items='start')
+        )
+        for iface in lan_ifaces:
+            addresses.add(
+                toga.Box(
+                    style=Pack(direction=ROW, gap=10, align_items='center'),
+                    children=[
+                        toga.Label(
+                            text=network_label(iface),
+                            style=Pack(width=200, text_align='right', margin_top=5),
+                        ),
+                        self.make_link_button(config.app_url(iface['ip'])),
+                    ],
+                )
+            )
+        self.networks_view.add(addresses)
+
+    def _toggle_other_addresses(self, widget: Any = None, **kwargs: Any) -> None:
+        self.other_addresses_shown = not self.other_addresses_shown
+        self._refresh_networks_view()
+
     def _refresh_networks_view(
         self, widget: Any = None, hard_refresh: bool = True, **kwargs: Any
     ) -> None:
@@ -2001,63 +2093,39 @@ class SharlyChessServerToga(toga.App):
         self.lan_host_name = lan_host_name
         self.networks_view.clear()
 
-        if lan_ifaces:
-            if lan_host_name:
-                self.networks_view.add(
-                    toga.Label(
-                        text=_(
-                            'Other devices on the network can connect to this server at:'
-                        ),
-                        align_items='center',
-                        text_align='center',
-                    )
+        if lan_ifaces and lan_host_name:
+            self._add_host_name_section(lan_host_name, lan_ifaces)
+        elif lan_ifaces:
+            self.networks_view.add(
+                toga.Label(
+                    text=_(
+                        'You may also connect to this server from other devices using'
+                    ),
+                    align_items='center',
+                    text_align='center',
                 )
-            else:
-                self.networks_view.add(
-                    toga.Label(
-                        text=_(
-                            'You may also connect to this server from other devices using'
-                        ),
-                        align_items='center',
-                        text_align='center',
-                    )
+            )
+            self.networks_view.add(
+                toga.Label(
+                    text=_(
+                        'the server address on the networks to which it is connected:'
+                    ),
+                    align_items='center',
+                    text_align='center',
                 )
-                self.networks_view.add(
-                    toga.Label(
-                        text=_(
-                            'the server address on the networks to which it is connected:'
-                        ),
-                        align_items='center',
-                        text_align='center',
-                    )
-                )
+            )
             network_section = toga.Box(
                 style=Pack(direction=ROW, margin_top=15, gap=self.network_gap)
             )
             self.networks_view.add(network_section)
-            if lan_host_name:
-                # The name of the server comes first: it is the same on all the
-                # networks and does not change with the addresses.
-                self.host_name_row = toga.Box(
-                    style=Pack(direction=COLUMN, gap=5, align_items='center')
-                )
-                url = config.app_url(lan_host_name)
-                self._show_host_name(url)
-                network_section.add(
-                    self._network_item(url, children=[self.host_name_row])
-                )
-            for item in self.lan_ifaces:
+            for item in lan_ifaces:
                 url = config.app_url(item['ip'])
-                label = item['label']
-                item_type = item.get('type', None)
-                if item_type and item_type != label:
-                    label = f'{label} ({item_type})'
                 network_section.add(
                     self._network_item(
                         url,
                         children=[
                             self.make_link_button(url),
-                            toga.Label(text=label, align_items='center'),
+                            toga.Label(text=network_label(item), align_items='center'),
                         ],
                     )
                 )

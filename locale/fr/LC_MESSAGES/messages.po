@@ -1224,9 +1224,6 @@ msgstr "Tous les groupes"
 msgid "All hours have been cleared."
 msgstr "Tous les horaires ont été supprimés."
 
-msgid "All networks"
-msgstr "Tous les réseaux"
-
 msgid "All pages in turn"
 msgstr "Toutes les pages à tour de rôle"
 
@@ -2798,6 +2795,10 @@ msgstr "Connectez-vous au réseau Sharly Chess via {type},<br />puis scannez pou
 
 msgid "Connect to the Sharly Chess network, then scan to access the Sharly Chess server."
 msgstr "Connectez-vous au réseau Sharly Chess, puis scannez pour accéder au serveur Sharly Chess."
+
+#, python-brace-format
+msgid "Connect to {type},<br />then scan to access the Sharly Chess server."
+msgstr "Connectez-vous à {type},<br />puis scannez pour accéder au serveur Sharly Chess."
 
 msgid "Connected. Waiting for a screen…"
 msgstr "Connecté. En attente d'un écran…"
@@ -5175,6 +5176,9 @@ msgstr "Hauteur"
 msgid "Hide"
 msgstr "Cacher"
 
+msgid "Hide the address of each network"
+msgstr "Masquer l’adresse de chaque réseau"
+
 msgid "Hide the pairings of this round from the screens and the online services."
 msgstr "Retirer les appariements de cette ronde des écrans et des services en ligne."
 
@@ -5319,6 +5323,12 @@ msgstr "Si définie, toutes les dates des tournois et des chronomètres seront m
 
 msgid "If left empty, a name is derived from the menu content."
 msgstr "Si vide, un nom est dérivé du contenu du menu."
+
+msgid "If this address does not open on a device,"
+msgstr "Si cette adresse ne s’ouvre pas sur un appareil,"
+
+msgid "If this address does not open on a device, use the address of its network instead."
+msgstr "Si cette adresse ne s’ouvre pas sur un appareil, utilisez plutôt l’adresse de son réseau."
 
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr "Si vous ne pouvez pas contrôler qui a accès au réseau auquel vous êtes connecté, il est fortement recommandé de ne pas créer de compte."
@@ -6057,6 +6067,9 @@ msgstr "Écran rotatif du hall"
 
 msgid "Local databases"
 msgstr "Bases de données locales"
+
+msgid "Local networks"
+msgstr "Réseaux locaux"
 
 msgid "Location"
 msgstr "Lieu"
@@ -9464,6 +9477,9 @@ msgstr "Rappel : vous devez peut-être mettre à jour les informations des joue
 msgid "Reminder: you might have to update the players' ratings before pairing."
 msgstr "Rappel : vous devez peut-être mettre à jour les classements des joueur·euses avant d'apparier."
 
+msgid "Remote access (Tailscale)"
+msgstr "Accès à distance (Tailscale)"
+
 msgid "Remove"
 msgstr "Retirer"
 
@@ -10678,6 +10694,9 @@ msgstr "Afficher des appariements et des résultats fictifs sur les écrans des 
 
 msgid "Show pairings, rankings, results and check-in anywhere in the venue: a projector in the playing hall, a TV at the entrance, tablets where players check in or enter their results."
 msgstr "Affichez appariements, classements, résultats et pointage partout dans la salle : un vidéoprojecteur dans la salle de jeu, un téléviseur à l'entrée, des tablettes où les joueur·euses pointent ou saisissent leurs résultats."
+
+msgid "Show the address of each network"
+msgstr "Afficher l’adresse de chaque réseau"
 
 msgid "Show the check-in status"
 msgstr "Afficher l'état du pointage"
@@ -15109,6 +15128,9 @@ msgstr "départage : {acronym}"
 #, python-format
 msgid "total: %(total)s"
 msgstr "total : %(total)s"
+
+msgid "use the address of its network instead."
+msgstr "utilisez plutôt l’adresse de son réseau."
 
 #, python-format
 msgid "vs %(player)s"

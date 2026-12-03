@@ -1141,19 +1141,18 @@ class QRCodeNetworkPrintOption(PrintOption[str | None]):
     def network_options(self) -> dict[str, str]:
         config = SharlyChessConfig()
         options: dict[str, str] = {}
-        # The name of the server comes first: it is the same on all the networks.
+        # The name of the server comes first: it is the same on all the local
+        # networks.
         if LocalHostName.host_name:
             options[LocalHostName.host_name] = (
-                f'{LocalHostName.host_name} ({_("All networks")})'
+                f'{LocalHostName.host_name} ({_("Local networks")})'
             )
-        options.update(
-            {
-                str(iface['ip']): f'{iface["label"]} ({iface["type"]})'
-                if 'type' in iface and iface['type'] and iface['type'] != iface['label']
-                else f'{iface["label"]}'
-                for iface in config.lan_ifaces
-            }
-        )
+        for iface in config.lan_ifaces:
+            if iface.get('type') and iface['type'] != iface['label']:
+                label = f'{iface["label"]} ({iface["type"]})'
+            else:
+                label = iface['label']
+            options[str(iface['ip'])] = label
         return options
 
 

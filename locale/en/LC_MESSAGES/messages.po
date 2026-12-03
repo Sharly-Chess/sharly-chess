@@ -1224,9 +1224,6 @@ msgstr ""
 msgid "All hours have been cleared."
 msgstr ""
 
-msgid "All networks"
-msgstr ""
-
 msgid "All pages in turn"
 msgstr ""
 
@@ -2797,6 +2794,10 @@ msgid "Connect to the Sharly Chess network via {type},<br />then scan to access 
 msgstr ""
 
 msgid "Connect to the Sharly Chess network, then scan to access the Sharly Chess server."
+msgstr ""
+
+#, python-brace-format
+msgid "Connect to {type},<br />then scan to access the Sharly Chess server."
 msgstr ""
 
 msgid "Connected. Waiting for a screen…"
@@ -5175,6 +5176,9 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
+msgid "Hide the address of each network"
+msgstr ""
+
 msgid "Hide the pairings of this round from the screens and the online services."
 msgstr ""
 
@@ -5318,6 +5322,12 @@ msgid "If defined, all the dates of the tournaments and timers will be updated r
 msgstr ""
 
 msgid "If left empty, a name is derived from the menu content."
+msgstr ""
+
+msgid "If this address does not open on a device,"
+msgstr ""
+
+msgid "If this address does not open on a device, use the address of its network instead."
 msgstr ""
 
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
@@ -6056,6 +6066,9 @@ msgid "Lobby rotator"
 msgstr ""
 
 msgid "Local databases"
+msgstr ""
+
+msgid "Local networks"
 msgstr ""
 
 msgid "Location"
@@ -9462,6 +9475,9 @@ msgstr ""
 msgid "Reminder: you might have to update the players' ratings before pairing."
 msgstr ""
 
+msgid "Remote access (Tailscale)"
+msgstr ""
+
 msgid "Remove"
 msgstr ""
 
@@ -10675,6 +10691,9 @@ msgid "Show made-up pairings and results on the screens of the tournaments that 
 msgstr ""
 
 msgid "Show pairings, rankings, results and check-in anywhere in the venue: a projector in the playing hall, a TV at the entrance, tablets where players check in or enter their results."
+msgstr ""
+
+msgid "Show the address of each network"
 msgstr ""
 
 msgid "Show the check-in status"
@@ -15106,6 +15125,9 @@ msgstr ""
 
 #, python-format
 msgid "total: %(total)s"
+msgstr ""
+
+msgid "use the address of its network instead."
 msgstr ""
 
 #, python-format

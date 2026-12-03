@@ -112,17 +112,15 @@ class NetworkQRCodeType(QRCodeType):
 
     @staticmethod
     def info(doc: QRCodePrintDocument) -> str:
-        from data.print_documents.options import QRCodeNetworkPrintOption
-
-        ip = doc._get_option(QRCodeNetworkPrintOption).value
-        details = next(
-            (iface for iface in SharlyChessConfig().lan_ifaces if iface['ip'] == ip),
-            None,
-        )
+        details = NetworkQRCodeType._details(doc)
         if not details or 'type' not in details:
             return _(
                 'Connect to the Sharly Chess network, then scan to access the Sharly Chess server.'
             )
+        if details['type'] == 'Tailscale':
+            return _(
+                'Connect to {type},<br />then scan to access the Sharly Chess server.'
+            ).format(type=details['type'])
 
         return _(
             'Connect to the Sharly Chess network via {type},<br />then scan to access the Sharly Chess server.'
@@ -136,6 +134,17 @@ class NetworkQRCodeType(QRCodeType):
         if ip is None:
             return False, _('Please choose a network.')
         return True, SharlyChessConfig().app_url(ip)
+
+    @staticmethod
+    def _details(doc: QRCodePrintDocument) -> dict[str, str] | None:
+        """The network chosen, None for the local name of the server."""
+        from data.print_documents.options import QRCodeNetworkPrintOption
+
+        ip = doc._get_option(QRCodeNetworkPrintOption).value
+        return next(
+            (iface for iface in SharlyChessConfig().lan_ifaces if iface['ip'] == ip),
+            None,
+        )
 
     @staticmethod
     def get_qr_code(url: str) -> str:

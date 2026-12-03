@@ -28,7 +28,7 @@ from zeroconf._services.info import AddressResolverIPv4
 
 from common import TEST_ENV
 from common.logger import get_logger
-from common.network import find_lan_interfaces
+from common.network import find_lan_interfaces, is_tailscale_ip
 
 logger: Logger = get_logger()
 
@@ -205,7 +205,14 @@ class LocalHostName:
         advertised: tuple[list[str], str] | None = None
         try:
             while not cls._stopping.is_set():
-                ips = sorted({iface['ip'] for iface in find_lan_interfaces()})
+                # Tailscale does not carry the multicast queries.
+                ips = sorted(
+                    {
+                        iface['ip']
+                        for iface in find_lan_interfaces()
+                        if not is_tailscale_ip(iface['ip'])
+                    }
+                )
                 wanted = (ips, cls.base_name)
                 if wanted != advertised:
                     advertised = wanted

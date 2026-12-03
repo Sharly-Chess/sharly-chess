@@ -21,6 +21,7 @@ import ctypes
 from ctypes import wintypes
 from threading import Event, Thread
 
+from common.i18n import _
 from common.logger import get_logger
 
 IP_V4_ADDR_REGEX: str = r'^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|0?[1-9][0-9]|0?0?[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|0?[1-9][0-9]|0?0?[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|0?[1-9][0-9]|0?0?[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|0?[1-9][0-9]|0?0?[1-9])$'
@@ -390,6 +391,21 @@ def find_lan_interfaces() -> list[dict[str, str]]:
         results.sort(key=lambda d: d['ip'] != primary)
 
     return results
+
+
+def is_tailscale_ip(ip: str) -> bool:
+    """Whether *ip* is in the range Tailscale gives its addresses from."""
+    return ipaddress.ip_address(ip) in ipaddress.ip_network('100.64.0.0/10')
+
+
+def network_label(iface: dict[str, str]) -> str:
+    """The name of the network of *iface* shown to the user."""
+    if iface.get('type') == 'Tailscale':
+        return _('Remote access (Tailscale)')
+    label = iface['label']
+    if iface.get('type') and iface['type'] != label:
+        return f'{label} ({iface["type"]})'
+    return label
 
 
 HOST_RESOLUTION_TIMEOUT = 3  # seconds
