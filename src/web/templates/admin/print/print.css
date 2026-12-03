@@ -222,6 +222,7 @@ td.annulled {
     width: 400px;
     height: auto;
 }
+.qr-code-text { text-align: center; }
 
 {# ========== PRINT ========== #}
 @media print {
