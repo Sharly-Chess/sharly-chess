@@ -42,6 +42,7 @@ from common import BASE_DIR, TMP_DIR, DEVEL_ENV
 from common.exception import DatabaseInaccessibleException
 from common.i18n import gettext, ngettext, npgettext, pgettext
 from common.i18n.utils import ordinal_suffixes
+from data.print_documents.place_cards.wording import ordinal, plural
 from data.screens.screen import Screen
 from data.input_output import OnlineDataSourceManager
 from database.sqlite.local_source_database import LocalSourceDatabaseManager
@@ -360,6 +361,8 @@ class SharlyChessEnvironment(Environment):
         self.filters['raise_ordinal_suffix'] = raise_ordinal_suffix
         self.filters['raise_ordinal_suffix_svg'] = raise_ordinal_suffix_svg
         self.filters['compact_html'] = compact_html
+        self.filters['ordinal'] = ordinal
+        self.filters['plural'] = plural
         self.globals['tooltip_attributes_markup'] = tooltip_attributes
         self.globals['player_record_marks'] = player_record_marks
         # The bounds of the font size and of the columns of the screens.

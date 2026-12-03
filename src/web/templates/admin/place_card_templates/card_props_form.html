@@ -9,6 +9,17 @@
         <input type="text" class="form-control form-control-sm" id="pc-card-name" name="name" value="{{ data.name }}">
     </div>
 
+    <div class="mb-2">
+        <label class="form-label small mb-1" for="pc-card-language">{{ _('Language') }}</label>
+        <select class="form-select form-select-sm sharly-chess-select2" id="pc-card-language" name="language">
+            <option value="">{{ _('Interface language') }}</option>
+            {% for language in languages %}
+                <option value="{{ language.value }}" {% if language.value == data.language %}selected{% endif %}>{{ language.label }}</option>
+            {% endfor %}
+        </select>
+        <div class="form-text small">{{ _('Sets how ranks (1st, 2nd…) and words that depend on a number are written.') }}</div>
+    </div>
+
     <div class="form-check form-switch mb-3">
         <input class="form-check-input" type="checkbox" role="switch" name="two_sided" id="pc-card-two-sided" {% if data.two_sided == 'on' %}checked{% endif %}>
         <label class="form-check-label small" for="pc-card-two-sided">{{ _('Two-sided (foldable)') }}</label>

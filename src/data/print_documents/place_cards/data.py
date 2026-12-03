@@ -12,6 +12,7 @@ from data.player import TournamentPlayer
 from data.tournament import Tournament
 from utils import Utils
 from utils.date_time import format_date, format_time
+from utils.enum import PlayerGender
 
 logger: logging.Logger = get_logger()
 
@@ -32,6 +33,7 @@ class PlaceCardPlayer:
         self.last_name: str = ''
         self.year_of_birth: str = ''
         self.gender: str = ''
+        self.gender_value: PlayerGender = PlayerGender.NONE
         self.title: str = ''
         self.federation: str = ''
         self.national_id: str = ''
@@ -59,7 +61,7 @@ class PlaceCardPlayer:
             self.last_name = tournament_player.display_last_name
             if tournament_player.year_of_birth:
                 self.year_of_birth = str(tournament_player.year_of_birth)
-            self.gender = tournament_player.gender.short_name
+            self.set_gender(tournament_player.gender)
             self.title = tournament_player.display_title
             self.federation = tournament_player.federation.name
             self.national_id = tournament_player.national_id or ''
@@ -76,6 +78,22 @@ class PlaceCardPlayer:
             plugin_manager.hook_for_event(
                 tournament_player.event, 'augment_place_card_player'
             )(tournament_player=tournament_player, place_card_player=self)
+
+    def set_gender(self, gender: PlayerGender) -> None:
+        self.gender_value = gender
+        self.gender = gender.short_name
+
+    def gendered(self, man: str = '', woman: str = '', unknown: str = '') -> str:
+        """The one of the words that agrees with the player's gender. Without
+        a gender, *unknown*, or both words ('he/she') when it is left out."""
+        match self.gender_value:
+            case PlayerGender.MAN:
+                return man
+            case PlayerGender.WOMAN:
+                return woman
+        if unknown:
+            return unknown
+        return '/'.join(word for word in (man, woman) if word)
 
     @property
     def federation_flag(self) -> str:

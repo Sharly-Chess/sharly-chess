@@ -89,9 +89,7 @@ class PlaceCardType(IdentifiableEntity, ABC):
         )
         year: int = datetime.now().year
         place_card_player.year_of_birth = str(random.randint(year - 100, year - 5))
-        place_card_player.gender = PlayerGender(
-            random.choice(list(PlayerGender))
-        ).short_name
+        place_card_player.set_gender(random.choice(list(PlayerGender)))
         place_card_player.title = PlayerTitle(
             random.choice(list(PlayerTitle))
         ).short_name
