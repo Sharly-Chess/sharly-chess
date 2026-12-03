@@ -1400,14 +1400,9 @@ class SharlyChessServerToga(toga.App):
     def _show_host_name(self, url: str) -> None:
         assert self.host_name_row is not None
         self.host_name_row.clear()
-        link_button = self.make_link_button(url)
-        link_button.style.update(font_weight='bold', font_size=16)
-        self.host_name_row.add(link_button)
-        self.host_name_row.add(
-            toga.Button(
-                _('Change'), on_press=self._edit_host_name, style=Pack(margin_top=5)
-            )
-        )
+        self.host_name_row.add(self.make_link_button(url))
+        self.host_name_row.add(toga.Label(text=_('All networks'), align_items='center'))
+        self.host_name_row.add(toga.Button(_('Change'), on_press=self._edit_host_name))
 
     def _edit_host_name(self, widget: Any = None, **kwargs: Any) -> None:
         assert self.host_name_row is not None
@@ -1415,7 +1410,7 @@ class SharlyChessServerToga(toga.App):
         self.host_name_input = toga.TextInput(
             value=LocalHostName.base_name,
             on_confirm=self._confirm_host_name,
-            style=Pack(width=200),
+            style=Pack(width=self.network_qrcode_width),
         )
         self.host_name_save_button = toga.Button(
             _('Save'), on_press=self._save_host_name, style=Pack(font_weight='bold')
@@ -1423,10 +1418,18 @@ class SharlyChessServerToga(toga.App):
         self.host_name_cancel_button = toga.Button(
             _('Cancel'), on_press=self._refresh_networks_view
         )
-        self.host_name_row.add(self.host_name_input)
-        self.host_name_row.add(toga.Label('.local'))
-        self.host_name_row.add(self.host_name_save_button)
-        self.host_name_row.add(self.host_name_cancel_button)
+        self.host_name_row.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', gap=5, margin_top=5),
+                children=[self.host_name_input, toga.Label('.local')],
+            )
+        )
+        self.host_name_row.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', gap=5),
+                children=[self.host_name_save_button, self.host_name_cancel_button],
+            )
+        )
         self.host_name_input.focus()
 
     def _set_host_name_checking(self, checking: bool) -> None:
@@ -1965,6 +1968,21 @@ class SharlyChessServerToga(toga.App):
         for button in self.menu_buttons:
             button.enabled = True
 
+    def _network_item(self, url: str, children: list[toga.Widget]) -> toga.Box:
+        """Returns the item of the networks view for *url*: its QR code, followed
+        by *children*."""
+        qr_widget = toga.ImageView(
+            image=pil_to_toga_image(make_qr_pil(url)),
+            style=Pack(
+                width=self.network_qrcode_width,
+                height=self.network_qrcode_width,
+            ),
+        )
+        return toga.Box(
+            style=Pack(direction=COLUMN, gap=5, align_items='center'),
+            children=[qr_widget, *children],
+        )
+
     def _refresh_networks_view(
         self, widget: Any = None, hard_refresh: bool = True, **kwargs: Any
     ) -> None:
@@ -1994,29 +2012,6 @@ class SharlyChessServerToga(toga.App):
                         text_align='center',
                     )
                 )
-                self.host_name_row = toga.Box(
-                    style=Pack(
-                        direction=ROW, align_items='center', gap=5, margin_bottom=15
-                    )
-                )
-                self._show_host_name(config.app_url(lan_host_name))
-                self.networks_view.add(self.host_name_row)
-                self.networks_view.add(
-                    toga.Label(
-                        text=_(
-                            'If this address does not open, use the server address on'
-                        ),
-                        align_items='center',
-                        text_align='center',
-                    )
-                )
-                self.networks_view.add(
-                    toga.Label(
-                        text=_('the networks to which it is connected:'),
-                        align_items='center',
-                        text_align='center',
-                    )
-                )
             else:
                 self.networks_view.add(
                     toga.Label(
@@ -2040,29 +2035,32 @@ class SharlyChessServerToga(toga.App):
                 style=Pack(direction=ROW, margin_top=15, gap=self.network_gap)
             )
             self.networks_view.add(network_section)
-            for item in self.lan_ifaces:
-                url = config.app_url(item['ip'])
-                network_item = toga.Box(
+            if lan_host_name:
+                # The name of the server comes first: it is the same on all the
+                # networks and does not change with the addresses.
+                self.host_name_row = toga.Box(
                     style=Pack(direction=COLUMN, gap=5, align_items='center')
                 )
-                pil_img = make_qr_pil(url)
-                toga_img = pil_to_toga_image(pil_img)
+                url = config.app_url(lan_host_name)
+                self._show_host_name(url)
+                network_section.add(
+                    self._network_item(url, children=[self.host_name_row])
+                )
+            for item in self.lan_ifaces:
+                url = config.app_url(item['ip'])
                 label = item['label']
                 item_type = item.get('type', None)
                 if item_type and item_type != label:
                     label = f'{label} ({item_type})'
-
-                qr_widget = toga.ImageView(
-                    image=toga_img,
-                    style=Pack(
-                        width=self.network_qrcode_width,
-                        height=self.network_qrcode_width,
-                    ),
+                network_section.add(
+                    self._network_item(
+                        url,
+                        children=[
+                            self.make_link_button(url),
+                            toga.Label(text=label, align_items='center'),
+                        ],
+                    )
                 )
-                network_item.add(qr_widget)
-                network_item.add(self.make_link_button(url))
-                network_item.add(toga.Label(text=label, align_items='center'))
-                network_section.add(network_item)
         else:
             self.networks_view.add(
                 toga.Label(
