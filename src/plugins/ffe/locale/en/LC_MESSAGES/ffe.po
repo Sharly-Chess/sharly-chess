@@ -705,6 +705,10 @@ msgid "T7 Player reporting"
 msgstr ""
 
 #, python-brace-format
+msgid "Team [{team}] has no affiliation: set its club as the affiliation of the team."
+msgstr ""
+
+#, python-brace-format
 msgid "Team [{team}] has no player with an FFE licence number."
 msgstr ""
 
