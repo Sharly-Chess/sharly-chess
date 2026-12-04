@@ -1,6 +1,5 @@
 from typing import cast
 import os
-import random
 import xml.etree.ElementTree as ET
 from functools import partial
 from logging import Logger
@@ -13,7 +12,6 @@ from data.event import Event
 from data.player import Player
 from data.pairings.engines import TeamRoundRobinPairingEngine
 from data.tournament import Tournament
-from database.sqlite.config.config_database import ConfigDatabase
 from plugins.chess_results import PLUGIN_NAME, MAX_TIE_BREAKS
 from plugins.chess_results.chess_results_mappers import (
     ChessResultCadence,
@@ -21,16 +19,30 @@ from plugins.chess_results.chess_results_mappers import (
     ChessResultsTieBreak,
     ChessResultPairingSystem,
 )
+from plugins.chess_results.chess_results_account import (
+    CRAccount,
+    CRClaimConflictError,
+)
 from plugins.chess_results.chess_results_upload_status import (
+    AccountFailureCRUploadStatus,
+    AccountRequiredFailureCRUploadStatus,
+    AttachMismatchFailureCRUploadStatus,
+    ClaimConflictFailureCRUploadStatus,
+    NotAllowedFailureCRUploadStatus,
+    OwnerRequiredFailureCRUploadStatus,
     FailureCRUploadStatus,
     FinishedFailureCRUploadStatus,
     UnexpectedFailureCRUploadStatus,
 )
 from plugins.chess_results.utils import CRUtils
-from plugins.manager import plugin_manager
 from plugins.utils import PluginUtils
 from utils.enum import Result
 from utils.time_control import trf25_to_human_readable
+from web.sharly_chess_account import (
+    AccountRefusedError,
+    AccountSiteUnreachableError,
+    is_signed_in,
+)
 
 logger: Logger = get_logger()
 get_data = partial(PluginUtils.get_plugin_data, PLUGIN_NAME)
@@ -720,6 +732,113 @@ class ChessResultsSession(Session):
                     },
                 )
 
+    def _create_tournament(self, sid: str) -> FailureCRUploadStatus | None:
+        """Gives the tournament its number on Chess-Results.
+
+        Another computer holding the same tournament may have uploaded it
+        already, in which case its number is reused; otherwise the site holds
+        the tournament for this computer while it asks Chess-Results for one,
+        so that two computers do not each create their own. The site also
+        says which creator ID the tournament is created under: its
+        organiser's for an event on Sharly-Chess.com, the owner's chosen on
+        the event otherwise.
+        """
+        if not is_signed_in():
+            return AccountRequiredFailureCRUploadStatus()
+        owner = CRUtils.get_event_plugin_data(self.tournament.event).owner
+        if owner is None and not CRUtils.is_linked(self.tournament):
+            return OwnerRequiredFailureCRUploadStatus()
+
+        tournament_plugin_data = CRUtils.get_tournament_plugin_data(self.tournament)
+        try:
+            claim = CRAccount.claim(
+                owner,
+                CRUtils.source_key(self.tournament),
+                self.tournament.full_name,
+                CRUtils.install_creator_id(),
+            )
+            if claim.tnr:
+                logger.info(
+                    'Tournament (%s) already on Chess-Results.com as %s.',
+                    self.tournament.name,
+                    claim.tnr,
+                )
+                tournament_plugin_data.tnr = claim.tnr
+                tournament_plugin_data.creator_id = claim.creator_id
+                tournament_plugin_data.account_recorded = True
+                CRUtils.update_tournament_plugin_data(
+                    self.tournament, tournament_plugin_data
+                )
+                return None
+
+            # GETKEY must be called once only: the number is kept before the
+            # site is told of it, so that a failure to tell it never leads to
+            # a second tournament.
+            assert claim.creator_id is not None
+            tnr = self.get_new_tournament_key(
+                CHESS_RESULTS_SOURCE, sid, claim.creator_id, self.tournament
+            )
+            tournament_plugin_data.tnr = tnr
+            tournament_plugin_data.creator_id = claim.creator_id
+            CRUtils.update_tournament_plugin_data(
+                self.tournament, tournament_plugin_data
+            )
+            CRAccount.record(
+                owner,
+                [CRUtils.tournament_record(self.tournament)],
+                reservation=claim.reservation,
+            )
+            tournament_plugin_data.account_recorded = True
+            CRUtils.update_tournament_plugin_data(
+                self.tournament, tournament_plugin_data
+            )
+        except CRClaimConflictError:
+            return ClaimConflictFailureCRUploadStatus()
+        except AccountSiteUnreachableError as e:
+            logger.warning('Sharly-Chess.com could not be reached: %s', e)
+            if not tournament_plugin_data.tnr:
+                return AccountFailureCRUploadStatus()
+        except AccountRefusedError as e:
+            logger.error('Sharly-Chess.com refused the request: %s', e)
+            if tournament_plugin_data.tnr:
+                return None
+            if e.status_code == 401:
+                return AccountRequiredFailureCRUploadStatus()
+            if e.status_code == 403:
+                return NotAllowedFailureCRUploadStatus()
+            if e.data.get('error') == 'owner_required':
+                return OwnerRequiredFailureCRUploadStatus()
+            return UnexpectedFailureCRUploadStatus()
+        return None
+
+    def _record_on_account(self) -> None:
+        """Adds an uploaded tournament to its owner's list on the site, when
+        that could not be done earlier."""
+        tournament_plugin_data = CRUtils.get_tournament_plugin_data(self.tournament)
+        owner = CRUtils.get_event_plugin_data(self.tournament.event).owner
+        if tournament_plugin_data.account_recorded:
+            return
+        if owner is None and not CRUtils.is_linked(self.tournament):
+            return
+        if not is_signed_in():
+            return
+        try:
+            skipped = CRAccount.record(
+                owner, [CRUtils.tournament_record(self.tournament)]
+            )
+        except (AccountSiteUnreachableError, AccountRefusedError) as e:
+            logger.info('The tournament could not be added to the account: %s', e)
+            return
+        if tournament_plugin_data.tnr in skipped:
+            logger.warning(
+                'Tournament %s belongs on Sharly-Chess.com to an owner this '
+                'account may not act for: it is not added to its list.',
+                tournament_plugin_data.tnr,
+            )
+            return
+        tournament_plugin_data.account_recorded = True
+        CRUtils.update_tournament_plugin_data(self.tournament, tournament_plugin_data)
+
     def upload(self) -> FailureCRUploadStatus | None:
         """Upload the tournament to Chess-Results.com."""
 
@@ -731,34 +850,16 @@ class ChessResultsSession(Session):
         sid = self._chess_results_init()
         tournament_plugin_data = CRUtils.get_tournament_plugin_data(self.tournament)
         event_plugin_data = CRUtils.get_event_plugin_data(self.tournament.event)
+
+        if not tournament_plugin_data.tnr:
+            failure_status = self._create_tournament(sid)
+            if failure_status:
+                return failure_status
+            tournament_plugin_data = CRUtils.get_tournament_plugin_data(self.tournament)
+
         tnr = tournament_plugin_data.tnr
         creator_id = tournament_plugin_data.creator_id
-
-        if not tnr:
-            # See if we have a creator_id stored in the config
-            chess_results_plugin = plugin_manager.plugins_by_id[PLUGIN_NAME]
-            chess_results_plugin_data = chess_results_plugin.get_plugin_data()
-            creator_id = chess_results_plugin_data.creator_id
-            if not creator_id:
-                creator_id = str(random.randint(1, 2**16 - 1))
-                with ConfigDatabase(write=True) as config_database:
-                    chess_results_plugin_data.creator_id = creator_id
-                    stored_plugin = chess_results_plugin.context.stored_plugin
-                    stored_plugin.plugin_data = (
-                        chess_results_plugin_data.to_stored_value()
-                    )
-                    config_database.update_stored_plugin(stored_plugin)
-
-            # First upload, create the tournament on the site
-            tnr = self.get_new_tournament_key(13, sid, creator_id, self.tournament)
-
-            tournament_plugin_data.tnr = tnr
-            tournament_plugin_data.creator_id = creator_id
-            CRUtils.update_tournament_plugin_data(
-                self.tournament, tournament_plugin_data
-            )
-
-        assert creator_id is not None
+        assert tnr is not None and creator_id is not None
         xml_data = self.build_tournament_xml(
             self.tournament, sid, tnr, creator_id, event_plugin_data.state
         )
@@ -773,6 +874,12 @@ class ChessResultsSession(Session):
         result = root.find('result')
         logger.debug(response.text)
         if result is not None and result.attrib.get('status') == 'OK':
+            if tournament_plugin_data.attached_unconfirmed:
+                tournament_plugin_data.attached_unconfirmed = False
+                CRUtils.update_tournament_plugin_data(
+                    self.tournament, tournament_plugin_data
+                )
+            self._record_on_account()
             return None
 
         msg = root.find('.//message')
@@ -782,20 +889,19 @@ class ChessResultsSession(Session):
             if 'MsgNo:28' in error_text:
                 return FinishedFailureCRUploadStatus()
 
-            # Retry logic: Invalid Source-ID or tournament number
-            # This can happen if the user deletes the tournament and then tries to upload again
             if 'Source-ID (Swiss-Manager Tournaments) not valid' in error_text:
+                # A tournament attached by hand and refused was attached under
+                # the wrong creator ID: creating another would leave the one
+                # whose address is known behind.
+                if tournament_plugin_data.attached_unconfirmed:
+                    logger.error(error_text)
+                    return AttachMismatchFailureCRUploadStatus()
+                # The tournament has been deleted on Chess-Results.com: it is
+                # uploaded again as a new tournament.
                 logger.warning(
                     'Invalid Source-ID detected, retrying without tnr/creator_id...'
                 )
-                # Remove the invalid keys
-                tournament_plugin_data.tnr = None
-                tournament_plugin_data.creator_id = None
-                CRUtils.update_tournament_plugin_data(
-                    self.tournament, tournament_plugin_data
-                )
-
-                # Retry the upload once (fresh creation)
+                CRUtils.forget_tournament(self.tournament)
                 return self.upload()
 
             logger.error(error_text)

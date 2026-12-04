@@ -68,10 +68,11 @@ class ChessResultsPlugin(Plugin[ChessResultsConfigPluginData]):
                     'tournaments all over the world.'
                 ),
                 _(
-                    '- the number of the tournament and the identifier of its creator '
-                    'configured on the tournament;\n'
                     '- the tournament uploaded on demand from its card, or '
                     'automatically as soon as its data changes;\n'
+                    '- new tournaments uploaded for you or one of your organisers, '
+                    'once signed in to Sharly-Chess.com, which keeps the list of '
+                    'them;\n'
                     '- a link to the page of the tournament on Chess-Results.com.'
                 ),
             ]
@@ -138,6 +139,12 @@ class ChessResultsPlugin(Plugin[ChessResultsConfigPluginData]):
                 new_plugin_data.to_stored_value()
             )
             event_database.update_stored_tournament(stored_tournament)
+        # The copy is a new event: its tournaments are not those of the
+        # original on Sharly-Chess.com.
+        event_database.execute(
+            'UPDATE info SET plugin_data = '
+            f"json_remove(plugin_data, '$.{PLUGIN_NAME}.source_uniq_id')"
+        )
 
     @hookimpl
     def on_event_restored(
@@ -172,6 +179,7 @@ class ChessResultsPlugin(Plugin[ChessResultsConfigPluginData]):
                 continue
             plugin_data.tnr = previous_plugin_data.tnr
             plugin_data.creator_id = previous_plugin_data.creator_id
+            plugin_data.account_recorded = previous_plugin_data.account_recorded
             stored_tournament.plugin_data[PLUGIN_NAME] = plugin_data.to_stored_value()
             event_database.update_stored_tournament(stored_tournament)
 

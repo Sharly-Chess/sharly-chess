@@ -121,6 +121,9 @@ class ConfigDatabase(MigrationDatabase):
             snapshot_max_age_days=row['snapshot_max_age_days'],
             admin_theme=row['admin_theme'],
             local_host_name=row['local_host_name'],
+            account_access_token=row['account_access_token'],
+            account_refresh_token=row['account_refresh_token'],
+            account_token_expires_at=row['account_token_expires_at'],
         )
 
     def _get_stored_config(self) -> StoredConfig:
@@ -185,6 +188,19 @@ class ConfigDatabase(MigrationDatabase):
     def update_last_usage_ping(self, day: str) -> None:
         """Records the day the last usage ping was sent."""
         self.execute('UPDATE `info` SET `last_usage_ping` = ?', (day,))
+
+    def update_account_tokens(
+        self,
+        access_token: str | None,
+        refresh_token: str | None,
+        expires_at: float | None,
+    ) -> None:
+        """Records the Sharly-Chess.com account this computer is signed in to."""
+        self.execute(
+            'UPDATE `info` SET `account_access_token` = ?,'
+            ' `account_refresh_token` = ?, `account_token_expires_at` = ?',
+            (access_token, refresh_token, expires_at),
+        )
 
     # ---------------------------------------------------------------------------------
     # StoredPlugin

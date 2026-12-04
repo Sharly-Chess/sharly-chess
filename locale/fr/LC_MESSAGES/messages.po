@@ -10820,6 +10820,12 @@ msgstr "Se connecter"
 msgid "Signature"
 msgstr "Signature"
 
+msgid "Signed in to Sharly-Chess.com."
+msgstr "Connecté·e à Sharly-Chess.com."
+
+msgid "Signed out of Sharly-Chess.com."
+msgstr "Déconnecté·e de Sharly-Chess.com."
+
 msgid "Signee"
 msgstr "Signataire"
 
@@ -12365,6 +12371,18 @@ msgstr "Le serveur va s'arrêter : l'application ne sera plus accessible depuis
 
 msgid "The settings are set and can no longer be changed."
 msgstr "Les paramètres sont fixés et ne peuvent plus être modifiés."
+
+msgid "The sign-in could not be completed, consult the logs."
+msgstr "La connexion n'a pas pu aboutir, consultez les journaux."
+
+msgid "The sign-in did not complete."
+msgstr "La connexion n'a pas abouti."
+
+msgid "The sign-in took too long, please try again."
+msgstr "La connexion a pris trop de temps, veuillez réessayer."
+
+msgid "The sign-in was refused."
+msgstr "La connexion a été refusée."
 
 #, python-brace-format
 msgid "The snapshot has been restored as the new event [{uniq_id}]."
