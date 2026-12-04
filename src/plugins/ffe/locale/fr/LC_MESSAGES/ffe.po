@@ -711,7 +711,7 @@ msgstr "T7 Signalement d'un·e joueur·euse"
 
 #, python-brace-format
 msgid "Team [{team}] has no affiliation: set its club as the affiliation of the team."
-msgstr "L'équipe [{team}] n'a pas d'affiliation : indiquez son club comme affiliation de l'équipe."
+msgstr "L'équipe [{team}] n'a pas d'affiliation : indiquez son club comme affiliation de l'équipe."
 
 #, python-brace-format
 msgid "Team [{team}] has no player with an FFE licence number."
