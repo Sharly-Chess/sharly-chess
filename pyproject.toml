@@ -66,6 +66,7 @@ dependencies = [
   "wsproto ~= 1.3.2",
   "xlrd ~= 2.0.2",
   "xlsxwriter ~= 3.3.0",
+  "zeroconf ~= 0.154.0",
 ]
 
 [project.optional-dependencies]

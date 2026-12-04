@@ -12,20 +12,37 @@
 {% block body %}
     {% if connect_links %}
         <p>{{ _('Open this address once on each device, or scan the code. Use as many devices as you like: they all show whatever you send to this channel.') }}</p>
-        {% for link in connect_links %}
-            <div class="d-flex flex-column align-items-center gap-2 mb-3">
-                {% if connect_links|length > 1 %}
-                    {{ components.section_heading(link.label, sub=true) }}
-                {% endif %}
-                <img
-                    src="{{ url_for('qrcode-lan-url', ip=link.qrcode_ip) }}?logo=1&amp;path={{ link.qrcode_path|urlencode }}"
-                    alt="{{ link.url }}"
-                    width="220"
-                    height="220"
-                />
-                <code data-testid="display-controller-connect-url" class="user-select-all">{{ link.url }}</code>
-            </div>
-        {% endfor %}
+        {% set main_link = connect_links[0] %}
+        <div class="d-flex flex-column align-items-center gap-2 mb-3">
+            <img
+                src="{{ url_for('qrcode-lan-url', ip=main_link.qrcode_ip) }}?logo=1&amp;path={{ main_link.qrcode_path|urlencode }}"
+                alt="{{ main_link.url }}"
+                width="220"
+                height="220"
+            />
+            <a href="{{ main_link.url }}" target="_blank" class="fw-semibold user-select-all" data-testid="display-controller-connect-url">{{ main_link.url }}</a>
+        </div>
+        {% if connect_links|length > 1 %}
+            <p class="text-center mb-1">{{ _('If this address does not open on a device, use the address of its network instead.') }}</p>
+            <details class="mb-3 text-center">
+                <summary class="mb-2">{{ _('Show the address of each network') }}</summary>
+                {% for link in connect_links[1:] %}
+                    <div class="d-flex justify-content-center align-items-center gap-3 mb-2">
+                        <img
+                            src="{{ url_for('qrcode-lan-url', ip=link.qrcode_ip) }}?logo=1&amp;path={{ link.qrcode_path|urlencode }}"
+                            alt="{{ link.url }}"
+                            width="100"
+                            height="100"
+                            loading="lazy"
+                        />
+                        <div class="d-flex flex-column text-start">
+                            <span>{{ link.label }}</span>
+                            <a href="{{ link.url }}" target="_blank" class="user-select-all" data-testid="display-controller-connect-url">{{ link.url }}</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </details>
+        {% endif %}
     {% else %}
         {{ components.note('warning', _('This computer is not connected to a network, so other devices cannot reach it.'), icon='warning') }}
     {% endif %}

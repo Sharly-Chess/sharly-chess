@@ -2481,6 +2481,9 @@ msgstr ""
 msgid "Checked in"
 msgstr ""
 
+msgid "Checking…"
+msgstr ""
+
 msgid "Cheque"
 msgstr ""
 
@@ -2794,6 +2797,10 @@ msgid "Connect to the Sharly Chess network via {type},<br />then scan to access 
 msgstr ""
 
 msgid "Connect to the Sharly Chess network, then scan to access the Sharly Chess server."
+msgstr ""
+
+#, python-brace-format
+msgid "Connect to {type},<br />then scan to access the Sharly Chess server."
 msgstr ""
 
 msgid "Connected. Waiting for a screen…"
@@ -5320,6 +5327,9 @@ msgstr ""
 msgid "If left empty, a name is derived from the menu content."
 msgstr ""
 
+msgid "If this address does not open on a device, use the address of its network instead."
+msgstr ""
+
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr ""
 
@@ -5649,6 +5659,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Invalid mail [{mail}]."
+msgstr ""
+
+msgid "Invalid name"
 msgstr ""
 
 msgid "Invalid password."
@@ -6059,6 +6072,9 @@ msgid "Lobby rotator"
 msgstr ""
 
 msgid "Local databases"
+msgstr ""
+
+msgid "Local networks"
 msgstr ""
 
 msgid "Location"
@@ -6675,6 +6691,9 @@ msgstr ""
 
 msgctxt "name column header"
 msgid "Name"
+msgstr ""
+
+msgid "Name already used"
 msgstr ""
 
 msgid "Name format:"
@@ -7860,6 +7879,9 @@ msgid "Origin: {template_origin}"
 msgstr ""
 
 msgid "Other"
+msgstr ""
+
+msgid "Other devices on the network can connect to this server at:"
 msgstr ""
 
 #, python-brace-format
@@ -9469,6 +9491,9 @@ msgstr ""
 msgid "Reminder: you might have to update the players' ratings before pairing."
 msgstr ""
 
+msgid "Remote access (Tailscale)"
+msgstr ""
+
 msgid "Remove"
 msgstr ""
 
@@ -10687,6 +10712,9 @@ msgstr ""
 msgid "Show pairings, rankings, results and check-in anywhere in the venue: a projector in the playing hall, a TV at the entrance, tablets where players check in or enter their results."
 msgstr ""
 
+msgid "Show the address of each network"
+msgstr ""
+
 msgid "Show the check-in status"
 msgstr ""
 
@@ -11856,6 +11884,9 @@ msgid "The minimum number of points of the players displayed (if left empty, all
 msgstr ""
 
 msgid "The minimum value of a shared prize in this category (by default: no threshold)."
+msgstr ""
+
+msgid "The name can only contain letters, digits and hyphens, and can not start or end with a hyphen."
 msgstr ""
 
 msgid "The network on which the devices are connected."
@@ -15413,6 +15444,10 @@ msgid "{name} and {count} other tournament"
 msgid_plural "{name} and {count} other tournaments"
 msgstr[0] ""
 msgstr[1] ""
+
+#, python-brace-format
+msgid "{name} is already used by another device on the network, choose another name."
+msgstr ""
 
 #, python-brace-format
 msgid "{name}, page {page}"

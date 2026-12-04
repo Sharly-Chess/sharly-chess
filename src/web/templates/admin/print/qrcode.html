@@ -1,12 +1,11 @@
 {% extends '/admin/print/base.html' %}
 
 {% block content %}
-    <div class="separator"></div>
     {% if qrcode_url %}
         <div class="qr-code">
             <img style="width: 100%" src="{{ qrcode_base64 }}" alt="QR Code" />
         </div>
-        <div class="section-title">
+        <div class="section-title qr-code-text">
             {{ qrcode_url }}
         </div>
     {% else %}
@@ -17,6 +16,6 @@
 
     {% if info %}
         <div class="separator"></div>
-        <div class="section-title">{{ info | safe }}</div>
+        <div class="section-title qr-code-text">{{ info | safe }}</div>
     {% endif %}
 {% endblock %}

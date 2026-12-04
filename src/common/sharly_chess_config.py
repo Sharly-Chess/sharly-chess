@@ -31,7 +31,7 @@ from common.i18n import (
     set_locale,
 )
 from common.logger import set_logging_config, get_logger
-from common.network import find_lan_interfaces, LOCALHOST_IP
+from common.network import find_lan_interfaces, is_tailscale_ip, LOCALHOST_IP
 from common.singleton import Singleton
 from plugins.manager import plugin_manager
 from utils.date_formatter import DateFormatter
@@ -498,10 +498,13 @@ class SharlyChessConfig(metaclass=Singleton):
         try:
             data = find_lan_interfaces()
             logger.debug('LAN ifaces: %s', data)
-            return data
         except Exception as e:
             logger.debug('find_lan_interfaces failed: %s', e)
             return []
+        for iface in data:
+            if is_tailscale_ip(iface['ip']):
+                iface |= {'type': 'Tailscale', 'label': 'Tailscale'}
+        return data
 
     @property
     def lan_ips(self) -> list[str]:

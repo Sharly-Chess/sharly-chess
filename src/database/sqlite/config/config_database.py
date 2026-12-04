@@ -120,6 +120,7 @@ class ConfigDatabase(MigrationDatabase):
             snapshot_max_total_mb=row['snapshot_max_total_mb'],
             snapshot_max_age_days=row['snapshot_max_age_days'],
             admin_theme=row['admin_theme'],
+            local_host_name=row['local_host_name'],
         )
 
     def _get_stored_config(self) -> StoredConfig:
@@ -161,6 +162,7 @@ class ConfigDatabase(MigrationDatabase):
                 'snapshot_max_age_days',
                 'admin_theme',
                 'usage_statistics',
+                'local_host_name',
             ],
         )
         field_sets = (f'`{f}` = ?' for f in fields)

@@ -607,6 +607,7 @@ class ProjectBuilder(ABC):  # noqa: B024
             '--hiddenimport=pyexcel_io.writers',
             '--hiddenimport=colorlog',
             '--hiddenimport=toga',
+            '--collect-submodules=zeroconf',
             '--paths=.',
             '--optimize',
             '1',

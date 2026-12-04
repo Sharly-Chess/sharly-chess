@@ -47,6 +47,11 @@ from common import (
 )
 from common.i18n import _, locales, ngettext
 from common.i18n.utils import locale_localized_name
+from common.local_host_name import (
+    DEFAULT_HOST_NAME,
+    LocalHostName,
+    normalize_host_name,
+)
 from common.logger import get_logger
 from common.updaters.sparkle_updater import SparkleUpdater
 from common.updaters.version_updater import VersionUpdater
@@ -70,6 +75,7 @@ from utils.program_variables import ProgramVar
 from utils.relaunch import relaunch
 from web.channels import publish_ws_event
 from web.server_engine import ServerEngine
+from common.network import network_label
 from common.sharly_chess_config import SharlyChessConfig
 
 logger = get_logger()
@@ -355,6 +361,7 @@ class SharlyChessServerToga(toga.App):
 
         self.gui_loop = self.loop
         self.server_loop = asyncio.SelectorEventLoop()
+        LocalHostName.add_listener(self._schedule_local_host_name_change)
 
         # reset the locale after having called toga.App.__init__(), needed by Togo 0.5.3+
         locale.setlocale(locale.LC_ALL, (None, None))
@@ -417,6 +424,11 @@ class SharlyChessServerToga(toga.App):
         # Networks view
         self.networks_view: toga.Box | None = None
         self.lan_ifaces: list[dict[str, str]] | None = None
+        self.lan_host_name: str | None = None
+        self.host_name_row: toga.Box | None = None
+        self.host_name_input: toga.TextInput | None = None
+        self.host_name_save_button: toga.Button | None = None
+        self.host_name_cancel_button: toga.Button | None = None
 
         # Plugins view
         self.plugins_view: toga.Box | None = None
@@ -658,6 +670,10 @@ class SharlyChessServerToga(toga.App):
         self.networks_view = toga.Box(
             style=Pack(direction=COLUMN, margin=self.view_margin, align_items='center')
         )
+        # The new view is empty: forget the networks shown in the previous one,
+        # so that the next display fills it even if they have not changed.
+        self.lan_ifaces = None
+        self.lan_host_name = None
 
         # Plugins view: the plugins section of the web interface, which the
         # local machine reaches with the administration access level.
@@ -1386,6 +1402,109 @@ class SharlyChessServerToga(toga.App):
         self._show_view('networks')
         self._refresh_networks_view(hard_refresh=False)
 
+    def _show_host_name(self, url: str) -> None:
+        assert self.host_name_row is not None
+        self.host_name_row.clear()
+        link_button = self.make_link_button(url)
+        link_button.style.update(font_weight='bold')
+        self.host_name_row.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', gap=5),
+                children=[
+                    link_button,
+                    toga.Button(
+                        _('Change'),
+                        on_press=self._edit_host_name,
+                        style=Pack(margin_top=5),
+                    ),
+                ],
+            )
+        )
+
+    def _edit_host_name(self, widget: Any = None, **kwargs: Any) -> None:
+        assert self.host_name_row is not None
+        self.host_name_row.clear()
+        self.host_name_input = toga.TextInput(
+            value=LocalHostName.base_name,
+            on_confirm=self._confirm_host_name,
+            style=Pack(width=self.network_qrcode_width),
+        )
+        self.host_name_save_button = toga.Button(
+            _('Save'), on_press=self._save_host_name, style=Pack(font_weight='bold')
+        )
+        self.host_name_cancel_button = toga.Button(
+            _('Cancel'), on_press=self._refresh_networks_view
+        )
+        self.host_name_row.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', gap=5, margin_top=5),
+                children=[self.host_name_input, toga.Label('.local')],
+            )
+        )
+        self.host_name_row.add(
+            toga.Box(
+                style=Pack(direction=ROW, align_items='center', gap=5),
+                children=[self.host_name_save_button, self.host_name_cancel_button],
+            )
+        )
+        self.host_name_input.focus()
+
+    def _set_host_name_checking(self, checking: bool) -> None:
+        assert self.host_name_input is not None
+        assert self.host_name_save_button is not None
+        assert self.host_name_cancel_button is not None
+        self.host_name_input.enabled = not checking
+        self.host_name_save_button.enabled = not checking
+        self.host_name_cancel_button.enabled = not checking
+        self.host_name_save_button.text = _('Checking…') if checking else _('Save')
+
+    def _confirm_host_name(self, widget: toga.TextInput, **kwargs: Any) -> None:
+        self._spawn_task(self._save_host_name(widget))
+
+    async def _save_host_name(self, widget: Any = None, **kwargs: Any) -> None:
+        assert self.host_name_input is not None
+        base_name = normalize_host_name(self.host_name_input.value)
+        if base_name is None:
+            assert isinstance(self.main_window, toga.Window)
+            await self.main_window.dialog(
+                toga.ErrorDialog(
+                    self._dialog_title(_('Invalid name')),
+                    _(
+                        'The name can only contain letters, digits and hyphens, '
+                        'and can not start or end with a hyphen.'
+                    ),
+                )
+            )
+            self.host_name_input.focus()
+            return
+        self._set_host_name_checking(True)
+        is_free = await asyncio.to_thread(LocalHostName.is_free, base_name)
+        self._set_host_name_checking(False)
+        if not is_free:
+            assert isinstance(self.main_window, toga.Window)
+            await self.main_window.dialog(
+                toga.ErrorDialog(
+                    self._dialog_title(_('Name already used')),
+                    _(
+                        '{name} is already used by another device on the network, '
+                        'choose another name.'
+                    ).format(name=f'{base_name}.local'),
+                )
+            )
+            self.host_name_input.focus()
+            return
+        stored_name = None if base_name == DEFAULT_HOST_NAME else base_name
+        self._update_config('local_host_name', stored_name)
+        LocalHostName.rename(stored_name)
+        self._refresh_networks_view()
+
+    def _schedule_local_host_name_change(self) -> None:
+        self.gui_loop.call_soon_threadsafe(self._on_local_host_name_change)
+
+    def _on_local_host_name_change(self) -> None:
+        if self.active_view_name == 'networks':
+            self._refresh_networks_view(hard_refresh=False)
+
     def _show_settings_view(self, widget: Any) -> None:
         with self._single_layout():
             self._show_view('settings')
@@ -1842,6 +1961,16 @@ class SharlyChessServerToga(toga.App):
         button.on_press = lambda widget, **kwargs: webbrowser.open(url)
         return button
 
+    def make_network_button(self, iface: dict[str, str], url: str) -> toga.Button:
+        """A button opening *url*, with the name of the network of *iface* on a
+        first line and *url* on a second one."""
+        button = self.make_link_button(url)
+        # toga.Button keeps only the first line of its text, which the native
+        # widgets can show on several lines.
+        button._impl.set_text(f'{network_label(iface)}\n{url}')
+        button.refresh()
+        return button
+
     def on_server_ready(self) -> None:
         assert self.home_main_label is not None
         assert self.home_progress_bar is not None
@@ -1866,22 +1995,82 @@ class SharlyChessServerToga(toga.App):
         for button in self.menu_buttons:
             button.enabled = True
 
+    def _network_item(self, url: str, children: list[toga.Widget]) -> toga.Box:
+        """Returns the item of the networks view for *url*: its QR code, followed
+        by *children*."""
+        qr_widget = toga.ImageView(
+            image=pil_to_toga_image(make_qr_pil(url)),
+            style=Pack(
+                width=self.network_qrcode_width,
+                height=self.network_qrcode_width,
+            ),
+        )
+        return toga.Box(
+            style=Pack(direction=COLUMN, gap=5, align_items='center'),
+            children=[qr_widget, *children],
+        )
+
+    def _add_host_name_section(
+        self, lan_host_name: str, lan_ifaces: list[dict[str, str]]
+    ) -> None:
+        """The name of the server, the same on all the local networks, with
+        the addresses of the networks folded below it for the devices that
+        can not resolve it."""
+        assert self.networks_view is not None
+        config = SharlyChessConfig()
+        self.networks_view.add(
+            toga.Label(
+                text=_('Other devices on the network can connect to this server at:'),
+                align_items='center',
+                text_align='center',
+            )
+        )
+        url = config.app_url(lan_host_name)
+        self.host_name_row = toga.Box(
+            style=Pack(direction=COLUMN, gap=5, align_items='center')
+        )
+        self._show_host_name(url)
+        self.networks_view.add(
+            toga.Box(
+                style=Pack(direction=ROW, margin_top=10),
+                children=[self._network_item(url, children=[self.host_name_row])],
+            )
+        )
+
+        self.networks_view.add(
+            toga.Label(
+                text=_(
+                    'If this address does not open on a device, use the address of its network instead.'
+                ),
+                style=Pack(margin_top=15, text_align='center'),
+            )
+        )
+        addresses = toga.Box(style=Pack(direction=COLUMN, align_items='center'))
+        for iface in lan_ifaces:
+            addresses.add(self.make_network_button(iface, config.app_url(iface['ip'])))
+        self.networks_view.add(addresses)
+
     def _refresh_networks_view(
         self, widget: Any = None, hard_refresh: bool = True, **kwargs: Any
     ) -> None:
         assert self.networks_view is not None
         config = SharlyChessConfig()
         lan_ifaces = SharlyChessConfig().lan_ifaces
+        lan_host_name = LocalHostName.host_name
         if (
             not hard_refresh
             and self.lan_ifaces is not None
             and lan_ifaces == self.lan_ifaces
+            and lan_host_name == self.lan_host_name
         ):  # don't do anything if networks did not change
             return
         self.lan_ifaces = lan_ifaces
+        self.lan_host_name = lan_host_name
         self.networks_view.clear()
 
-        if lan_ifaces:
+        if lan_ifaces and lan_host_name:
+            self._add_host_name_section(lan_host_name, lan_ifaces)
+        elif lan_ifaces:
             self.networks_view.add(
                 toga.Label(
                     text=_(
@@ -1904,29 +2093,17 @@ class SharlyChessServerToga(toga.App):
                 style=Pack(direction=ROW, margin_top=15, gap=self.network_gap)
             )
             self.networks_view.add(network_section)
-            for item in self.lan_ifaces:
+            for item in lan_ifaces:
                 url = config.app_url(item['ip'])
-                network_item = toga.Box(
-                    style=Pack(direction=COLUMN, gap=5, align_items='center')
+                network_section.add(
+                    self._network_item(
+                        url,
+                        children=[
+                            self.make_link_button(url),
+                            toga.Label(text=network_label(item), align_items='center'),
+                        ],
+                    )
                 )
-                pil_img = make_qr_pil(url)
-                toga_img = pil_to_toga_image(pil_img)
-                label = item['label']
-                item_type = item.get('type', None)
-                if item_type and item_type != label:
-                    label = f'{label} ({item_type})'
-
-                qr_widget = toga.ImageView(
-                    image=toga_img,
-                    style=Pack(
-                        width=self.network_qrcode_width,
-                        height=self.network_qrcode_width,
-                    ),
-                )
-                network_item.add(qr_widget)
-                network_item.add(self.make_link_button(url))
-                network_item.add(toga.Label(text=label, align_items='center'))
-                network_section.add(network_item)
         else:
             self.networks_view.add(
                 toga.Label(
