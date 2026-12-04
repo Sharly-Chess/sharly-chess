@@ -670,6 +670,10 @@ class SharlyChessServerToga(toga.App):
         self.networks_view = toga.Box(
             style=Pack(direction=COLUMN, margin=self.view_margin, align_items='center')
         )
+        # The new view is empty: forget the networks shown in the previous one,
+        # so that the next display fills it even if they have not changed.
+        self.lan_ifaces = None
+        self.lan_host_name = None
 
         # Plugins view: the plugins section of the web interface, which the
         # local machine reaches with the administration access level.
