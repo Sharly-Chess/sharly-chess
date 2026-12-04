@@ -10,7 +10,10 @@ from litestar.plugins.htmx import HTMXRequest, HTMXTemplate
 from litestar.response import File, Template
 from litestar.status_codes import HTTP_200_OK
 
-from common.i18n import _
+from babel import Locale
+
+from common.i18n import _, get_locale, locales
+from common.i18n.utils import locale_localized_name, plural_categories
 from common.logger import get_logger
 from data.access_levels.actions import AuthAction
 from data.print_documents.place_cards.editor import (
@@ -167,6 +170,37 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 grouped[group].append({'label': token['label'], 'expr': token['expr']})
         return [{'label': group, 'tokens': grouped[group]} for group in order]
 
+    _NUMERIC_ATTRIBUTES: frozenset[str] = frozenset(
+        {
+            'points',
+            'rank',
+            'rating',
+            'category_rank',
+            'category_player_count',
+            'place',
+            'rounds',
+            'player_count',
+            'max_points',
+            'number',
+            'round',
+            'table',
+        }
+    )
+
+    # The numeric fields that can be written as ordinals ('1st').
+    _ORDINAL_ATTRIBUTES: frozenset[str] = frozenset({'rank', 'category_rank', 'place'})
+
+    @staticmethod
+    def _field_attribute(expr: str) -> str:
+        """'category_rank' for '{{ prize.category_rank }}'."""
+        inner = expr.removeprefix('{{').removesuffix('}}').strip()
+        return inner.rsplit('.', 1)[-1]
+
+    @classmethod
+    def _is_numeric_field(cls, expr: str) -> bool:
+        """Whether the field shows a bare number, which words can agree with."""
+        return cls._field_attribute(expr) in cls._NUMERIC_ATTRIBUTES
+
     @classmethod
     def _field_tokens(cls, type_id: str) -> list[dict[str, Any]]:
         """Field tokens grouped by object type, for the card type. Each group is
@@ -175,7 +209,16 @@ class PlaceCardTemplateAdminController(BaseAdminController):
         def group(label: str, pairs: list[tuple[str, str]]) -> dict[str, Any]:
             return {
                 'label': label,
-                'tokens': [{'label': lbl, 'expr': expr} for lbl, expr in pairs],
+                'tokens': [
+                    {
+                        'label': lbl,
+                        'expr': expr,
+                        'numeric': cls._is_numeric_field(expr),
+                        'ordinal': cls._field_attribute(expr)
+                        in cls._ORDINAL_ATTRIBUTES,
+                    }
+                    for lbl, expr in pairs
+                ],
             }
 
         groups: list[dict[str, Any]] = []
@@ -280,6 +323,19 @@ class PlaceCardTemplateAdminController(BaseAdminController):
         groups.extend(cls._plugin_field_groups())
         return groups
 
+    @staticmethod
+    def _gender_subjects(type_id: str) -> list[dict[str, str]]:
+        """The players of the card type a gendered text can agree with."""
+        match type_id:
+            case 'player' | 'prize-category':
+                return [{'expr': 'player', 'label': _('Player')}]
+            case 'pairing':
+                return [
+                    {'expr': 'pairing.white_player', 'label': _('White player')},
+                    {'expr': 'pairing.black_player', 'label': _('Black player')},
+                ]
+        return []
+
     @classmethod
     def _props_context(
         cls, template_id: str, section: str, mode: str | None = None
@@ -292,6 +348,14 @@ class PlaceCardTemplateAdminController(BaseAdminController):
             'unit': template.unit,
             'kind': data['kind'],
             'field_tokens': cls._field_tokens(template.type.static_id()),
+            'gender_subjects': cls._gender_subjects(template.type.static_id()),
+            'plural_categories': [
+                {'key': key, 'example': example}
+                for key, example in plural_categories(template.language)
+            ],
+            'plural_rules': _('{language} rules').format(
+                language=Locale.parse(template.language).get_display_name(get_locale())
+            ),
             'font_groups': cls._font_groups(template),
             'images': cls._image_options(template_id),
             'data': data,
@@ -358,6 +422,10 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 template_id
             ).type.static_singular_name(),
             'data': cls._card_props_data(template_id),
+            'languages': [
+                {'value': locale, 'label': locale_localized_name(locale)}
+                for locale in locales
+            ],
         }
 
     def _render_editor_page(
@@ -584,6 +652,8 @@ class PlaceCardTemplateAdminController(BaseAdminController):
         updates['two_sided'] = (
             True if WebContext.form_data_to_bool(data, 'two_sided') else None
         )
+        language = WebContext.form_data_to_str(data, 'language')
+        updates['language'] = language if language in locales else None
         return updates
 
     # ------------------------------------------------------------------ routes

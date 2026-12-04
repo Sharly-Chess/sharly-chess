@@ -11,7 +11,7 @@ from common import (
     EXAMPLE_PLACE_CARDS_DIR,
 )
 from common.exception import SharlyChessException
-from common.i18n import _
+from common.i18n import _, locales
 from common.i18n.utils import parse_jinja_string, parse_jinja_template, normalized_key
 from common.logger import get_logger
 from common.sharly_chess_config import SharlyChessConfig
@@ -39,19 +39,20 @@ from data.print_documents.place_cards.toml_container import TOMLContainer
 from data.print_documents.place_cards.types import PlaceCardType, PrizeCardSelection
 from data.player import Player
 from data.tournament import Tournament
-from utils.enum import Extension
+from utils.enum import Extension, PlayerGender
 from utils.file import ttf_file_inline_url, image_file_inline_url
 
 logger: logging.Logger = get_logger()
 
 # Varied sample identities for the editor's "example data" selector: a short
 # name, a long/hyphenated one, accents... so the user can check the layout
-# against real-world names, not one fixed placeholder.
-_EXAMPLE_PLAYER_NAMES: list[tuple[str, str]] = [
-    ('Emma', 'Roy'),
-    ('Jean-Christophe', 'de la Tour-Boulingrin'),
-    ('Li', 'Wu'),
-    ('María-José', 'García-Hernández'),
+# against real-world names, not one fixed placeholder. Every gender is met, an
+# unknown one included, for the words that agree with it.
+_EXAMPLE_PLAYER_NAMES: list[tuple[str, str, PlayerGender]] = [
+    ('Emma', 'Roy', PlayerGender.WOMAN),
+    ('Jean-Christophe', 'de la Tour-Boulingrin', PlayerGender.MAN),
+    ('Li', 'Wu', PlayerGender.NONE),
+    ('María-José', 'García-Hernández', PlayerGender.WOMAN),
 ]
 _EXAMPLE_TEAM_NAMES: list[str] = [
     'Les Tours',
@@ -123,6 +124,10 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         self.css: str = custom_data.get_str('css', default='')
         self.font: str = custom_data.get_str('font', default='')
         self.two_sided: bool = custom_data.get_bool('two_sided', default=False)
+        # Empty for the interface's language.
+        self.stored_language: str = custom_data.get_str(
+            'language', default='', values=['', *locales]
+        )
         items: list[PlaceCardItem] = []
         for section in custom_data.get_sections():
             if section == 'default':
@@ -165,6 +170,7 @@ class PlaceCardTemplate(PlaceCardItemStyle):
                     'css',
                     'font',
                     'two_sided',
+                    'language',
                 }
             )
         )
@@ -172,6 +178,13 @@ class PlaceCardTemplate(PlaceCardItemStyle):
     @property
     def name(self) -> str:
         return parse_jinja_string(template_string=self._name)
+
+    @property
+    def language(self) -> str:
+        """The language the card is worded in (ordinals, plurals)."""
+        from common.i18n import get_locale
+
+        return self.stored_language or get_locale()
 
     @property
     def template_name(self) -> str:
@@ -492,7 +505,10 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         """Give the player a full, distinct identity for an example: name, club
         and team, so every field token resolves to a real (non-placeholder)
         value that varies from one example to the next."""
-        first, last = _EXAMPLE_PLAYER_NAMES[example % len(_EXAMPLE_PLAYER_NAMES)]
+        first, last, gender = _EXAMPLE_PLAYER_NAMES[
+            example % len(_EXAMPLE_PLAYER_NAMES)
+        ]
+        player.set_gender(gender)
         player.first_name = first
         player.last_name = SharlyChessConfig().name_formatter.format_last_name(last)
         player.full_name = Player.player_full_name(first, last)

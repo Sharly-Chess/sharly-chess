@@ -14,6 +14,7 @@ from unittest.mock import patch
 import pytest
 from AdvancedHTMLParser import AdvancedHTMLParser
 
+from common.exception import SharlyChessException
 from data.loader import EventLoader
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
@@ -341,6 +342,7 @@ class _MatchReportHarness(TestCase):
         first_team_players: int | None = None,
         primary_score: ScoreType = ScoreType.MATCH_POINTS,
         roster: int | None = None,
+        affiliations: bool = True,
     ) -> Tournament:
         TestUtils.create_event(EVENT_ID, overrides={'event_type': EventType.TEAM})
         stored_tournament = TestUtils.create_tournament(
@@ -369,12 +371,18 @@ class _MatchReportHarness(TestCase):
         self.team_ids: list[int] = []
         with EventDatabase(EVENT_ID, write=True) as database:
             for seed in range(1, teams + 1):
+                group_id = (
+                    database.add_stored_team_group(f'Club {seed}')
+                    if affiliations
+                    else None
+                )
                 team_id = database.add_stored_team(
                     StoredTeam(
                         id=None,
                         name=f'Team {seed}',
                         tournament_id=tournament_id,
                         pairing_number=seed,
+                        group_id=group_id,
                         check_in=True,
                     )
                 )
@@ -528,6 +536,38 @@ class MatchReportTestCase(_MatchReportHarness):
         message = FFETeamSession.upload_unavailable_message(tournament)
         assert message is not None
         self.assertIn('T1P0', message)
+
+    def test_a_team_without_affiliation_blocks_the_upload_by_name(self) -> None:
+        tournament = self._create(affiliations=False)
+        message = FFETeamSession.upload_unavailable_message(tournament)
+        assert message is not None
+        self.assertIn('Team 1', message)
+        self.assertIn('affiliation', message)
+
+    def test_a_team_is_registered_under_the_club_of_its_affiliation(self) -> None:
+        tournament = self._create()
+        session = FFETeamSession(tournament)
+        with patch.object(
+            session, '_read_url', return_value='C12345 - Club 1\nC67890 - Club 10\n'
+        ):
+            self.assertEqual(
+                session._team_club(tournament.teams_by_id[self.team_ids[0]]),
+                'C12345 - Club 1',
+            )
+
+    def test_an_affiliation_unknown_to_the_site_stops_before_any_team_is_created(
+        self,
+    ) -> None:
+        tournament = self._create()
+        session = FFETeamSession(tournament)
+        page = GroupPage(teams_by_name={}, match_reports=[])
+        with (
+            patch.object(session, '_read_url', return_value=''),
+            patch.object(session, 'create_team') as create_team,
+            self.assertRaisesRegex(SharlyChessException, r'Club \[Club 1\]'),
+        ):
+            session._sync_teams(page)
+        create_team.assert_not_called()
 
     def test_the_report_reads_from_the_team_with_white_on_board_one(self) -> None:
         tournament = self._create()

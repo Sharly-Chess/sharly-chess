@@ -5,6 +5,13 @@
        Drop them so the editor reaches the bottom of the window. */
     #copyright-wrapper, #footer-wrapper { display: none; }
     #page-wrapper { min-height: 0; }
+    /* The editor fills the window and scrolls inside its own panels, so the
+       page itself never scrolls: a wheel over a panel with nothing left to
+       scroll would otherwise move the whole editor out of view. A sidebar
+       taller than the window scrolls on its own instead of lengthening the
+       page. */
+    html { overflow: hidden; }
+    #main-wrapper > .sidebar { max-height: var(--vh, 100vh); overflow-y: auto; overscroll-behavior: contain; }
     /* Bound the editor to the visible area. The admin shell's #page-wrapper is
        inline-block with only a min-width, so without an explicit width it would
        grow to the zoomed card and push the side panels off-screen. */
@@ -139,6 +146,8 @@
         transition: transform .15s;
     }
     #pc-content .pc-affix-toggle.active .pc-affix-caret { transform: rotate(90deg); }
+    #pc-content .pc-ordinal-toggle { font-size: .72rem; color: var(--bs-secondary-color); cursor: pointer; }
+    #pc-content .pc-word-label { min-width: 5.5rem; font-size: .75rem; }
     #place-card-canvas .card-item.pc-dragging { cursor: grabbing; }
     #pc-drag-badge {
         position: fixed; z-index: 2000; pointer-events: none;

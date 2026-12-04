@@ -559,6 +559,9 @@ msgstr "192 Type {type} (défaut : {default})"
 msgid "1st day of the month"
 msgstr "1er jour du mois"
 
+msgid "1st, 2nd…"
+msgstr "1er, 2e…"
+
 #, python-format
 msgid "2/3 of %(n)s opponents"
 msgstr "2/3 de %(n)s adversaires"
@@ -4975,6 +4978,9 @@ msgstr "Genre"
 msgid "Gender ({gender})"
 msgstr "Genre ({gender})"
 
+msgid "Gendered text"
+msgstr "Texte genré"
+
 msgid "Genders"
 msgstr "Genres"
 
@@ -5558,6 +5564,9 @@ msgstr "Installer un plug-in rend ses fonctionnalités disponibles dans toute l�
 msgid "Installing…"
 msgstr "Installation…"
 
+msgid "Interface language"
+msgstr "Langue de l'interface"
+
 msgid "Intermediate"
 msgstr "Intermédiaire"
 
@@ -5862,6 +5871,9 @@ msgstr "D"
 
 msgid "Label"
 msgstr "Libellé"
+
+msgid "Language"
+msgstr "Langue"
 
 msgid "Language:"
 msgstr "Langue :"
@@ -6179,6 +6191,10 @@ msgstr "Mali"
 
 msgid "Malta"
 msgstr "Malte"
+
+msgctxt "gendered text"
+msgid "Man"
+msgstr "Homme"
 
 msgctxt "name for gender man"
 msgid "Man"
@@ -6580,6 +6596,9 @@ msgstr "Monténégro"
 
 msgid "More"
 msgstr "Plus"
+
+msgid "More blocks"
+msgstr "Autres blocs"
 
 msgid "More columns"
 msgstr "Plus de colonnes"
@@ -7611,6 +7630,9 @@ msgstr "Nombre de tournois"
 
 msgid "Number of wins"
 msgstr "Nombre de victoires"
+
+msgid "Number-dependent text"
+msgstr "Texte selon un nombre"
 
 msgid "Numbers or ranges of numbers of the boards (example: 1-10 20 25)."
 msgstr "Numéros ou plage de numéros d'échiquiers (exemple : 1-10 20 25)."
@@ -10597,6 +10619,9 @@ msgstr "Définir les départages"
 msgid "Set to <b>{value}</b>"
 msgstr "Initialiser à <b>{value}</b>"
 
+msgid "Sets how ranks (1st, 2nd…) and words that depend on a number are written."
+msgstr "Détermine l'écriture des classements (1er, 2e…) et des mots qui dépendent d'un nombre."
+
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -11761,6 +11786,9 @@ msgstr "Le libellé utilisé pour cet écran paginé dans les menus. Sa plage es
 
 msgid "The label used for this screen in menus. If left empty, the tournament name is used."
 msgstr "Le libellé utilisé pour cet écran dans les menus. S'il est vide, le nom du tournoi est utilisé."
+
+msgid "The language of the card, set in the card properties, sets the rules."
+msgstr "La langue de la carte, choisie dans les propriétés de la carte, fixe les règles."
 
 msgid "The last backup could not be written."
 msgstr "La dernière sauvegarde n'a pas pu être écrite."
@@ -13437,6 +13465,10 @@ msgstr "États-Unis d'Amérique"
 msgid "Unknown"
 msgstr "Inconnu·e"
 
+msgctxt "gendered text"
+msgid "Unknown"
+msgstr "Inconnu"
+
 #, python-brace-format
 msgid "Unknown colour [{color}]."
 msgstr "Couleur [{color}] inconnue."
@@ -14144,6 +14176,10 @@ msgstr "Forfait définitif"
 msgid "Without the exit button, people cannot leave the screen by mistake."
 msgstr "Sans le bouton de sortie, personne ne peut quitter l'écran par erreur."
 
+msgctxt "gendered text"
+msgid "Woman"
+msgstr "Femme"
+
 msgctxt "name for gender woman"
 msgid "Woman"
 msgstr "Femme"
@@ -14181,12 +14217,21 @@ msgstr "Exemptions gagnées lues comme des exemptions d'appariement ({rounds})."
 msgid "Word"
 msgstr "Word"
 
+msgid "Words that agree with a number (point, points…)"
+msgstr "Des mots qui s'accordent avec un nombre (point, points…)"
+
+msgid "Words that agree with the player's gender (he, she…)"
+msgstr "Des mots qui s'accordent avec le genre des joueur·euses (il, elle…)"
+
 #, python-format
 msgid "Write %%s where the time goes. Leave a text empty to keep the wording above."
 msgstr "Écrire %%s à l'endroit de la durée. Laisser un texte vide pour garder le texte ci-dessus."
 
 msgid "Write in the journal what the actions do not say: a decision, an appeal, a remark."
 msgstr "Inscrire au journal ce que les actions ne disent pas : une décision, une réclamation, une remarque."
+
+msgid "Write the number as an ordinal"
+msgstr "Écrire le nombre comme un ordinal"
 
 msgid "Written by hand"
 msgstr "À écrire à la main"
@@ -15372,6 +15417,10 @@ msgid "{label}: round {round} starts in %%s"
 msgstr "{label} : début de la ronde {round} dans %%s"
 
 #, python-brace-format
+msgid "{language} rules"
+msgstr "règles : {language}"
+
+#, python-brace-format
 msgctxt "rating sequence"
 msgid "{list}: {ratings}"
 msgstr "{list} : {ratings}"
@@ -15509,10 +15558,6 @@ msgstr "{player} : {bye} retiré"
 #, python-brace-format
 msgid "{plugin} (disabled)"
 msgstr "{plugin} (désactivé)"
-
-#, python-brace-format
-msgid "{prefix}{int_value}<sup>{suffix}</sup>"
-msgstr "{prefix}{int_value}<sup>{suffix}</sup>"
 
 #, python-brace-format
 msgid "{rating} · from the rating lists"

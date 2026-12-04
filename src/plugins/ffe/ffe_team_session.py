@@ -1,7 +1,6 @@
 import contextlib
 import html
 import re
-from collections import Counter
 from urllib.parse import urlencode
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -307,7 +306,8 @@ class FFETeamSession(FFESession):
     def upload_unavailable_message(cls, tournament: Tournament) -> str | None:
         """Why the tournament cannot be sent to the team module, or None.
         Every player on a paired board needs a licence number: the site
-        identifies players by it and nothing else."""
+        identifies players by it and nothing else. Every team needs an
+        affiliation: the site registers a team under its club."""
         unlicensed: list[str] = []
         for board in tournament.boards_by_id.values():
             for player in (
@@ -330,6 +330,11 @@ class FFETeamSession(FFESession):
             if cls._correspondent_licence(team) is None:
                 return _(
                     'Team [{team}] has no player with an FFE licence number.'
+                ).format(team=team.name)
+            if team.group is None:
+                return _(
+                    'Team [{team}] has no affiliation: set its club as the '
+                    'affiliation of the team.'
                 ).format(team=team.name)
         return None
 
@@ -593,14 +598,14 @@ class FFETeamSession(FFESession):
     # Writes
     # ---------------------------------------------------------------------
 
-    def create_team(self, team: Team, number: int) -> GroupPage:
-        """Registers the team in the group and returns the group page the
-        site comes back to. Raises a SharlyChessException when the site
-        refuses it."""
+    def create_team(self, team: Team, number: int, club: str) -> GroupPage:
+        """Registers the team in the group under *club* (the site's
+        ``CODE - name`` label) and returns the group page the site comes
+        back to. Raises a SharlyChessException when the site refuses it."""
         logger.info('Creating team [%s] on the FFE website...', team.name)
         if self._select_action(CREATE_TEAM_EVENT) is None:
             raise SharlyChessException('The team form could not be opened.')
-        return self._save_team(team, number)
+        return self._save_team(team, number, club)
 
     def delete_team(self, site_id: int) -> GroupPage | None:
         """Deletes a team of the group, or returns None when the site
@@ -614,9 +619,8 @@ class FFETeamSession(FFESession):
             return None
         return self.parse_group_page(parser)
 
-    def _save_team(self, team: Team, number: int) -> GroupPage:
+    def _save_team(self, team: Team, number: int, club: str) -> GroupPage:
         assert self.group_id is not None
-        club = self._team_club(team)
         form_url = f'{TEAM_FORM_URL}?Id=0&Groupe={self.group_id}&saison='
         parser = self._post(
             form_url,
@@ -625,7 +629,7 @@ class FFETeamSession(FFESession):
                 MAIN + 'TextGroupeId': str(self.group_id),
                 MAIN + 'TextEquipeNom': site_name(team.name),
                 MAIN + 'DropEquipeNr$DropDownNumeric': str(number),
-                MAIN + 'TextClub': club or '',
+                MAIN + 'TextClub': club,
                 MAIN + 'TextCorrespondant': self._correspondent_licence(team) or '',
                 MAIN + 'TextEquipeCommentaire': '',
                 MAIN + 'DropEquipeJoue$DropDownNumeric': '',
@@ -662,15 +666,19 @@ class FFETeamSession(FFESession):
             | self._selects_data(),
         )
 
-    def _team_club(self, team: Team) -> str | None:
-        clubs = Counter(player.club.name for player in team.players if player.club.name)
-        if not clubs:
-            return None
-        name = clubs.most_common(1)[0][0]
+    def _team_club(self, team: Team) -> str:
+        """The site's label of the club the team's affiliation names.
+        Raises a SharlyChessException when the team has no affiliation or
+        the site knows no club of that name."""
+        if team.group is None:
+            raise SharlyChessException(f'Team [{team.name}] has no affiliation.')
+        name = team.group.name
         club = self.find_club(name)
         if club is None:
-            logger.warning(
-                'Club [%s] of team [%s] not found on the FFE website.', name, team.name
+            raise SharlyChessException(
+                f'Club [{name}] of team [{team.name}] not found on the FFE website: '
+                f'the affiliation of the team must be the name of its club on the '
+                f'FFE website.'
             )
         return club
 
@@ -1265,10 +1273,13 @@ class FFETeamSession(FFESession):
                 missing.append(team)
             else:
                 site_team_ids[team.id] = site_id
+        clubs = {team.id: self._team_club(team) for team in missing}
         next_number = len(page.teams_by_name) + 1
         for team in missing:
             number = team.pairing_number or next_number
-            page.teams_by_name = self.create_team(team, number).teams_by_name
+            page.teams_by_name = self.create_team(
+                team, number, clubs[team.id]
+            ).teams_by_name
             next_number = max(next_number, number) + 1
             site_id = self._site_team_id(page, team)
             if site_id is None:
