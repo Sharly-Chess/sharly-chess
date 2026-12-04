@@ -425,7 +425,6 @@ class SharlyChessServerToga(toga.App):
         self.networks_view: toga.Box | None = None
         self.lan_ifaces: list[dict[str, str]] | None = None
         self.lan_host_name: str | None = None
-        self.other_addresses_shown = False
         self.host_name_row: toga.Box | None = None
         self.host_name_input: toga.TextInput | None = None
         self.host_name_save_button: toga.Button | None = None
@@ -1397,8 +1396,7 @@ class SharlyChessServerToga(toga.App):
 
     def _show_networks_view(self, widget: Any) -> None:
         self._show_view('networks')
-        was_shown, self.other_addresses_shown = self.other_addresses_shown, False
-        self._refresh_networks_view(hard_refresh=was_shown)
+        self._refresh_networks_view(hard_refresh=False)
 
     def _show_host_name(self, url: str) -> None:
         assert self.host_name_row is not None
@@ -1959,6 +1957,16 @@ class SharlyChessServerToga(toga.App):
         button.on_press = lambda widget, **kwargs: webbrowser.open(url)
         return button
 
+    def make_network_button(self, iface: dict[str, str], url: str) -> toga.Button:
+        """A button opening *url*, with the name of the network of *iface* on a
+        first line and *url* on a second one."""
+        button = self.make_link_button(url)
+        # toga.Button keeps only the first line of its text, which the native
+        # widgets can show on several lines.
+        button._impl.set_text(f'{network_label(iface)}\n{url}')
+        button.refresh()
+        return button
+
     def on_server_ready(self) -> None:
         assert self.home_main_label is not None
         assert self.home_progress_bar is not None
@@ -2027,53 +2035,16 @@ class SharlyChessServerToga(toga.App):
 
         self.networks_view.add(
             toga.Label(
-                text=_('If this address does not open on a device,'),
+                text=_(
+                    'If this address does not open on a device, use the address of its network instead.'
+                ),
                 style=Pack(margin_top=15, text_align='center'),
             )
         )
-        self.networks_view.add(
-            toga.Label(
-                text=_('use the address of its network instead.'),
-                style=Pack(text_align='center'),
-            )
-        )
-        self.networks_view.add(
-            toga.Box(
-                style=Pack(direction=ROW, align_items='center', margin_top=5),
-                children=[
-                    toga.Button(
-                        f'▾ {_("Hide the address of each network")}'
-                        if self.other_addresses_shown
-                        else f'▸ {_("Show the address of each network")}',
-                        on_press=self._toggle_other_addresses,
-                    )
-                ],
-            )
-        )
-        if not self.other_addresses_shown:
-            return
-        # The rows start together, so that the labels end at the same place.
-        addresses = toga.Box(
-            style=Pack(direction=COLUMN, gap=5, margin_top=5, align_items='start')
-        )
+        addresses = toga.Box(style=Pack(direction=COLUMN, align_items='center'))
         for iface in lan_ifaces:
-            addresses.add(
-                toga.Box(
-                    style=Pack(direction=ROW, gap=10, align_items='center'),
-                    children=[
-                        toga.Label(
-                            text=network_label(iface),
-                            style=Pack(width=200, text_align='right', margin_top=5),
-                        ),
-                        self.make_link_button(config.app_url(iface['ip'])),
-                    ],
-                )
-            )
+            addresses.add(self.make_network_button(iface, config.app_url(iface['ip'])))
         self.networks_view.add(addresses)
-
-    def _toggle_other_addresses(self, widget: Any = None, **kwargs: Any) -> None:
-        self.other_addresses_shown = not self.other_addresses_shown
-        self._refresh_networks_view()
 
     def _refresh_networks_view(
         self, widget: Any = None, hard_refresh: bool = True, **kwargs: Any

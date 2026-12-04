@@ -5176,9 +5176,6 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
-msgid "Hide the address of each network"
-msgstr ""
-
 msgid "Hide the pairings of this round from the screens and the online services."
 msgstr ""
 
@@ -5322,9 +5319,6 @@ msgid "If defined, all the dates of the tournaments and timers will be updated r
 msgstr ""
 
 msgid "If left empty, a name is derived from the menu content."
-msgstr ""
-
-msgid "If this address does not open on a device,"
 msgstr ""
 
 msgid "If this address does not open on a device, use the address of its network instead."
@@ -15125,9 +15119,6 @@ msgstr ""
 
 #, python-format
 msgid "total: %(total)s"
-msgstr ""
-
-msgid "use the address of its network instead."
 msgstr ""
 
 #, python-format

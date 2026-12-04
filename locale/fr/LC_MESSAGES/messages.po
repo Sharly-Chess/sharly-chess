@@ -5176,9 +5176,6 @@ msgstr "Hauteur"
 msgid "Hide"
 msgstr "Cacher"
 
-msgid "Hide the address of each network"
-msgstr "Masquer l’adresse de chaque réseau"
-
 msgid "Hide the pairings of this round from the screens and the online services."
 msgstr "Retirer les appariements de cette ronde des écrans et des services en ligne."
 
@@ -5324,9 +5321,6 @@ msgstr "Si définie, toutes les dates des tournois et des chronomètres seront m
 msgid "If left empty, a name is derived from the menu content."
 msgstr "Si vide, un nom est dérivé du contenu du menu."
 
-msgid "If this address does not open on a device,"
-msgstr "Si cette adresse ne s’ouvre pas sur un appareil,"
-
 msgid "If this address does not open on a device, use the address of its network instead."
 msgstr "Si cette adresse ne s’ouvre pas sur un appareil, utilisez plutôt l’adresse de son réseau."
 
@@ -5461,7 +5455,7 @@ msgid "Include non-monetary prizes"
 msgstr "Inclure les prix non monétaires"
 
 msgid "Include own ranking value in score"
-msgstr "Inclure la valeur de classement du joueur dans le score"
+msgstr "Inclure la valeur de classement du·de la joueur·euse dans le score"
 
 msgid "Include pairings"
 msgstr "Inclure les appariements"
@@ -7868,7 +7862,7 @@ msgid "Other"
 msgstr "Autre"
 
 msgid "Other devices on the network can connect to this server at:"
-msgstr "Les autres appareils du réseau peuvent se connecter à ce serveur à ces adresses :"
+msgstr "Les autres appareils du réseau peuvent se connecter à ce serveur à cette adresse :"
 
 #, python-brace-format
 msgid "Other kinds of screens exist too: {types}. Create them directly from the “Create a screen” menu of the Screens tab."
@@ -8527,7 +8521,7 @@ msgid "Player lines split over several lines joined back (players {players})."
 msgstr "Lignes de joueur·euse coupées sur plusieurs lignes, rassemblées (joueur·euses {players})."
 
 msgid "Player list"
-msgstr "Liste des joueurs"
+msgstr "Liste des joueur·euses"
 
 msgid "Player not found in the data source."
 msgstr "Joueur·euse introuvable dans la source de données."
@@ -12727,7 +12721,7 @@ msgid "This is fake data"
 msgstr "Données fictives"
 
 msgid "This keeps players facing opponents of similar strength. When on (standard Keizer), each player's score includes their own current ranking value, so the standings stay stable and each round pairs players of near-equal strength: one bad result does not drop a strong player far down the field, and pairings do not swing wildly. When off, the score comes purely from results, which can make the early standings, and so the pairings, more volatile."
-msgstr "Cela permet aux joueurs d'affronter des adversaires de force similaire. Lorsque l'option est activée (Keizer standard), le score de chaque joueur inclut sa propre valeur de classement actuelle : le classement reste stable et chaque ronde apparie des joueurs de force proche. Un mauvais résultat ne fait pas chuter un joueur fort loin dans le classement, et les appariements ne varient pas brutalement. Lorsque l'option est désactivée, le score provient uniquement des résultats, ce qui peut rendre le classement initial, et donc les appariements, plus instables."
+msgstr "Cela permet aux joueur·euses d'affronter des adversaires de force similaire. Lorsque l'option est activée (Keizer standard), le score de chaque joueur·euse inclut sa propre valeur de classement actuelle : le classement reste stable et chaque ronde apparie des joueurs de force proche. Un mauvais résultat ne fait pas chuter un·e joueur·euse fort loin dans le classement, et les appariements ne varient pas brutalement. Lorsque l'option est désactivée, le score provient uniquement des résultats, ce qui peut rendre le classement initial, et donc les appariements, plus instables."
 
 msgid "This menu is empty."
 msgstr "Ce menu est vide."
@@ -15128,9 +15122,6 @@ msgstr "départage : {acronym}"
 #, python-format
 msgid "total: %(total)s"
 msgstr "total : %(total)s"
-
-msgid "use the address of its network instead."
-msgstr "utilisez plutôt l’adresse de son réseau."
 
 #, python-format
 msgid "vs %(player)s"
