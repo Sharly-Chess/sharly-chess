@@ -54,6 +54,7 @@
                         data=data, errors=errors
                     ) }}
                 </div>
+                {% include '../common/remote_access_switch.html' %}
                 {% with destination_field_class='col-12' %}
                     {% include '/admin/display_controllers/destination_field.html' %}
                 {% endwith %}
