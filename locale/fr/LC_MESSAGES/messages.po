@@ -2481,6 +2481,9 @@ msgstr "Pointage sur écrans publics"
 msgid "Checked in"
 msgstr "Pointé·e"
 
+msgid "Checking…"
+msgstr "Vérification…"
+
 msgid "Cheque"
 msgstr "Chèque"
 
@@ -2795,6 +2798,10 @@ msgstr "Connectez-vous au réseau Sharly Chess via {type},<br />puis scannez pou
 
 msgid "Connect to the Sharly Chess network, then scan to access the Sharly Chess server."
 msgstr "Connectez-vous au réseau Sharly Chess, puis scannez pour accéder au serveur Sharly Chess."
+
+#, python-brace-format
+msgid "Connect to {type},<br />then scan to access the Sharly Chess server."
+msgstr "Connectez-vous à {type},<br />puis scannez pour accéder au serveur Sharly Chess."
 
 msgid "Connected. Waiting for a screen…"
 msgstr "Connecté. En attente d'un écran…"
@@ -5320,6 +5327,9 @@ msgstr "Si définie, toutes les dates des tournois et des chronomètres seront m
 msgid "If left empty, a name is derived from the menu content."
 msgstr "Si vide, un nom est dérivé du contenu du menu."
 
+msgid "If this address does not open on a device, use the address of its network instead."
+msgstr "Si cette adresse ne s’ouvre pas sur un appareil, utilisez plutôt l’adresse de son réseau."
+
 msgid "If you can't control who has access to the network you are connected to, it is highly recommended to not create any account."
 msgstr "Si vous ne pouvez pas contrôler qui a accès au réseau auquel vous êtes connecté, il est fortement recommandé de ne pas créer de compte."
 
@@ -5650,6 +5660,9 @@ msgstr "Nom de fichier image invalide [{name}]."
 #, python-brace-format
 msgid "Invalid mail [{mail}]."
 msgstr "Mél [{mail}] non valide."
+
+msgid "Invalid name"
+msgstr "Nom invalide"
 
 msgid "Invalid password."
 msgstr "Mot de passe invalide."
@@ -6060,6 +6073,9 @@ msgstr "Écran rotatif du hall"
 
 msgid "Local databases"
 msgstr "Bases de données locales"
+
+msgid "Local networks"
+msgstr "Réseaux locaux"
 
 msgid "Location"
 msgstr "Lieu"
@@ -6676,6 +6692,9 @@ msgstr "Nom"
 msgctxt "name column header"
 msgid "Name"
 msgstr "Nom"
+
+msgid "Name already used"
+msgstr "Nom déjà utilisé"
 
 msgid "Name format:"
 msgstr "Format des noms :"
@@ -7864,6 +7883,9 @@ msgstr "Origine : {template_origin}"
 msgid "Other"
 msgstr "Autre"
 
+msgid "Other devices on the network can connect to this server at:"
+msgstr "Les autres appareils du réseau peuvent se connecter à ce serveur à cette adresse :"
+
 #, python-brace-format
 msgid "Other kinds of screens exist too: {types}. Create them directly from the “Create a screen” menu of the Screens tab."
 msgstr "D'autres types d'écrans existent aussi : {types}. Créez-les directement depuis le menu « Créer un écran » de l'onglet Écrans."
@@ -8521,7 +8543,7 @@ msgid "Player lines split over several lines joined back (players {players})."
 msgstr "Lignes de joueur·euse coupées sur plusieurs lignes, rassemblées (joueur·euses {players})."
 
 msgid "Player list"
-msgstr "Liste des joueurs"
+msgstr "Liste des joueur·euses"
 
 msgid "Player not found in the data source."
 msgstr "Joueur·euse introuvable dans la source de données."
@@ -9470,6 +9492,9 @@ msgstr "Rappel : vous devez peut-être mettre à jour les informations des joue
 
 msgid "Reminder: you might have to update the players' ratings before pairing."
 msgstr "Rappel : vous devez peut-être mettre à jour les classements des joueur·euses avant d'apparier."
+
+msgid "Remote access (Tailscale)"
+msgstr "Accès à distance (Tailscale)"
 
 msgid "Remove"
 msgstr "Retirer"
@@ -10689,6 +10714,9 @@ msgstr "Afficher des appariements et des résultats fictifs sur les écrans des 
 msgid "Show pairings, rankings, results and check-in anywhere in the venue: a projector in the playing hall, a TV at the entrance, tablets where players check in or enter their results."
 msgstr "Affichez appariements, classements, résultats et pointage partout dans la salle : un vidéoprojecteur dans la salle de jeu, un téléviseur à l'entrée, des tablettes où les joueur·euses pointent ou saisissent leurs résultats."
 
+msgid "Show the address of each network"
+msgstr "Afficher l’adresse de chaque réseau"
+
 msgid "Show the check-in status"
 msgstr "Afficher l'état du pointage"
 
@@ -11866,6 +11894,9 @@ msgstr "Le nombre minimum de points réalisé par les joueur·euses affiché·es
 msgid "The minimum value of a shared prize in this category (by default: no threshold)."
 msgstr "La valeur minimale d'un prix partagé dans cette catégorie (pas de seuil par défaut)."
 
+msgid "The name can only contain letters, digits and hyphens, and can not start or end with a hyphen."
+msgstr "Le nom ne peut contenir que des lettres, des chiffres et des traits d’union, et ne peut pas commencer ou finir par un trait d’union."
+
 msgid "The network on which the devices are connected."
 msgstr "Le réseau auquel les appareils sont connectés."
 
@@ -12736,7 +12767,7 @@ msgid "This is fake data"
 msgstr "Données fictives"
 
 msgid "This keeps players facing opponents of similar strength. When on (standard Keizer), each player's score includes their own current ranking value, so the standings stay stable and each round pairs players of near-equal strength: one bad result does not drop a strong player far down the field, and pairings do not swing wildly. When off, the score comes purely from results, which can make the early standings, and so the pairings, more volatile."
-msgstr "Cela permet aux joueurs d'affronter des adversaires de force similaire. Lorsque l'option est activée (Keizer standard), le score de chaque joueur·euse inclut sa propre valeur de classement actuelle : le classement reste stable et chaque ronde apparie des joueurs de force proche. Un mauvais résultat ne fait pas chuter un joueur fort loin dans le classement, et les appariements ne varient pas brutalement. Lorsque l'option est désactivée, le score provient uniquement des résultats, ce qui peut rendre le classement initial, et donc les appariements, plus instables."
+msgstr "Cela permet aux joueur·euses d'affronter des adversaires de force similaire. Lorsque l'option est activée (Keizer standard), le score de chaque joueur·euse inclut sa propre valeur de classement actuelle : le classement reste stable et chaque ronde apparie des joueurs de force proche. Un mauvais résultat ne fait pas chuter un·e joueur·euse fort loin dans le classement, et les appariements ne varient pas brutalement. Lorsque l'option est désactivée, le score provient uniquement des résultats, ce qui peut rendre le classement initial, et donc les appariements, plus instables."
 
 msgid "This menu is empty."
 msgstr "Ce menu est vide."
@@ -15433,6 +15464,10 @@ msgid "{name} and {count} other tournament"
 msgid_plural "{name} and {count} other tournaments"
 msgstr[0] "{name} et {count} autre tournoi"
 msgstr[1] "{name} et {count} autres tournois"
+
+#, python-brace-format
+msgid "{name} is already used by another device on the network, choose another name."
+msgstr "{name} est déjà utilisé par un autre appareil du réseau, choisissez un autre nom."
 
 #, python-brace-format
 msgid "{name}, page {page}"

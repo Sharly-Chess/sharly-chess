@@ -120,6 +120,7 @@ class ConfigDatabase(MigrationDatabase):
             snapshot_max_total_mb=row['snapshot_max_total_mb'],
             snapshot_max_age_days=row['snapshot_max_age_days'],
             admin_theme=row['admin_theme'],
+            local_host_name=row['local_host_name'],
             account_access_token=row['account_access_token'],
             account_refresh_token=row['account_refresh_token'],
             account_token_expires_at=row['account_token_expires_at'],
@@ -164,6 +165,7 @@ class ConfigDatabase(MigrationDatabase):
                 'snapshot_max_age_days',
                 'admin_theme',
                 'usage_statistics',
+                'local_host_name',
             ],
         )
         field_sets = (f'`{f}` = ?' for f in fields)

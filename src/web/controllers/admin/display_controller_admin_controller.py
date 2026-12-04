@@ -12,6 +12,8 @@ from litestar.status_codes import HTTP_200_OK
 from litestar_htmx import HTMXTemplate
 
 from common.i18n import _
+from common.local_host_name import LocalHostName
+from common.network import network_label
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
 from data.event import Event
@@ -324,16 +326,22 @@ class DisplayControllerAdminController(BaseEventAdminController):
                     display_controller_id=web_context.get_admin_display_controller().id,
                 )
                 path = urlsplit(path).path
+                config = SharlyChessConfig()
+                hosts = [
+                    (iface['ip'], network_label(iface)) for iface in config.lan_ifaces
+                ]
+                if hosts and LocalHostName.host_name:
+                    hosts.insert(0, (LocalHostName.host_name, _('Local networks')))
                 template_context |= {
                     'modal': modal,
                     'connect_links': [
                         {
-                            'url': f'{SharlyChessConfig().app_url(iface["ip"])}{path}',
-                            'label': iface['label'],
-                            'qrcode_ip': iface['ip'],
+                            'url': f'{config.app_url(host)}{path}',
+                            'label': label,
+                            'qrcode_ip': host,
                             'qrcode_path': path,
                         }
-                        for iface in SharlyChessConfig().lan_ifaces
+                        for host, label in hosts
                     ],
                 }
             case _:

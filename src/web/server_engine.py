@@ -25,6 +25,7 @@ from litestar.plugins.htmx import HTMXRequest
 from litestar.types import ASGIApp, Logger, Scope
 
 from common.installation_checker import InstallationChecker
+from common.local_host_name import LocalHostName
 from common.logger import get_logger, set_logging_config
 from common.network import NetworkMonitor
 from common.sharly_chess_config import SharlyChessConfig
@@ -280,6 +281,7 @@ class ServerEngine:
 
         SnapshotScheduler.start()
         UsageStatistics.start()
+        LocalHostName.start(sc_config.web_port, sc_config.stored_config.local_host_name)
 
         logging_config = set_logging_config(
             console_log_level=sc_config.console_log_level,
@@ -332,7 +334,10 @@ class ServerEngine:
                     ):
                         previous_handlers[sig] = previous
 
-        await server._serve()
+        try:
+            await server._serve()
+        finally:
+            await asyncio.to_thread(LocalHostName.stop)
 
     @staticmethod
     def __port_in_use(port: int) -> bool:

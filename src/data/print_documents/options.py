@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, override, Any
 
 from common.exception import OptionError
 from common.i18n import _
+from common.local_host_name import LocalHostName
 from common.sharly_chess_config import SharlyChessConfig
 from data.print_documents.pairing_styles import BoardsPairingStyle, PairingStyle
 from data.print_documents.place_cards.crop_marks import (
@@ -1139,12 +1140,20 @@ class QRCodeNetworkPrintOption(PrintOption[str | None]):
     @property
     def network_options(self) -> dict[str, str]:
         config = SharlyChessConfig()
-        return {
-            str(iface['ip']): f'{iface["label"]} ({iface["type"]})'
-            if 'type' in iface and iface['type'] and iface['type'] != iface['label']
-            else f'{iface["label"]}'
-            for iface in config.lan_ifaces
-        }
+        options: dict[str, str] = {}
+        # The name of the server comes first: it is the same on all the local
+        # networks.
+        if LocalHostName.host_name:
+            options[LocalHostName.host_name] = (
+                f'{LocalHostName.host_name} ({_("Local networks")})'
+            )
+        for iface in config.lan_ifaces:
+            if iface.get('type') and iface['type'] != iface['label']:
+                label = f'{iface["label"]} ({iface["type"]})'
+            else:
+                label = iface['label']
+            options[str(iface['ip'])] = label
+        return options
 
 
 class PlaceCardPrintOption(PrintOption[str]):
