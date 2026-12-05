@@ -34,6 +34,7 @@
 ## Staff
 
 - Choosing a person among the search results of the account form no longer fails with an error when a role has already been given for several tournaments (5.3.0)
+- When no account can be used to log in to an event (no active account with a password), the profile window says so instead of showing an account and password form that could not work (5.3.6)
 
 ## Screens
 
