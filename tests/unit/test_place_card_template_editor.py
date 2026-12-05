@@ -546,6 +546,26 @@ def test_export_zip_contains_template_and_images(custom_dir):
     assert 'images/logo.png' in names
 
 
+def test_export_zip_accepts_files_dated_before_1980(custom_dir):
+    import io
+    import os
+    import zipfile
+
+    template_id = _new_template(custom_dir)
+    folder, name = template_id.split('/')
+    images_dir = custom_dir / folder / 'images'
+    images_dir.mkdir(parents=True, exist_ok=True)
+    (images_dir / 'logo.png').write_bytes(b'PNG')
+    os.utime(custom_dir / folder / f'{name}.template', (0, 0))
+    os.utime(images_dir / 'logo.png', (0, 0))
+
+    _, payload = PlaceCardTemplateEditor.export_zip(template_id)
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        dates = {info.filename: info.date_time for info in archive.infolist()}
+    assert dates[f'{name}.template'] == (1980, 1, 1, 0, 0, 0)
+    assert dates['images/logo.png'] == (1980, 1, 1, 0, 0, 0)
+
+
 def test_import_zip_round_trip(custom_dir, monkeypatch):
     # Skip the load-based validation (it reads the real template dirs).
     from data.print_documents.place_cards.template import PlaceCardTemplate
