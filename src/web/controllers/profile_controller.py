@@ -28,13 +28,12 @@ from web.urls import admin_event_url
 
 class ProfileWebContext(BaseEventAdminWebContext):
     @classmethod
-    def get_active_user_account_options(
-        cls, active_user_accounts: list[Account]
+    def get_loginable_user_account_options(
+        cls, loginable_user_accounts: list[Account]
     ) -> dict[str, str]:
         return {
             cls.value_to_form_data(account.id): account.full_name
-            for account in active_user_accounts
-            if account.active
+            for account in loginable_user_accounts
         }
 
 
@@ -54,11 +53,11 @@ class ProfileController(BaseController):
         | None = None,
         errors: dict[str, str] | None = None,
     ) -> Template:
-        active_user_account_options: dict[str, str] = {}
+        loginable_user_account_options: dict[str, str] = {}
         if isinstance(web_context, ProfileWebContext):
-            active_user_account_options = (
-                ProfileWebContext.get_active_user_account_options(
-                    web_context.get_admin_event().sorted_active_user_accounts
+            loginable_user_account_options = (
+                ProfileWebContext.get_loginable_user_account_options(
+                    web_context.get_admin_event().sorted_loginable_user_accounts
                 )
             )
         return HTMXTemplate(
@@ -67,7 +66,7 @@ class ProfileController(BaseController):
             | {
                 'data': data or {},
                 'errors': errors or {},
-                'active_user_account_options': active_user_account_options,
+                'loginable_user_account_options': loginable_user_account_options,
             },
             re_target='#modal-wrapper',
         )
@@ -112,7 +111,7 @@ class ProfileController(BaseController):
             data, field := 'account_id'
         )
         admin_event: Event = web_context.get_admin_event()
-        accounts: list[Account] = admin_event.sorted_active_user_accounts
+        accounts: list[Account] = admin_event.sorted_loginable_user_accounts
         if not account_id and len(accounts) == 1:
             account_id = accounts[0].id
         if not account_id:
