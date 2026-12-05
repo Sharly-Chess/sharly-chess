@@ -334,7 +334,11 @@ class PlaceCardTemplateEditor:
         if source_file is None:
             raise PlaceCardTemplateEditorTemplateNotFoundError(template_id)
         buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        # Installed files may carry a pre-1980 mtime (Flatpak stores them all
+        # at 0), which zip cannot hold: such dates are written as 1980-01-01.
+        with zipfile.ZipFile(
+            buffer, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False
+        ) as archive:
             archive.write(source_file, arcname=source_file.name)
             for subdir in (IMAGES_SUBDIR, FONTS_SUBDIR):
                 folder = source_file.parent / subdir
