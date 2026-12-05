@@ -8,3 +8,10 @@
 
 - The prize assignment document can list, in each prize category, the players who won no prize but are tied with the last prize winner of the category (same number of points, or same performance for a category ranked by performance), so they can be mentioned at the prize-giving; the option is off by default (5.4.0)
 - A document saved from the browser, or published on a website, no longer shows the bar of buttons at the top of the page (Print, PDF, Word): the bar is only shown when the document is opened from Sharly Chess (5.4.0)
+
+## _Chess-Results.com_
+
+- New tournaments are uploaded under a creator ID that _Sharly-Chess.com_ gives each person and organiser, so that no two users share one and tournaments stay reachable after a computer or event is lost. This requires signing in to _Sharly-Chess.com_ once on the computer; tournaments already on _Chess-Results.com_ keep uploading without it (5.4.0)
+- An event on _Sharly-Chess.com_ is uploaded for its organiser; any other event for yourself or one of your organisers, chosen once. Several computers holding the same event update the same tournament (5.4.0)
+- _Sharly-Chess.com_ lists the _Chess-Results.com_ tournaments of each person and organiser, with a link to manage each one (5.4.0)
+- A tournament deleted on _Chess-Results.com_ can be uploaded again as a new one, and a tournament can be attached to one already online, for example in a restored copy of an event (5.4.0)

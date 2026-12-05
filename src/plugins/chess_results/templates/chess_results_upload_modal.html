@@ -6,7 +6,17 @@
 {% block title %}{{ _('Chess-Results.com upload') }}{% endblock %}
 
 {% block body %}
-    {% include 'chess_results_upload_results.html' %}
+    <div
+        id="cr-account-panel"
+        class="mb-3"
+        hx-get="{{ url_for('chess-results-account-panel', event_uniq_id=admin_event.uniq_id) }}"
+        hx-trigger="load"
+        hx-swap="outerHTML"
+    ></div>
+
+    <div class="table-responsive">
+        {% include 'chess_results_upload_results.html' %}
+    </div>
 
     <div class="text-center mt-3 mb-1">
         {{ components.button(
