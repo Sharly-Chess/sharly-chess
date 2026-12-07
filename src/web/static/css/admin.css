@@ -725,7 +725,8 @@
     flex-wrap: wrap;
     gap: .375rem;
 }
-[data-sc-interface=admin] .select2-container--bootstrap-5 .select2-selection--multiple .select2-selection__rendered .select2-selection__choice .select2-selection__choice__remove:hover {
+/* The theme draws the hovered cross in black: only the dark theme turns it white. */
+[data-sc-interface=admin][data-bs-theme=dark] .select2-container--bootstrap-5 .select2-selection--multiple .select2-selection__rendered .select2-selection__choice .select2-selection__choice__remove:hover {
     filter: invert(1);
 }
 /* A field that cannot be changed looks like the others, its value muted and
