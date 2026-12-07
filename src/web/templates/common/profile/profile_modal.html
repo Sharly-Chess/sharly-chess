@@ -51,7 +51,10 @@
     {% if client.account.administrator %}
         {% call components.section_heading() %}{{ _('Sharly Chess server') }}{% endcall %}
         <p>{{ _('You are connected on the Sharly Chess server and have full administration privileges.') }}</p>
-    {% elif client.account.anonymous and active_user_account_options %}
+    {% elif client.account.anonymous and not loginable_user_account_options %}
+        {% call components.section_heading() %}{{ _('Not logged in') }}{% endcall %}
+        <p>{{ _('No account can be used to log in to this event.') }}</p>
+    {% elif client.account.anonymous %}
         {% call components.section_heading() %}{{ _('Not logged in') }}{% endcall %}
         <form
             id="modal-form"
@@ -65,7 +68,7 @@
                     {{ admin_macros.select_input(
                         name='account_id',
                         label=_('%(string)s:', string=_('Account')),
-                        select_options=active_user_account_options,
+                        select_options=loginable_user_account_options,
                         data=data, errors=errors
                     ) }}
                 </div>

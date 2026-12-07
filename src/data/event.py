@@ -1785,6 +1785,16 @@ class Event:
         )
 
     @property
+    def sorted_loginable_user_accounts(self) -> list[Account]:
+        """The active user accounts that have a password, i.e. that can be used
+        to log in."""
+        return [
+            account
+            for account in self.sorted_active_user_accounts
+            if account.password_hash
+        ]
+
+    @property
     def administrator_account(self) -> Account:
         return self.accounts_by_id[Account.ADMINISTRATOR_ID]
 

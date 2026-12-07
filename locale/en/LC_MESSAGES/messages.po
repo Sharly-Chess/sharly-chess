@@ -6883,6 +6883,9 @@ msgstr ""
 msgid "No acceleration."
 msgstr ""
 
+msgid "No account can be used to log in to this event."
+msgstr ""
+
 msgid "No accounts"
 msgstr ""
 

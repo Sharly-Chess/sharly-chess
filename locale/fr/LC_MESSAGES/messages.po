@@ -6883,6 +6883,9 @@ msgstr "Aucune table Scheveningen n'est disponible pour un tournoi de cette tail
 msgid "No acceleration."
 msgstr "Pas d'accélération."
 
+msgid "No account can be used to log in to this event."
+msgstr "Aucun compte ne permet de se connecter à cet évènement."
+
 msgid "No accounts"
 msgstr "Aucun compte"
 
