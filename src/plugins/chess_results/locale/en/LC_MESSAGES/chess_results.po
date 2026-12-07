@@ -1,13 +1,41 @@
+#, python-format
+msgid "%(num)d tournament"
+msgid_plural "%(num)d tournaments"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid ""
-"- the number of the tournament and the identifier of its creator configured on the tournament;\n"
 "- the tournament uploaded on demand from its card, or automatically as soon as its data changes;\n"
+"- new tournaments uploaded for you or one of your organisers, once signed in to Sharly-Chess.com, which keeps the list of them;\n"
 "- a link to the page of the tournament on Chess-Results.com."
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+#, python-format
+msgid "Already attached to the event %(event)s on this computer."
+msgstr ""
+
+msgid "Attach"
+msgstr ""
+
+msgid "Attach a Chess-Results.com tournament"
+msgstr ""
+
+msgid "Attach an existing tournament"
 msgstr ""
 
 msgid "Auto-upload disabled"
 msgstr ""
 
 msgid "Auto-upload enabled"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Change"
 msgstr ""
 
 msgid "Chess-Results"
@@ -23,7 +51,17 @@ msgstr ""
 msgid "Chess-Results.com publishes the pairings and the standings of tournaments all over the world."
 msgstr ""
 
+msgid "Chess-Results.com refused the tournament attached: it was created under another creator ID. Choose the owner it was uploaded for, then attach it again"
+msgstr ""
+
 msgid "Chess-Results.com upload"
+msgstr ""
+
+#, python-format
+msgid "Choose the tournament on Chess-Results.com the uploads of %(tournament)s update instead of creating a new one."
+msgstr ""
+
+msgid "Choose who the tournaments are uploaded for."
 msgstr ""
 
 msgid "Close"
@@ -32,10 +70,31 @@ msgstr ""
 msgid "Configuration page of the tournament."
 msgstr ""
 
+#, python-format
+msgid "Creator ID %(id)s"
+msgstr ""
+
+#, python-format
+msgid "Creator ID %(id)s on Chess-Results.com."
+msgstr ""
+
 msgid "E.g.: €1000 in prizes, FIDE rated, 2 byes 1/2 possible."
 msgstr ""
 
+msgid "Each tournament is created on Chess-Results.com under the creator ID of its owner, which cannot be changed afterwards."
+msgstr ""
+
 msgid "Failure"
+msgstr ""
+
+msgid "For a tournament deleted on Chess-Results.com: the next upload creates a new one."
+msgstr ""
+
+#, python-format
+msgid "Forget tournament %(tnr)s on Chess-Results.com? The next upload creates a new tournament with a new address. Delete the old one on Chess-Results.com if it is still there."
+msgstr ""
+
+msgid "Give the number of the tournament, the one in its address (chess-results.com/tnr123456.aspx):"
 msgstr ""
 
 msgid "Last upload"
@@ -43,6 +102,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Last upload attempt failed on {last_attempt_date} at {last_attempt_time} (details: {details})."
+msgstr ""
+
+#, python-format
+msgid "Me (%(name)s)"
 msgstr ""
 
 msgid "Modified"
@@ -58,7 +121,42 @@ msgstr ""
 msgid "No changes detected since the last upload."
 msgstr ""
 
+msgid "No thanks"
+msgstr ""
+
+#, python-format
+msgid "No. %(tnr)s"
+msgstr ""
+
+#, python-format
+msgid "No. %(tnr)s, creator ID %(id)s"
+msgstr ""
+
+msgid "Not in your Sharly-Chess.com accounts"
+msgstr ""
+
+msgid "Not now"
+msgstr ""
+
+msgid "Not uploaded yet"
+msgstr ""
+
+msgid "Number on Chess-Results.com:"
+msgstr ""
+
+msgid "On Chess-Results.com"
+msgstr ""
+
 msgid "Ongoing"
+msgstr ""
+
+msgid "Only the administrator of this computer can sign it in."
+msgstr ""
+
+msgid "Or give the number of another tournament, the one in its address (chess-results.com/tnr123456.aspx):"
+msgstr ""
+
+msgid "Owner"
 msgstr ""
 
 msgid "Pending"
@@ -70,13 +168,53 @@ msgstr ""
 msgid "Remark:"
 msgstr ""
 
+msgid "Save"
+msgstr ""
+
 msgid "Scan to access the tournament on Chess-Results.com."
+msgstr ""
+
+msgid "Sharly-Chess.com could not be reached, it will be tried again"
+msgstr ""
+
+msgid "Sharly-Chess.com could not be reached."
+msgstr ""
+
+msgid "Sharly-Chess.com refused the request."
+msgstr ""
+
+msgid "Sign in to Sharly-Chess.com"
+msgstr ""
+
+msgid "Sign out of Sharly-Chess.com"
 msgstr ""
 
 msgid "State:"
 msgstr ""
 
 msgid "Statuses"
+msgstr ""
+
+msgid "The number of the tournament on Chess-Results.com is a whole number."
+msgstr ""
+
+#, python-brace-format
+msgid "The tournament is attached to tournament {tnr} on Chess-Results.com: the next upload updates it."
+msgstr ""
+
+msgid "The tournament will be uploaded to Chess-Results.com as a new tournament."
+msgstr ""
+
+msgid "The tournaments of this event are uploaded for its organiser on Sharly-Chess.com:"
+msgstr ""
+
+msgid "The tournaments of this event are uploaded for:"
+msgstr ""
+
+msgid "This tournament belongs on Sharly-Chess.com to an owner your account may not upload for."
+msgstr ""
+
+msgid "To upload a new tournament, sign in to Sharly-Chess.com. Your Chess-Results.com tournaments are then kept in your account, so that you can still reach them if this computer or the event is lost. The tournaments already on Chess-Results.com keep uploading without signing in."
 msgstr ""
 
 msgid "Tournament"
@@ -100,6 +238,9 @@ msgstr ""
 msgid "Tournament upload has been planned."
 msgstr ""
 
+msgid "Tournaments uploaded to Chess-Results.com from this computer are not in a Sharly-Chess.com account yet. Choose who each event was uploaded for: its tournaments keep the creator ID they were created under, which the arbiters of that owner will see."
+msgstr ""
+
 msgid "Transfer"
 msgstr ""
 
@@ -110,6 +251,9 @@ msgid "Upload"
 msgstr ""
 
 msgid "Upload all tournaments"
+msgstr ""
+
+msgid "Upload as a new tournament"
 msgstr ""
 
 #, python-format
@@ -125,12 +269,35 @@ msgstr ""
 msgid "You are not allowed to publish results."
 msgstr ""
 
+msgid "another computer is creating this tournament on Chess-Results.com, it will be tried again"
+msgstr ""
+
+msgid "choose who the tournaments are uploaded for in the Chess-Results.com window"
+msgstr ""
+
 msgid "consult the logs"
+msgstr ""
+
+#, python-format
+msgid "creator ID %(id)s"
+msgstr ""
+
+msgid "creator ID given with the first tournament"
 msgstr ""
 
 msgid "no internet connection"
 msgstr ""
 
+msgid "sign in to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament"
+msgstr ""
+
+msgid "the tournament belongs on Sharly-Chess.com to an owner your account may not upload for"
+msgstr ""
+
 msgid "tournament finished, upload no longer possible"
+msgstr ""
+
+#, python-brace-format
+msgid "{count} tournament(s) added to Sharly-Chess.com."
 msgstr ""
 
