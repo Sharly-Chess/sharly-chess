@@ -46,6 +46,9 @@
         <th>
             {{ _('Tournament') }}
         </th>
+        <th>
+            {{ _('On Chess-Results.com') }}
+        </th>
         <th class="text-center">
             {{ _('Statuses') }}
         </th>
@@ -78,6 +81,20 @@
                 </td>
                 <td style="width: 0;" class="text-nowrap">
                     {{ tournament.name }}
+                </td>
+                <td class="small">
+                    {% if plugin_data.tnr %}
+                        {% set owner_name, creator_id, owners_known = cr_utils.tournament_owner(tournament) %}
+                        <div>{{ _('No. %(tnr)s', tnr=plugin_data.tnr) }}</div>
+                        <div class="text-body-secondary">{{ _('Creator ID %(id)s', id=creator_id) }}</div>
+                        {% if owner_name %}
+                            <div class="text-body-secondary">{{ owner_name }}</div>
+                        {% elif owners_known %}
+                            <div class="text-body-secondary">{{ _('Not in your Sharly-Chess.com accounts') }}</div>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-body-secondary">{{ _('Not uploaded yet') }}</span>
+                    {% endif %}
                 </td>
                 <td id="tournament-upload-statuses-{{ tournament.id }}" class="text-center">
                     {% include '/chess_results_tournament_statuses.html' %}

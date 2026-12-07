@@ -8,6 +8,7 @@
         alt=""
     />
 {% endset %}
+{% set chess_results_tnr = cr_utils.get_tournament_plugin_data(tournament).tnr %}
 {% call components.submenu(_('Chess-Results.com'), leading=chess_results_logo) %}
         {{ components.menu_item(
             _('Upload to Chess-Results.com'),
@@ -24,5 +25,42 @@
                 'hx-indicator': '#please-wait',
             },
         ) }}
+        {% if chess_results_tnr %}
+            {{ components.menu_item(
+                _('Upload as a new tournament'),
+                icon='bi-arrow-counterclockwise',
+                allowed=client.can_publish_results,
+                reason=_('You are not allowed to publish results.'),
+                tooltip=_('For a tournament deleted on Chess-Results.com: the next upload creates a new one.'),
+                attrs={
+                    'hx-post': url_for(
+                        'chess-results-forget-tournament',
+                        event_uniq_id=admin_event.uniq_id,
+                        tournament_id=tournament.id
+                    ),
+                    'hx-target': 'body',
+                    'hx-indicator': '#please-wait',
+                    'hx-confirm': _(
+                        'Forget tournament %(tnr)s on Chess-Results.com? The next upload '
+                        'creates a new tournament with a new address. Delete the old one '
+                        'on Chess-Results.com if it is still there.',
+                        tnr=chess_results_tnr,
+                    ),
+                },
+            ) }}
+        {% else %}
+            {{ components.menu_item(
+                _('Attach an existing tournament'),
+                icon='bi-link-45deg',
+                url=url_for(
+                    'chess-results-attach-tournament-modal',
+                    event_uniq_id=admin_event.uniq_id,
+                    tournament_id=tournament.id
+                ),
+                modal=true,
+                allowed=client.can_publish_results,
+                reason=_('You are not allowed to publish results.'),
+            ) }}
+        {% endif %}
 {% endcall %}
 {% endif %}

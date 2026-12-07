@@ -1,0 +1,183 @@
+{% import '/admin/components/macros.j2' as components with context %}
+
+{% macro owner_select(name, selected_key) %}
+    <select name="{{ name }}" class="form-select form-select-sm w-auto sharly-chess-select2 inline-select2" aria-label="{{ _('Owner') }}">
+        {% for owner in cr_owners %}
+            <option value="{{ owner.key }}" {% if owner.key == selected_key %}selected{% endif %}>
+                {% if owner.type == 'user' %}
+                    {{ _('Me (%(name)s)', name=owner.name) }}
+                {% else %}
+                    {{ owner.name }}
+                {% endif %}
+            </option>
+        {% endfor %}
+    </select>
+{% endmacro %}
+
+<div id="cr-account-panel" class="mb-3">
+    {% if not cr_signed_in %}
+        {% call components.note('info') %}
+            <p class="mb-2">
+                {{ _(
+                    'To upload a new tournament, sign in to Sharly-Chess.com. '
+                    'Your Chess-Results.com tournaments are then kept in your '
+                    'account, so that you can still reach them if this computer '
+                    'or the event is lost. The tournaments already on '
+                    'Chess-Results.com keep uploading without signing in.'
+                ) }}
+            </p>
+            {{ components.button(
+                _('Sign in to Sharly-Chess.com'),
+                kind='primary',
+                icon='bi-box-arrow-in-right',
+                size='sm',
+                href=url_for('account-sign-in') ~ '?next=' ~ (cr_account_return_url | urlencode),
+                allowed=client.can_manage_application_settings,
+                reason=_('Only the administrator of this computer can sign it in.'),
+            ) }}
+        {% endcall %}
+    {% elif cr_site_error and not cr_owner and not cr_linked_slug %}
+        {{ components.note('warning', cr_site_error) }}
+    {% else %}
+        {% macro creator_id_text(owner) -%}
+            {%- if owner and owner.creator_id -%}
+                {{ _('creator ID %(id)s', id=owner.creator_id) }}
+            {%- else -%}
+                {{ _('creator ID given with the first tournament') }}
+            {%- endif -%}
+        {%- endmacro %}
+        {% set sign_out_link %}
+            {% if client.can_manage_application_settings %}
+                <a
+                    class="small ms-auto"
+                    href="{{ url_for('account-sign-out') }}?next={{ cr_account_return_url | urlencode }}"
+                >{{ _('Sign out of Sharly-Chess.com') }}</a>
+            {% endif %}
+        {% endset %}
+        {% if cr_linked_slug %}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span>
+                    {{ _('The tournaments of this event are uploaded for its organiser on Sharly-Chess.com:') }}
+                    <strong>{{ cr_linked_organiser.name if cr_linked_organiser else cr_linked_slug }}</strong>
+                    ({{ creator_id_text(cr_linked_organiser) }})
+                </span>
+                {{ sign_out_link }}
+            </div>
+        {% elif cr_choosing_owner and cr_owners %}
+            <form
+                class="d-flex flex-wrap align-items-center gap-2"
+                hx-post="{{ url_for('chess-results-set-owner', event_uniq_id=admin_event.uniq_id) }}"
+                hx-target="#cr-account-panel"
+                hx-swap="outerHTML"
+                hx-disabled-elt="find button"
+            >
+                <label class="form-label mb-0">{{ _('The tournaments of this event are uploaded for:') }}</label>
+                {{ owner_select('owner', cr_owner.key if cr_owner else cr_suggested_owner_key) }}
+                {{ components.button(_('Save'), kind='primary', icon='bi-check-lg', size='sm', type='submit') }}
+                {% if cr_owner %}
+                    {{ components.button(
+                        _('Cancel'),
+                        kind='secondary',
+                        size='sm',
+                        attrs={
+                            'hx-get': url_for('chess-results-account-panel', event_uniq_id=admin_event.uniq_id),
+                            'hx-target': '#cr-account-panel',
+                            'hx-swap': 'outerHTML',
+                        },
+                    ) }}
+                {% endif %}
+            </form>
+            <div class="form-text">
+                {{ _('Each tournament is created on Chess-Results.com under the creator ID of its owner, which cannot be changed afterwards.') }}
+            </div>
+        {% elif cr_owner %}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span>
+                    {{ _('The tournaments of this event are uploaded for:') }}
+                    <strong>{{ cr_owner.name }}</strong>
+                    ({{ creator_id_text(cr_owner) }})
+                </span>
+                {% if not cr_owner_locked %}
+                    {{ components.button(
+                        _('Change'),
+                        icon='bi-pencil-fill',
+                        size='sm',
+                        attrs={
+                            'hx-get': url_for('chess-results-account-panel', event_uniq_id=admin_event.uniq_id) ~ '?choose=true',
+                            'hx-target': '#cr-account-panel',
+                            'hx-swap': 'outerHTML',
+                        },
+                    ) }}
+                {% endif %}
+                {{ sign_out_link }}
+            </div>
+        {% endif %}
+
+        {% if cr_adoption_offered and cr_owners %}
+            {% call components.note('info', class='mt-3') %}
+                <p class="mb-2">
+                    {{ _(
+                        'Tournaments uploaded to Chess-Results.com from this computer are not in a '
+                        'Sharly-Chess.com account yet. Choose who each event was uploaded for: its '
+                        'tournaments keep the creator ID they were created under, which the arbiters '
+                        'of that owner will see.'
+                    ) }}
+                </p>
+                <form
+                    hx-post="{{ url_for('chess-results-adopt', event_uniq_id=admin_event.uniq_id) }}"
+                    hx-target="#cr-account-panel"
+                    hx-swap="outerHTML"
+                    hx-disabled-elt="find button"
+                    hx-indicator="#please-wait"
+                >
+                    <table class="table table-sm mb-2">
+                        <tbody>
+                            {% for adoption_event in cr_adoption_offered %}
+                                {% set default_key = adoption_event.default_owner_key(cr_owners) %}
+                                <tr>
+                                    <td class="align-middle">
+                                        {{ adoption_event.name }}
+                                        <span class="small text-body-secondary">
+                                            ({{ ngettext('%(num)d tournament', '%(num)d tournaments', adoption_event.tournament_ids | length) }})
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <select
+                                            name="owner_{{ adoption_event.uniq_id }}"
+                                            class="form-select form-select-sm w-auto d-inline-block sharly-chess-select2 inline-select2"
+                                            aria-label="{{ _('Owner') }}"
+                                        >
+                                            <option value="">{{ _('Not now') }}</option>
+                                            {% for owner in cr_owners %}
+                                                <option value="{{ owner.key }}" {% if owner.key == default_key %}selected{% endif %}>
+                                                    {% if owner.type == 'user' %}
+                                                        {{ _('Me (%(name)s)', name=owner.name) }}
+                                                    {% else %}
+                                                        {{ owner.name }}
+                                                    {% endif %}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <div class="d-flex flex-wrap gap-2">
+                        {{ components.button(_('Add'), kind='primary', icon='bi-plus-lg', size='sm', type='submit') }}
+                        {{ components.button(
+                            _('No thanks'),
+                            kind='secondary',
+                            size='sm',
+                            attrs={
+                                'hx-post': url_for('chess-results-dismiss-adoption', event_uniq_id=admin_event.uniq_id),
+                                'hx-target': '#cr-account-panel',
+                                'hx-swap': 'outerHTML',
+                            },
+                        ) }}
+                    </div>
+                </form>
+            {% endcall %}
+        {% endif %}
+    {% endif %}
+</div>

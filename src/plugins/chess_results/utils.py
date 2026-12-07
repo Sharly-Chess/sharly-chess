@@ -4,10 +4,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 import os
+import random
 from io import StringIO
 from logging import Logger
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Self, TYPE_CHECKING
+from uuid import uuid4
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.backends import default_backend
@@ -32,6 +34,12 @@ from plugins.chess_results.chess_results_upload_status import (
     UpToDateCRUploadStatus,
     OngoingCRUploadStatus,
     PendingCRUploadStatus,
+    AccountRequiredFailureCRUploadStatus,
+    OwnerRequiredFailureCRUploadStatus,
+    AccountFailureCRUploadStatus,
+    ClaimConflictFailureCRUploadStatus,
+    NotAllowedFailureCRUploadStatus,
+    AttachMismatchFailureCRUploadStatus,
     FinishedFailureCRUploadStatus,
 )
 from plugins.utils import PluginData, PluginUtils
@@ -39,6 +47,12 @@ from utils.date_time import format_datetime
 from utils.entity import EntityManager
 from web.controllers.base_controller import WebContext
 
+
+if TYPE_CHECKING:
+    from plugins.chess_results.chess_results_account import (
+        CROwner,
+        CRTournamentRecord,
+    )
 
 logger: Logger = get_logger()
 
@@ -255,6 +269,241 @@ class CRUtils:
             statuses.append(PendingCRUploadStatus())
         return statuses
 
+    @staticmethod
+    def linked_organiser_slug(event: Event) -> str | None:
+        """The organiser of the event on Sharly-Chess.com, when the event is
+        linked to it."""
+        sce_plugin_data = event.plugin_data.get('sce')
+        if not getattr(sce_plugin_data, 'id', None):
+            return None
+        slug = getattr(sce_plugin_data, 'organiser_slug', None)
+        return slug if isinstance(slug, str) else None
+
+    @classmethod
+    def owner_locked(cls, event: Event) -> bool:
+        """Whether the owner of the event can no longer change: once one of
+        its tournaments is on Chess-Results.com, under the owner's creator ID
+        for good."""
+        return any(
+            cls.get_tournament_plugin_data(tournament).tnr
+            for tournament in event.tournaments
+        )
+
+    @classmethod
+    def tournament_owner(
+        cls, tournament: Tournament
+    ) -> tuple[str | None, str | None, bool]:
+        """Who the tournament belongs to on Sharly-Chess.com, its creator ID,
+        and whether the list the owner is read from is known.
+
+        The owner is read from the list last fetched from the site, without
+        waiting for it: a list a couple of minutes old is read again in the
+        background, and the page drawn again once it has been. When there is
+        no list, nothing is said of the owner rather than that there is none.
+        """
+        from plugins.chess_results.chess_results_account import CRAccount
+
+        from plugins.chess_results.chess_results_background_uploader import (
+            CRBackgroundUploader,
+        )
+
+        plugin_data = cls.get_tournament_plugin_data(tournament)
+        if not plugin_data.tnr:
+            return None, None, False
+        CRAccount.refresh_tournaments_if_stale(
+            CRBackgroundUploader.publish_upload_event
+        )
+        by_tnr = CRAccount.cached_tournaments_by_tnr()
+        recorded = by_tnr.get(plugin_data.tnr) if by_tnr is not None else None
+        if recorded:
+            return recorded.owner_name, recorded.creator_id, True
+        return None, plugin_data.creator_id, by_tnr is not None
+
+    @staticmethod
+    def is_linked(tournament: Tournament) -> bool:
+        """Whether the tournament is one of an event on Sharly-Chess.com, and so
+        belongs to the event's organiser."""
+        return bool(getattr(tournament.plugin_data.get('sce'), 'id', None))
+
+    @classmethod
+    def source_key(cls, tournament: Tournament) -> str:
+        """What the site knows this tournament by, the same on every computer
+        that holds it.
+
+        A tournament connected to Sharly-Chess.com is known by its id there,
+        which every computer connected to the event shares. Any other is known
+        by an identifier its event carries, which a copy of the event file
+        keeps.
+        """
+        sce_plugin_data = tournament.plugin_data.get('sce')
+        if sce_id := getattr(sce_plugin_data, 'id', None):
+            return f'sce:{sce_id}'
+        event_plugin_data = cls.get_event_plugin_data(tournament.event)
+        if not event_plugin_data.source_uniq_id:
+            event_plugin_data.source_uniq_id = uuid4().hex
+            cls.update_event_plugin_data(tournament.event, event_plugin_data)
+        return f'event:{event_plugin_data.source_uniq_id}:{tournament.id}'
+
+    @classmethod
+    def tournament_record(cls, tournament: Tournament) -> CRTournamentRecord:
+        from plugins.chess_results.chess_results_account import CRTournamentRecord
+
+        plugin_data = cls.get_tournament_plugin_data(tournament)
+        assert plugin_data.tnr and plugin_data.creator_id
+        return CRTournamentRecord(
+            tnr=plugin_data.tnr,
+            creator_id=plugin_data.creator_id,
+            name=tournament.full_name,
+            start_date=tournament.start_date,
+            end_date=tournament.stop_date,
+            source_key=cls.source_key(tournament),
+        )
+
+    @classmethod
+    def forget_tournament(cls, tournament: Tournament) -> None:
+        """Lets go of the tournament on Chess-Results.com, so that the next
+        upload creates a new one.
+
+        The site is told the old one is gone, so that it leaves the owner's
+        list rather than being offered again to the other computers holding
+        the tournament.
+        """
+        from plugins.chess_results.chess_results_account import CRAccount
+        from web.sharly_chess_account import (
+            AccountRefusedError,
+            AccountSiteUnreachableError,
+            is_signed_in,
+        )
+
+        plugin_data = cls.get_tournament_plugin_data(tournament)
+        if plugin_data.tnr and is_signed_in():
+            try:
+                CRAccount.mark_deleted(plugin_data.tnr)
+            except (AccountSiteUnreachableError, AccountRefusedError) as e:
+                logger.info('The site could not be told of the deletion: %s', e)
+        plugin_data.tnr = None
+        plugin_data.creator_id = None
+        plugin_data.account_recorded = False
+        plugin_data.attached_unconfirmed = False
+        plugin_data.last_upload_at = None
+        plugin_data.upload_failure_id = None
+        cls.update_tournament_plugin_data(tournament, plugin_data)
+
+    @classmethod
+    def attach_tournament(cls, tournament: Tournament, tnr: str) -> None:
+        """Connects the tournament to one already on Chess-Results.com.
+
+        Chess-Results does not say who created a tournament. The site is asked
+        first, since it knows the creator ID of every tournament uploaded for an
+        account; otherwise the tournament is attached under the ID it was most
+        likely created with: the owner's when the event has one, this
+        computer's otherwise. Until it has been uploaded once, a refusal from
+        Chess-Results is reported rather than taken for a deletion.
+
+        Raises `AccountRefusedError` when the site says the tournament belongs
+        to an owner the account may not act for.
+        """
+        from plugins.chess_results.chess_results_account import CRAccount
+        from web.sharly_chess_account import (
+            AccountRefusedError,
+            AccountSiteUnreachableError,
+            is_signed_in,
+        )
+
+        creator_id: str | None = None
+        recorded = False
+        if is_signed_in():
+            try:
+                found = CRAccount.lookup(tnr)
+                creator_id = found.creator_id if found else None
+                recorded = found is not None
+            except AccountSiteUnreachableError as e:
+                logger.info('The site could not be asked about %s: %s', tnr, e)
+            except AccountRefusedError as e:
+                if e.status_code == 403:
+                    raise
+                logger.info('The site could not be asked about %s: %s', tnr, e)
+        if creator_id is None:
+            owner = cls.get_event_plugin_data(tournament.event).owner
+            creator_id = (
+                owner.creator_id if owner else None
+            ) or cls.install_creator_id(create=True)
+        plugin_data = cls.get_tournament_plugin_data(tournament)
+        plugin_data.tnr = tnr
+        plugin_data.creator_id = creator_id
+        plugin_data.account_recorded = recorded
+        plugin_data.attached_unconfirmed = True
+        plugin_data.last_upload_at = None
+        plugin_data.upload_failure_id = None
+        cls.update_tournament_plugin_data(tournament, plugin_data)
+
+    @staticmethod
+    def events_attached_by_tnr(except_event_uniq_id: str) -> dict[str, str]:
+        """The names of the other events of this computer, by the numbers on
+        Chess-Results.com their tournaments upload to."""
+        from data.loader import EventLoader
+
+        events: dict[str, str] = {}
+        for event_uniq_id in EventLoader().event_uniq_ids:
+            if event_uniq_id == except_event_uniq_id:
+                continue
+            try:
+                with EventDatabase(event_uniq_id) as database:
+                    stored_event = database.load_stored_event()
+            except Exception as e:
+                logger.warning('Event [%s] could not be read: %s', event_uniq_id, e)
+                continue
+            for stored_tournament in stored_event.stored_tournaments:
+                tnr = ChessResultsTournamentPluginData.from_stored_value(
+                    stored_tournament.plugin_data.get(PLUGIN_NAME, {})
+                ).tnr
+                if tnr:
+                    events.setdefault(tnr, stored_event.name)
+        return events
+
+    @staticmethod
+    def install_creator_id(create: bool = False) -> str | None:
+        """The creator ID this computer drew at random before uploads were tied
+        to an account, drawn now if asked and there is none yet."""
+        from plugins.manager import plugin_manager
+
+        plugin = plugin_manager.plugins_by_id[PLUGIN_NAME]
+        plugin_data = plugin.get_plugin_data()
+        assert isinstance(plugin_data, ChessResultsConfigPluginData)
+        if plugin_data.creator_id or not create:
+            return plugin_data.creator_id
+        plugin_data.creator_id = str(random.randint(1, 2**16 - 1))
+        CRUtils.update_config_plugin_data(plugin_data)
+        return plugin_data.creator_id
+
+    @classmethod
+    def last_owner_key(cls) -> str | None:
+        from plugins.manager import plugin_manager
+
+        plugin_data = plugin_manager.plugins_by_id[PLUGIN_NAME].get_plugin_data()
+        assert isinstance(plugin_data, ChessResultsConfigPluginData)
+        return plugin_data.last_owner_key
+
+    @classmethod
+    def set_last_owner_key(cls, owner_key: str) -> None:
+        from plugins.manager import plugin_manager
+
+        plugin_data = plugin_manager.plugins_by_id[PLUGIN_NAME].get_plugin_data()
+        assert isinstance(plugin_data, ChessResultsConfigPluginData)
+        plugin_data.last_owner_key = owner_key
+        cls.update_config_plugin_data(plugin_data)
+
+    @staticmethod
+    def update_config_plugin_data(plugin_data: ChessResultsConfigPluginData) -> None:
+        from database.sqlite.config.config_database import ConfigDatabase
+        from plugins.manager import plugin_manager
+
+        plugin = plugin_manager.plugins_by_id[PLUGIN_NAME]
+        with ConfigDatabase(write=True) as config_database:
+            stored_plugin = plugin.context.stored_plugin
+            stored_plugin.plugin_data = plugin_data.to_stored_value()
+            config_database.update_stored_plugin(stored_plugin)
+
 
 CRUtils.load_credentials()
 
@@ -265,22 +514,39 @@ class CRUploadFailureStatusManager(EntityManager[FailureCRUploadStatus]):
             NetworkFailureCRUploadStatus,
             UnexpectedFailureCRUploadStatus,
             FinishedFailureCRUploadStatus,
+            AccountRequiredFailureCRUploadStatus,
+            OwnerRequiredFailureCRUploadStatus,
+            AccountFailureCRUploadStatus,
+            ClaimConflictFailureCRUploadStatus,
+            NotAllowedFailureCRUploadStatus,
+            AttachMismatchFailureCRUploadStatus,
         ]
 
 
 @dataclass
 class ChessResultsConfigPluginData(PluginData):
+    #: The creator ID this computer drew at random before uploads were tied to
+    #: a Sharly-Chess.com account, kept for the tournaments uploaded under it.
     creator_id: str | None = None
+    #: The offer to add the tournaments uploaded from this computer to an
+    #: account has been turned down.
+    adoption_dismissed: bool = False
+    #: The owner chosen last, suggested for the next event.
+    last_owner_key: str | None = None
 
     @classmethod
     def from_stored_value(cls, stored_value: dict[str, Any]) -> Self:
         return cls(
             creator_id=stored_value.get('creator_id'),
+            adoption_dismissed=stored_value.get('adoption_dismissed', False),
+            last_owner_key=stored_value.get('last_owner_key'),
         )
 
     def to_stored_value(self) -> dict[str, Any]:
         return {
             'creator_id': self.creator_id,
+            'adoption_dismissed': self.adoption_dismissed,
+            'last_owner_key': self.last_owner_key,
         }
 
     @classmethod
@@ -292,6 +558,10 @@ class ChessResultsConfigPluginData(PluginData):
     ) -> Self:
         return cls(
             creator_id=WebContext.form_data_to_str(data, 'creator_id'),
+            adoption_dismissed=(
+                previous_object.adoption_dismissed if previous_object else False
+            ),
+            last_owner_key=previous_object.last_owner_key if previous_object else None,
         )
 
     def to_form_data(self, action: str | None = None) -> dict[str, str]:
@@ -306,18 +576,57 @@ class ChessResultsConfigPluginData(PluginData):
 class ChessResultsEventPluginData(PluginData):
     remark: str | None = None
     state: int | None = None
+    #: Who the new tournaments of the event are uploaded for on
+    #: Sharly-Chess.com (a person or an organiser), and its creator ID.
+    owner_type: str | None = None
+    owner_id: str | None = None
+    owner_name: str | None = None
+    owner_creator_id: str | None = None
+    #: Tells this event's tournaments from those of other events on the site,
+    #: so that two computers holding a copy of the event upload to the same
+    #: Chess-Results tournaments. It travels with the event file.
+    source_uniq_id: str | None = None
+
+    @property
+    def owner(self) -> CROwner | None:
+        from plugins.chess_results.chess_results_account import CROwner
+
+        if not self.owner_type or not self.owner_id:
+            return None
+        return CROwner(
+            type=self.owner_type,
+            id=self.owner_id,
+            name=self.owner_name or '',
+            creator_id=self.owner_creator_id,
+        )
+
+    def set_owner(self, owner: CROwner | None) -> None:
+        self.owner_type = owner.type if owner else None
+        self.owner_id = owner.id if owner else None
+        self.owner_name = owner.name if owner else None
+        self.owner_creator_id = owner.creator_id if owner else None
 
     @classmethod
     def from_stored_value(cls, stored_value: dict[str, Any]) -> Self:
         return cls(
             remark=stored_value.get('remark'),
             state=stored_value.get('state'),
+            owner_type=stored_value.get('owner_type'),
+            owner_id=stored_value.get('owner_id'),
+            owner_name=stored_value.get('owner_name'),
+            owner_creator_id=stored_value.get('owner_creator_id'),
+            source_uniq_id=stored_value.get('source_uniq_id'),
         )
 
     def to_stored_value(self) -> dict[str, Any]:
         return {
             'remark': self.remark,
             'state': self.state,
+            'owner_type': self.owner_type,
+            'owner_id': self.owner_id,
+            'owner_name': self.owner_name,
+            'owner_creator_id': self.owner_creator_id,
+            'source_uniq_id': self.source_uniq_id,
         }
 
     @classmethod
@@ -327,10 +636,14 @@ class ChessResultsEventPluginData(PluginData):
         previous_object: Self | None = None,
         action: str | None = None,
     ) -> Self:
-        return cls(
+        plugin_data = cls(
             remark=WebContext.form_data_to_str(data, 'chess_results_remark'),
             state=WebContext.form_data_to_int(data, 'chess_results_state'),
         )
+        if previous_object and action != 'clone':
+            plugin_data.set_owner(previous_object.owner)
+            plugin_data.source_uniq_id = previous_object.source_uniq_id
+        return plugin_data
 
     def to_form_data(self, action: str | None = None) -> dict[str, str]:
         return WebContext.values_dict_to_form_data(
@@ -351,6 +664,11 @@ class ChessResultsTournamentPluginData(PluginData):
     upload_failure_id: str | None = None
     remark: str | None = None
     remark_default: bool = True
+    #: The tournament is in the list of its owner on Sharly-Chess.com.
+    account_recorded: bool = False
+    #: Attached by hand to a tournament already on Chess-Results.com, and not
+    #: uploaded since: a refusal then means a wrong creator ID, not a deletion.
+    attached_unconfirmed: bool = False
 
     @property
     def last_upload_at_str(self) -> str:
@@ -373,6 +691,8 @@ class ChessResultsTournamentPluginData(PluginData):
                 stored_value.get('last_upload_attempt_at')
             ),
             upload_failure_id=stored_value.get('upload_failure_id'),
+            account_recorded=stored_value.get('account_recorded', False),
+            attached_unconfirmed=stored_value.get('attached_unconfirmed', False),
         )
 
     def to_stored_value(self) -> dict[str, Any]:
@@ -389,6 +709,8 @@ class ChessResultsTournamentPluginData(PluginData):
                 self.last_upload_attempt_at
             ),
             'upload_failure_id': self.upload_failure_id,
+            'account_recorded': self.account_recorded,
+            'attached_unconfirmed': self.attached_unconfirmed,
         }
 
     @classmethod
@@ -413,6 +735,8 @@ class ChessResultsTournamentPluginData(PluginData):
                     previous_object.last_upload_attempt_at
                 )
                 plugin_data.upload_failure_id = previous_object.upload_failure_id
+                plugin_data.account_recorded = previous_object.account_recorded
+                plugin_data.attached_unconfirmed = previous_object.attached_unconfirmed
             plugin_data.auto_upload = previous_object.auto_upload
         return plugin_data
 

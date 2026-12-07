@@ -1,7 +1,8 @@
 {% set tnr = cr_utils.get_tournament_plugin_data(tournament).tnr %}
+{% set creator_id = cr_utils.get_tournament_plugin_data(tournament).creator_id %}
 <span class="d-inline-flex align-items-center flex-wrap gap-2">
     <span class="text-nowrap">
-        {{ tnr }}
+        <span {{ macros.tooltip_attributes('', _('Creator ID %(id)s on Chess-Results.com.', id=creator_id)) }}>{{ tnr }}</span>
         <a
             href="{{ cr_utils.tournament_public_url(tournament) }}"
             target="_blank"

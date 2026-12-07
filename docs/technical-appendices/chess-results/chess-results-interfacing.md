@@ -350,3 +350,18 @@ class ChessResultsSession(Session):
         encrypted_bytes = encryptor.update(padded_data) + encryptor.finalize()
         return encrypted_bytes.hex().upper()
 ```
+
+## Notes on creator IDs in Sharly Chess
+
+These notes are not part of Herzog's specification.
+
+- **The creator ID cannot exceed 65535.** Larger values were refused by Chess-Results.com when the plugin was first written. This was established in emails with Heinz Herzog that have since been lost; it is recorded here so that it does not have to be rediscovered.
+- **Creator IDs are counted per source.** An ID used with `source=13` does not clash with the same ID used by Swiss-Manager or another application. This comes from the same lost emails.
+- **The creator ID is public.** Chess-Results.com prints it on the public page of every tournament ("Creator/Last Upload: Sharly Chess 57311"), and there is no way to search tournaments by creator.
+- **The creator ID is the only secret.** The tournament number is public (`tnrNNNN.aspx`) and the AES key ships with the application, so anyone holding a tournament's creator ID can open its settings page. A 16-bit ID can also be found by trying every value, so it gives uniqueness rather than protection.
+
+Before Sharly-Chess.com accounts, each installation drew a random creator ID (1 to 65535) on its first upload and kept it in its configuration. Random IDs collide by the birthday effect (about one chance in two at 300 installations), and an ID lost with its computer leaves its tournaments unreachable.
+
+New tournaments are now uploaded for an owner on Sharly-Chess.com, a person or an organiser, whose creator ID the site hands out once, when the owner's first tournament is created. A tournament of an event linked to Sharly-Chess.com always belongs to the event's organiser; the site enforces it from the tournament's key, whatever owner the computer sends. A creator ID cannot be changed on Chess-Results.com, so a tournament never changes owner. The site also records each tournament uploaded (number, creator ID, owner, name, dates, and a key that identifies the tournament on every computer holding it), so that its owner can still reach it and open its settings page from the site (built on the server with the same AES key), and so that a second computer holding the same tournament reuses its number instead of calling GETKEY again. Tournaments uploaded under a random ID keep that ID; the ID drawn by an installation becomes the creator ID of the person who signs in on it, when nobody else holds it, and never an organiser's, since an arbiter may have uploaded for several organisers under it.
+
+The upload has no delete command. A tournament deleted on Chess-Results.com answers the next UPLOAD with `Source-ID (Swiss-Manager Tournaments) not valid`, after which the plugin uploads it again as a new tournament; the tournament card also offers to do so by hand, in case Chess-Results.com answers otherwise.
