@@ -30,6 +30,7 @@
 - The tournaments of an event can be paired and published at once from the All tournaments button of the pairings tab, whose badge tells how many are ready: the next round of the Swiss, Keizer and knock-out tournaments is paired, deciding what becomes of their absent players as the Pair button does, and the next round of the round robins and fixed-table tournaments is published once the rounds before it are finished. The first round, a round opening a new period and a round that needs a confirmation are still paired from the page of their tournament, and a tournament left out, such as a one-off blitz, is left out again the next time (5.3.0)
 - On Linux, the pairings can again be generated on computers with an older processor (most made before 2013-2015, without AVX2), where they failed since 5.2.9 with "CPU ISA level is lower than required" (5.3.2)
 - The "Not in FIDE mode" badge is shown only in the title of the pairings tab, for the selected tournament, and next to the tournaments in the tournaments tab: the other tabs and the screens switcher no longer show it (5.3.3)
+- In a team Swiss, a round unpaired after absent teams were given a zero-point bye reads as not paired again, so it can be paired again: it still offered the complementary pairing and the unpairing, which did nothing. The byes are kept, as for the absent players of an individual tournament, and can be cancelled from the Byes list (5.3.6)
 
 ## Staff
 
