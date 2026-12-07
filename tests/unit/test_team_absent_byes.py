@@ -1,15 +1,21 @@
 """The zero-point byes of the absent teams of a team Swiss are not
 pairings: a round holding nothing else reads as not paired, so it can be
-paired again once it has been unpaired.
+paired again once it has been unpaired, and the team pairings leave them
+out.
 """
 
 import contextlib
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
+from common.exception import OptionError
+from data.access_levels.client import Client
 from data.event import Event
 from data.loader import EventLoader
+from data.print_documents.documents import TeamPairingsPrintDocument
+from data.print_documents.options import RoundPrintOption, TournamentPrintOption
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import (
@@ -150,3 +156,39 @@ def test_a_bye_given_ahead_does_not_pair_the_round(tournament: Tournament):
     tournament = _load()
     assert _byes(tournament, 2) == {'Team 1'}
     assert not tournament.round_has_pairings(2)
+
+
+def _team_pairings(tournament: Tournament) -> TeamPairingsPrintDocument:
+    event = tournament.event
+    client = Client.for_event_administrator(event)
+    values: dict[str, Any] = {
+        TournamentPrintOption.static_id(): tournament.id,
+        RoundPrintOption.static_id(): 1,
+    }
+    document_options = [
+        type(option)(event, values.get(option.id, option.default_value))
+        for option in TeamPairingsPrintDocument(client).default_options()
+    ]
+    document = TeamPairingsPrintDocument(client, document_options)
+    document.validate_options()
+    return document
+
+
+@pytest.mark.unit
+def test_the_team_pairings_leave_out_the_byes_of_the_absent_teams(
+    tournament: Tournament,
+):
+    assert tournament.generate_round_pairings(1) == ''
+    tournament = _load()
+    team_boards = _team_pairings(tournament).team_boards
+    assert len(team_boards) == (TEAM_COUNT - ABSENT_TEAMS) // 2
+    assert all(not team_board.is_bye for team_board in team_boards)
+
+
+@pytest.mark.unit
+def test_the_team_pairings_of_an_unpaired_round_are_refused(
+    tournament: Tournament,
+):
+    tournament = _pair_and_unpair(tournament)
+    with pytest.raises(OptionError):
+        _team_pairings(tournament)
