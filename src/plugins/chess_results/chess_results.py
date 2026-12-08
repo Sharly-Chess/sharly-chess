@@ -21,7 +21,7 @@ from plugins.chess_results.utils import (
     ChessResultsTournamentPluginData,
     CRUtils,
 )
-from plugins.hookspec import hookimpl
+from plugins.hookspec import hookimpl, hookspec
 from plugins.migration import PluginMigrationManager
 from plugins.utils import (
     NavDataTransferItem,
@@ -38,6 +38,14 @@ if TYPE_CHECKING:
     from data.tournament import Tournament
     from database.sqlite.event.event_store import StoredTournament
     from web.admin.collection import AdminCollectionSpec
+    from data.player import Player
+
+
+class ChessResultsPluginHooks:
+    @hookspec(firstresult=True)
+    def get_chess_results_club_name(self, player: Player) -> str | None:
+        """The name uploaded to Chess-Results.com as the club of a player,
+        in place of the name of their club."""
 
 
 class ChessResultsPlugin(Plugin[ChessResultsConfigPluginData]):
@@ -54,6 +62,10 @@ class ChessResultsPlugin(Plugin[ChessResultsConfigPluginData]):
     @property
     def description(self) -> str:
         return _('Uploading of tournaments to Chess-Results.com.')
+
+    @property
+    def hookspecs(self) -> type | None:
+        return ChessResultsPluginHooks
 
     @property
     def keywords(self) -> list[str]:

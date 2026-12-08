@@ -19,7 +19,7 @@ from data.criteria.player_filter_options import PlayerFilterOption, ClubsFilterO
 from data.criteria.player_filters import PlayerFilter, ClubPlayerFilter
 from data.event import Event
 from data.input_output import TournamentImporter
-from data.player import TournamentPlayer
+from data.player import Player, TournamentPlayer
 from data.print_documents import PlayerSplitter, IndividualTeamType, PrintOption
 from data.print_documents.documents import (
     PrintDocument,
@@ -497,6 +497,11 @@ class FRASchoolsPlugin(Plugin):
             else:
                 club = school.full_name
         papi_player.club = club
+
+    @hookimpl
+    def get_chess_results_club_name(self, player: Player) -> str | None:
+        school = FRASchoolsUtils.get_player_school(player)
+        return school.label if school else ''
 
     @hookimpl
     def augment_stored_player_from_chessevent_player(

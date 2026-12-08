@@ -28,6 +28,8 @@ from plugins.chess_results.chess_results_session import ChessResultsSession
 from plugins.chess_results.utils import CRUtils
 from plugins.ffe.ffe_tie_breaks import PapiPerformanceTieBreak
 from plugins.ffe.papi_converter import PapiConverter
+from plugins.fra_schools import PLUGIN_NAME as FRA_SCHOOLS_PLUGIN_NAME
+from plugins.fra_schools.utils import FRASchool, FRASchoolsUtils
 from tests.test_config import TestUtils
 from utils.enum import Result, RoleType
 from utils.time_control import trf25_to_pgn
@@ -217,6 +219,46 @@ class TournamentExporterTestCase(TestCase):
         assert dob_by_id[str(with_date.id)] == '20090000'
         assert dob_by_id[str(with_year.id)] == '19940000'
         assert dob_by_id[str(without.id)] == ''
+
+    def _chess_results_club_names_by_id(self) -> dict[str, str]:
+        with patch.object(CRUtils, 'encrypt', return_value='encrypted-test-sid'):
+            xml = ChessResultsSession(self.tournament).build_tournament_xml(
+                self.tournament,
+                sid='test-sid',
+                tnr='test-key',
+                creator_id='test-creator',
+                state=None,
+            )
+        return {
+            player.attrib['id']: player.attrib['clubname']
+            for player in ET.fromstring(xml).findall('./players/player')
+        }
+
+    def test_chess_results_uploads_the_club(self):
+        player = next(
+            iter(self.tournament.tournament_players_by_pairing_number.values())
+        )
+        player.stored_player.club = 'Echiquier Brestois'
+        club_names_by_id = self._chess_results_club_names_by_id()
+        assert club_names_by_id[str(player.id)] == 'Echiquier Brestois'
+
+    def test_chess_results_uploads_the_school_in_place_of_the_club(self):
+        """With the French school competitions enabled, ``clubname`` carries
+        the label of the player's school, without its code, and is empty for
+        a player without a school."""
+        self.event.stored_event.enabled_plugins = ['ffe', FRA_SCHOOLS_PLUGIN_NAME]
+        school = FRASchool(code='0291869Z', name='LA CROIX ROUGE', city='BREST')
+        school_id = FRASchoolsUtils.add_event_school(self.event, school, save=False)
+        with_school, without_school = list(
+            self.tournament.tournament_players_by_pairing_number.values()
+        )[:2]
+        with_school.stored_player.club = 'Echiquier Brestois'
+        without_school.stored_player.club = 'Echiquier Brestois'
+        FRASchoolsUtils.get_player_plugin_data(with_school).fra_school_id = school_id
+
+        club_names_by_id = self._chess_results_club_names_by_id()
+        assert club_names_by_id[str(with_school.id)] == 'LA CROIX ROUGE, BREST'
+        assert club_names_by_id[str(without_school.id)] == ''
 
     def test_chess_results_getkey_escapes_tournament_name(self):
         """A tournament name with XML metacharacters (e.g. ``R&B``) must be
