@@ -138,6 +138,9 @@ msgstr[1] ""
 msgid "Negative game-point total brought back to 0."
 msgstr ""
 
+msgid "Outside school competitions, the school of the players can be recorded for information and statistics only, leaving the club in the uploads, the printed documents and the screens."
+msgstr ""
+
 msgid "Phase"
 msgstr ""
 
@@ -171,6 +174,9 @@ msgctxt "school column header"
 msgid "School"
 msgstr ""
 
+msgid "School competition"
+msgstr ""
+
 msgid "School not specified"
 msgstr ""
 
@@ -190,6 +196,9 @@ msgstr ""
 
 #, python-format
 msgid "The database [%(database)s] was last updated over %(age)d months ago. It is preferable to update it before proceeding (Menu > Data sources)."
+msgstr ""
+
+msgid "The school of the players replaces their club in the uploads, the printed documents and the screens. Disable this option to record the school of the players for information and statistics only."
 msgstr ""
 
 msgid "The school with that code already exists."

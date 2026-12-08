@@ -14,6 +14,7 @@ from data.input_output.tournament_exporters import (
     PgnTournamentExporter,
 )
 from data.loader import EventLoader
+from data.player import TournamentPlayer
 from data.tie_breaks import TieBreakManager, TieBreak
 from data.tie_breaks.tie_breaks import (
     PointsTieBreak,
@@ -242,11 +243,15 @@ class TournamentExporterTestCase(TestCase):
         club_names_by_id = self._chess_results_club_names_by_id()
         assert club_names_by_id[str(player.id)] == 'Echiquier Brestois'
 
-    def test_chess_results_uploads_the_school_in_place_of_the_club(self):
-        """With the French school competitions enabled, ``clubname`` carries
-        the label of the player's school, without its code, and is empty for
-        a player without a school."""
+    def _enable_fra_schools(
+        self, school_competition: bool
+    ) -> tuple[TournamentPlayer, TournamentPlayer]:
+        """Enable the French schools for the event and return two players of
+        the club Echiquier Brestois, the first of them at school."""
         self.event.stored_event.enabled_plugins = ['ffe', FRA_SCHOOLS_PLUGIN_NAME]
+        FRASchoolsUtils.get_event_plugin_data(
+            self.event
+        ).school_competition = school_competition
         school = FRASchool(code='0291869Z', name='LA CROIX ROUGE', city='BREST')
         school_id = FRASchoolsUtils.add_event_school(self.event, school, save=False)
         with_school, without_school = list(
@@ -255,10 +260,41 @@ class TournamentExporterTestCase(TestCase):
         with_school.stored_player.club = 'Echiquier Brestois'
         without_school.stored_player.club = 'Echiquier Brestois'
         FRASchoolsUtils.get_player_plugin_data(with_school).fra_school_id = school_id
+        return with_school, without_school
+
+    def _papi_clubs_by_last_name(self) -> dict[str, str | None]:
+        papi_data = PapiConverter().tournament_to_papi_data(
+            self.tournament, is_ffe_upload=True
+        )
+        return {player.lastName: player.club for player in papi_data.players}
+
+    def test_school_competition_uploads_the_school_in_place_of_the_club(self):
+        """In a school competition, the club uploaded to Chess-Results and to
+        the FFE is the school of the player, and is empty for a player without
+        a school."""
+        with_school, without_school = self._enable_fra_schools(True)
 
         club_names_by_id = self._chess_results_club_names_by_id()
         assert club_names_by_id[str(with_school.id)] == 'LA CROIX ROUGE, BREST'
         assert club_names_by_id[str(without_school.id)] == ''
+
+        papi_clubs = self._papi_clubs_by_last_name()
+        assert papi_clubs[with_school.last_name] == '0291869Z LA CROIX ROUGE, BREST'
+        assert papi_clubs[without_school.last_name] == ''
+
+    def test_recorded_school_leaves_the_uploaded_club(self):
+        """Outside school competitions, the school is recorded for statistics
+        only: the club uploaded to Chess-Results and to the FFE stays the club
+        of the player."""
+        with_school, without_school = self._enable_fra_schools(False)
+
+        club_names_by_id = self._chess_results_club_names_by_id()
+        assert club_names_by_id[str(with_school.id)] == 'Echiquier Brestois'
+        assert club_names_by_id[str(without_school.id)] == 'Echiquier Brestois'
+
+        papi_clubs = self._papi_clubs_by_last_name()
+        assert papi_clubs[with_school.last_name] == 'Echiquier Brestois'
+        assert papi_clubs[without_school.last_name] == 'Echiquier Brestois'
 
     def test_chess_results_getkey_escapes_tournament_name(self):
         """A tournament name with XML metacharacters (e.g. ``R&B``) must be

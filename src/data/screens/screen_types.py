@@ -1864,7 +1864,7 @@ class PlayersScreenType(ScreenType):
         return (
             plugin_manager.hook_for_event(
                 event, 'get_default_players_screen_player_format'
-            )()
+            )(event=event)
             or PlayersScreenPlayerFormat.NAME_RATING_TYPE_POINTS
         )
 
@@ -1873,7 +1873,7 @@ class PlayersScreenType(ScreenType):
         return (
             plugin_manager.hook_for_event(
                 event, 'get_default_players_screen_board_format'
-            )()
+            )(event=event)
             or PlayersScreenBoardFormat.FULL
         )
 
@@ -1882,7 +1882,7 @@ class PlayersScreenType(ScreenType):
         return (
             plugin_manager.hook_for_event(
                 event, 'get_default_players_screen_opponent_format'
-            )()
+            )(event=event)
             or PlayersScreenOpponentFormat.NAME_RATING_TYPE_POINTS
         )
 
@@ -1890,9 +1890,9 @@ class PlayersScreenType(ScreenType):
     def default_columns(event: Event) -> int | None:
         return cast(
             int | None,
-            plugin_manager.hook_for_event(
-                event, 'get_default_players_screen_columns'
-            )(),
+            plugin_manager.hook_for_event(event, 'get_default_players_screen_columns')(
+                event=event
+            ),
         )
 
     @override

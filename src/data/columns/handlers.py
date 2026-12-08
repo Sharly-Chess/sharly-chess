@@ -72,7 +72,7 @@ class PlayerColumnHandler:
         columns = [column_type(self.usage) for column_type in column_types]
         plugin_manager.hook_for_event(
             self.event, 'alter_print_and_screen_player_columns'
-        )(usage=self.usage, player_columns=columns)
+        )(event=self.event, usage=self.usage, player_columns=columns)
         return columns
 
     def get_player_list_columns(
@@ -407,7 +407,7 @@ class PlayersTabColumnHandler:
             RecordPlayersTabColumn(),
         ]
         plugin_manager.hook_for_event(event, 'alter_players_tab_columns')(
-            columns=columns
+            event=event, columns=columns
         )
         return {column.id: column for column in columns}
 

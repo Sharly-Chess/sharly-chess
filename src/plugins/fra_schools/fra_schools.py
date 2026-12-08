@@ -133,6 +133,11 @@ class FRASchoolsPlugin(Plugin):
                     '- the school available as a column of the players and of the '
                     'documents.'
                 ),
+                _(
+                    'Outside school competitions, the school of the players can be '
+                    'recorded for information and statistics only, leaving the club '
+                    'in the uploads, the printed documents and the screens.'
+                ),
             ]
         )
 
@@ -265,14 +270,17 @@ class FRASchoolsPlugin(Plugin):
         templates_by_section['identity'].append('/fra_schools_player_form_fields.html')
 
     @hookimpl(trylast=True)
-    def alter_players_tab_columns(self, columns: list[PlayersTabColumn]) -> None:
-        for column in columns:
-            if column.__class__ in [
-                FederationPlayersTabColumn,
-                FfeLeaguePlayersTabColumn,
-                ClubPlayersTabColumn,
-            ]:
-                column.is_default_visible = False
+    def alter_players_tab_columns(
+        self, event: Event, columns: list[PlayersTabColumn]
+    ) -> None:
+        if FRASchoolsUtils.is_school_competition(event):
+            for column in columns:
+                if column.__class__ in [
+                    FederationPlayersTabColumn,
+                    FfeLeaguePlayersTabColumn,
+                    ClubPlayersTabColumn,
+                ]:
+                    column.is_default_visible = False
         PluginUtils.insert_on_isinstance(
             columns,
             FraSchoolsPlayersTabColumn(),
@@ -298,19 +306,33 @@ class FRASchoolsPlugin(Plugin):
     # ---------------------------------------------------------------------------------
 
     @hookimpl
-    def get_default_players_screen_player_format(self) -> PlayersScreenPlayerFormat:
+    def get_default_players_screen_player_format(
+        self, event: Event
+    ) -> PlayersScreenPlayerFormat | None:
+        if not FRASchoolsUtils.is_school_competition(event):
+            return None
         return PlayersScreenPlayerFormat.NAME
 
     @hookimpl
-    def get_default_players_screen_board_format(self) -> PlayersScreenBoardFormat:
+    def get_default_players_screen_board_format(
+        self, event: Event
+    ) -> PlayersScreenBoardFormat | None:
+        if not FRASchoolsUtils.is_school_competition(event):
+            return None
         return PlayersScreenBoardFormat.MINIMAL
 
     @hookimpl
-    def get_default_players_screen_opponent_format(self) -> PlayersScreenOpponentFormat:
+    def get_default_players_screen_opponent_format(
+        self, event: Event
+    ) -> PlayersScreenOpponentFormat | None:
+        if not FRASchoolsUtils.is_school_competition(event):
+            return None
         return PlayersScreenOpponentFormat.NONE
 
     @hookimpl
-    def get_default_players_screen_columns(self) -> int | None:
+    def get_default_players_screen_columns(self, event: Event) -> int | None:
+        if not FRASchoolsUtils.is_school_competition(event):
+            return None
         return 3
 
     # ---------------------------------------------------------------------------------
@@ -332,9 +354,12 @@ class FRASchoolsPlugin(Plugin):
     @hookimpl(trylast=True)
     def alter_print_and_screen_player_columns(
         self,
+        event: Event,
         usage: ColumnUsage,
         player_columns: list[TournamentPlayerTableColumn],
     ) -> None:
+        if not FRASchoolsUtils.is_school_competition(event):
+            return
         # Remove FederationColumn and LeagueColumn
         player_columns[:] = [
             col
@@ -449,8 +474,10 @@ class FRASchoolsPlugin(Plugin):
 
     @hookimpl(trylast=True)
     def insert_swiss_system_tie_break_sets(
-        self, system_sets: list[SystemTieBreakSet]
+        self, event: Event, system_sets: list[SystemTieBreakSet]
     ) -> None:
+        if not FRASchoolsUtils.is_school_competition(event):
+            return
         from data.tie_breaks import tie_breaks
         from plugins.ffe import ffe_tie_breaks
         from plugins.ffe.ffe_tie_breaks import (
@@ -488,6 +515,8 @@ class FRASchoolsPlugin(Plugin):
         tournament_player: TournamentPlayer,
         is_ffe_upload: bool,
     ) -> None:
+        if not FRASchoolsUtils.is_school_competition(tournament_player.event):
+            return
         school = FRASchoolsUtils.get_player_school(tournament_player)
         club = ''
         if school:
@@ -500,6 +529,8 @@ class FRASchoolsPlugin(Plugin):
 
     @hookimpl
     def get_chess_results_club_name(self, player: Player) -> str | None:
+        if not FRASchoolsUtils.is_school_competition(player.event):
+            return None
         school = FRASchoolsUtils.get_player_school(player)
         return school.label if school else ''
 
@@ -579,7 +610,7 @@ class FRASchoolsPlugin(Plugin):
                         school_id = FRASchoolsUtils.add_event_school(
                             event, school, save=False
                         )
-        if school_id:
+        if school_id and FRASchoolsUtils.is_school_competition(event):
             stored_player.club = None
         stored_player.plugin_data[PLUGIN_NAME] = FRASchoolsPlayerPluginData(
             school_id
@@ -655,6 +686,8 @@ class FRASchoolsPlugin(Plugin):
     def add_sce_upload_player_custom_fields(
         self, custom_fields: dict[str, Any], player: TournamentPlayer
     ) -> None:
+        if not FRASchoolsUtils.is_school_competition(player.event):
+            return
         school = FRASchoolsUtils.get_player_school(player)
         if school:
             custom_fields['fra_school'] = school.label
@@ -672,9 +705,15 @@ class FRASchoolsPlugin(Plugin):
         columns.extend(new_columns)
 
     @hookimpl(trylast=True)
-    def alter_sce_upload_player_columns(self, columns: list[SCEUploadColumn]) -> None:
-        self._replace_sce_upload_origin_columns(columns)
+    def alter_sce_upload_player_columns(
+        self, event: Event, columns: list[SCEUploadColumn]
+    ) -> None:
+        if FRASchoolsUtils.is_school_competition(event):
+            self._replace_sce_upload_origin_columns(columns)
 
     @hookimpl(trylast=True)
-    def alter_sce_upload_ranking_columns(self, columns: list[SCEUploadColumn]) -> None:
-        self._replace_sce_upload_origin_columns(columns)
+    def alter_sce_upload_ranking_columns(
+        self, event: Event, columns: list[SCEUploadColumn]
+    ) -> None:
+        if FRASchoolsUtils.is_school_competition(event):
+            self._replace_sce_upload_origin_columns(columns)
