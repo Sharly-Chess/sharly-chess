@@ -3,6 +3,7 @@
 {% set absent_count = admin_absent_players|length %}
 {% set over_half_absents = absent_count > admin_tournament.player_count / 2 %}
 {% set modal_size = 'lg' if over_half_absents else 'md' %}
+{% set modal_doc = 'absent-players' %}
 
 {% block title %}{{ _('Absent players (%(count)d)', count=absent_count) }}{% endblock %}
 

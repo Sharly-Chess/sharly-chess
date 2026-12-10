@@ -12,7 +12,7 @@
     {% if client.can_manage_screens %}
         {{ display_switcher.title() }}
     {% else %}
-        {{ admin_macros.admin_title(_('Menus'), '') }}
+        {{ admin_macros.admin_title(_('Menus'), 'screens-menus') }}
     {% endif %}
 {% endblock %}
 

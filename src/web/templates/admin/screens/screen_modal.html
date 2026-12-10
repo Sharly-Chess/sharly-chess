@@ -1,6 +1,7 @@
 {% extends '/admin/components/modal.html' %}
 {% set modal_size = 'fit' if action == 'delete' else 'wide' %}
 {% set modal_class = 'admin-screen-edit-modal' %}
+{% set modal_doc = none if action == 'delete' else 'screens-single' %}
 
 {% block title %}
     {% if action in ['update', 'convert', ] %}
