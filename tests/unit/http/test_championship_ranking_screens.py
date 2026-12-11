@@ -430,3 +430,37 @@ def test_the_ranking_of_a_team_championship_shows_the_teams(
     # The rank, the name, the federation, the two criteria and the stages.
     assert pages[0] == [['1', 'Alpha', 'FRA', '3', '—', '2/2']]
     assert pages[1] == [['2', 'Bravo', 'FRA', '0', '—', '2/2']]
+
+
+@pytest.mark.unit
+def test_a_screen_shows_nothing_once_its_event_left_the_championship(
+    http: TestClient, api: ApiClient, championship: Championship
+):
+    left = 'This event does not count for the championship any more.'
+    screen_ids = [
+        create_screen(api).uniq_id,
+        f'{create_family(http, number="4").uniq_id}:001',
+    ]
+    for screen_id in screen_ids:
+        assert rows(view(http, screen_id))
+    assert left not in http.get(f'/event/{EVENT_ID}/screens').text
+
+    loader = ChampionshipLoader()
+    source = next(
+        source
+        for source in loader.load_championship(CHAMPIONSHIP_ID).sources
+        if source.event_uniq_id == EVENT_ID
+    )
+    with http.websocket_connect(f'/ws/event/{EVENT_ID}/screens') as socket:
+        wait_until_subscribed(http, socket, EVENT_ID)
+        loader.delete_source(CHAMPIONSHIP_ID, source.id)
+        assert receive(socket)['event'] == f'screens-changed|{EVENT_ID}'
+    for screen_id in screen_ids:
+        shown = view(http, screen_id)
+        assert UNAVAILABLE in shown
+        assert not rows(shown)
+    assert left in http.get(f'/event/{EVENT_ID}/screens').text
+
+    loader.add_source(CHAMPIONSHIP_ID, EVENT_ID, source.tournament_id)
+    for screen_id in screen_ids:
+        assert rows(view(http, screen_id))

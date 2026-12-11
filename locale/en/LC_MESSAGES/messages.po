@@ -12739,6 +12739,9 @@ msgstr ""
 msgid "This event could not be read. Archiving it sets its file aside, and its backups are kept with it: both can be brought back from the archives."
 msgstr ""
 
+msgid "This event does not count for the championship any more."
+msgstr ""
+
 msgid "This event exists on the server but could not be opened. It may be locked by another program, by file synchronisation (OneDrive, Google Drive, DropBox, etc.) or by antivirus software."
 msgstr ""
 
