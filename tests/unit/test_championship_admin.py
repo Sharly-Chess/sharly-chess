@@ -1,15 +1,13 @@
 from types import SimpleNamespace
 from typing import Any, cast
 
+from data.championship.competitors import competitor_rows
 from data.championship.options import (
     ChampionshipCompetitorType,
     TeamScoreBasis,
 )
 from data.championship.scoring import DirectEncounterRule, TotalPointsRule
 from data.championship.standings import ranking_rows
-from web.controllers.admin.championship_admin_controller import (
-    ChampionshipAdminController,
-)
 
 
 class FakeParticipation:
@@ -184,7 +182,7 @@ def test_competitor_rows_select_players_and_carry_all_source_entries():
         stored_championship=SimpleNamespace(stored_player_overrides=[]),
     )
 
-    row = ChampionshipAdminController._competitor_rows(cast(Any, championship))[0]
+    row = competitor_rows(cast(Any, championship))[0]
 
     assert row['name'] == 'MURER Brian'
     assert row['secondary'] == '651038188'
