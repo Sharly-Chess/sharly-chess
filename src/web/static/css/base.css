@@ -35,6 +35,17 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The sign of a shared rank takes the same room on every line, so that the
+   ranks stay aligned whether they are shared or not. */
+.rank-tie {
+    display: inline-block;
+    width: 1ch;
+    text-align: start;
+}
+td.rank {
+    font-variant-numeric: tabular-nums;
+}
+
 /* Every rem of the admin view scales from this, so its density is set here
    once. */
 html:has(> body[data-sc-interface=admin]) {
