@@ -17,6 +17,7 @@ from utils.enum import Result, ScoreType
 
 if TYPE_CHECKING:
     from data.championship.championship import ChampionshipSource
+    from data.pairing import Pairing
     from data.player import TournamentPlayer
     from data.teams.team import Team
     from data.teams.team_scoring import TeamStanding
@@ -73,12 +74,21 @@ class ReconciledParticipation:
         )
 
     @property
+    def _ranked_pairings(self) -> list[Pairing]:
+        """The pairings of the rounds the standings of the source count, so
+        that every criterion describes the same rounds as the points."""
+        tournament = self.source.tournament
+        assert tournament is not None
+        ranked_after_round = tournament.ranking.ranked_after_round
+        return [
+            pairing
+            for round_, pairing in self.tournament_player.pairings_by_round.items()
+            if round_ <= ranked_after_round
+        ]
+
+    @property
     def wins(self) -> int:
-        return sum(
-            1
-            for pairing in self.tournament_player.pairings_by_round.values()
-            if pairing.win
-        )
+        return sum(1 for pairing in self._ranked_pairings if pairing.win)
 
     #: An individual game has a single score, so there is no secondary score
     #: to fall back on (the extended direct encounter is a team-only rule).
@@ -90,7 +100,7 @@ class ReconciledParticipation:
         # Only games actually played over the board count for the direct
         # encounter: forfeit wins/losses (and games with no result yet) are
         # excluded, so a walkover does not decide a shared ranking.
-        for pairing in self.tournament_player.pairings_by_round.values():
+        for pairing in self._ranked_pairings:
             if pairing.opponent_id is not None and pairing.played:
                 yield pairing.opponent_id, pairing.points
 
@@ -259,7 +269,10 @@ class ReconciledTeamParticipation:
                 stored.team_b_id,
             ):
                 continue
-            if not team_board.all_games_played:
+            if (
+                team_board.round > tournament.max_ranking_round
+                or not team_board.all_games_played
+            ):
                 continue
             opponent_id = (
                 stored.team_b_id if team_id == stored.team_a_id else stored.team_a_id
@@ -387,7 +400,12 @@ def reconcile_teams(
         tournament = source.tournament
         if tournament is None:
             continue
-        standings_by_team_id = {row.team.id: row for row in tournament.team_standings()}
+        standings_by_team_id = {
+            row.team.id: row
+            for row in tournament.team_standings(
+                after_round=tournament.max_ranking_round
+            )
+        }
         for team in tournament.teams:
             if team.is_excluded_from_standings:
                 continue

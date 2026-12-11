@@ -9,6 +9,7 @@ encounter across stages, and a mixed ordered rule chain (the Circuit's Art. 6).
 from types import SimpleNamespace
 from typing import Any, cast
 
+from data.championship.options import TeamScoreBasis
 from data.championship.reconciliation import (
     ReconciledParticipation as _RP,
 )
@@ -60,7 +61,14 @@ class FakeTournamentPlayer:
         self.first_name = first_name
 
 
+class FakeRanking:
+    def __init__(self, ranked_after_round=99):
+        self.ranked_after_round = ranked_after_round
+
+
 class FakeTournament:
+    ranking = FakeRanking()
+
     def ensure_tournament_player_ranks_computed(self):
         pass
 
@@ -89,6 +97,28 @@ def order(groups):
     return [
         group[0].last_name if len(group) == 1 else [p.last_name for p in group]
         for group in groups
+    ]
+
+
+def test_wins_and_encounters_count_the_ranked_rounds_only():
+    source = FakeSource('ev', 1)
+    source.tournament.ranking = FakeRanking(ranked_after_round=2)
+    participation = _rp(
+        source,
+        FakeTournamentPlayer(
+            1,
+            1,
+            pairings=[
+                FakePairing(win=True, opponent_id=2, points=1.0),
+                FakePairing(opponent_id=3),
+                FakePairing(win=True, opponent_id=4, points=1.0),
+            ],
+        ),
+    )
+    assert participation.wins == 1
+    assert list(participation.encounters(TeamScoreBasis.SOURCE_PRIMARY)) == [
+        (2, 1.0),
+        (3, 0.0),
     ]
 
 
