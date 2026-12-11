@@ -1,0 +1,70 @@
+{% set columns = data.shown_columns %}
+<div class="screen championship-ranking-screen">
+    {{ screen_macros.set_title(data.title, data.details) }}
+    {% if not data.available %}
+        <p class="not-started-message">{{ _('This championship ranking is not available.') }}</p>
+    {% elif not data.rows_lists[0] %}
+        <p class="not-started-message">{{ _('No ranking is available yet.') }}</p>
+    {% else %}
+        <div class="row gy-2 gx-3 screen-set-row mx-0 w-100">
+            {% for rows in data.rows_lists if rows %}
+                <div class="col screen-set-col {% if loop.first %}ps-0{% endif %} {% if loop.last %}pe-0{% endif %} {% if not loop.first %}border-start border-2 border-dark{% endif %}">
+                    <table class="table table-striped table-sm bg-light">
+                        <thead>
+                            <tr class="player-header">
+                                <th class="fw-bold text-end text-nowrap">{{ pgettext('rank column header', 'Rk.') }}<span class="rank-tie"></span></th>
+                                <th class="fw-bold text-start">{{ _('Team') if data.is_team else _('Player') }}</th>
+                                {% if 'category' in columns %}
+                                    <th class="fw-bold text-center">{{ pgettext('category column header', 'Cat.') }}</th>
+                                {% endif %}
+                                {% if 'gender' in columns %}
+                                    <th class="fw-bold text-center">{{ pgettext('gender column header', 'Gen.') }}</th>
+                                {% endif %}
+                                {% if 'birth-year' in columns %}
+                                    <th class="fw-bold text-center">{{ pgettext('date-of-birth column header', 'DOB') }}</th>
+                                {% endif %}
+                                {% if 'federation' in columns %}
+                                    <th class="fw-bold text-center">{{ pgettext('federation column header', 'Fed.') }}</th>
+                                {% endif %}
+                                {% if 'club' in columns %}
+                                    <th class="fw-bold text-start club">{{ pgettext('club column header', 'Club') }}</th>
+                                {% endif %}
+                                {% for header in data.rule_headers %}
+                                    <th class="fw-bold text-center text-nowrap">{{ header.acronym }}</th>
+                                {% endfor %}
+                                {% if 'stages' in columns %}
+                                    <th class="fw-bold text-center">{{ _('Stages') }}</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr class="player-row {{ 'even' if loop.index is even else 'odd' }}" data-testid="championship-ranking-row">
+                                    <td class="rank text-end text-nowrap">{{ row.rank }}<span class="rank-tie">{% if row.tied %}={% endif %}</span></td>
+                                    <td class="text-start text-nowrap fw-bold">{{ row.name }}</td>
+                                    {% if 'category' in columns %}<td class="text-center text-nowrap">{{ row.category }}</td>{% endif %}
+                                    {% if 'gender' in columns %}<td class="text-center text-nowrap">{{ row.gender }}</td>{% endif %}
+                                    {% if 'birth-year' in columns %}<td class="text-center text-nowrap">{{ row.year_of_birth or '' }}</td>{% endif %}
+                                    {% if 'federation' in columns %}<td class="text-center text-nowrap">{{ row.federation }}</td>{% endif %}
+                                    {% if 'club' in columns %}<td class="text-start club">{{ row.club }}</td>{% endif %}
+                                    {% for cell in row.rule_cells[:data.rule_headers | length] %}
+                                        <td class="text-center text-nowrap {% if loop.first %}fw-bold{% endif %}">
+                                            {%- if cell.rank_progress -%}
+                                                {{ '%+d' | format(cell.rank_progress) }}
+                                            {%- elif cell.manual or cell.value is none -%}
+                                                —
+                                            {%- else -%}
+                                                {{ data.format_score(cell.value) }}
+                                            {%- endif -%}
+                                        </td>
+                                    {% endfor %}
+                                    {% if 'stages' in columns %}<td class="text-center text-nowrap">{{ row.used_stage_count }}/{{ row.stage_count }}</td>{% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

@@ -2371,12 +2371,22 @@ msgstr "L'archive de Grand Prix [{archive}] n'a pas pu être restaurée."
 msgid "Championship archive [{name}] has been permanently deleted."
 msgstr "L'archive de Grand Prix [{name}] a été définitivement supprimée."
 
+msgid "Championship ranking"
+msgstr "Classement de Grand Prix"
+
+msgid "Championship ranking screens show the ranking of a championship the event is part of."
+msgstr "Les écrans de classement de Grand Prix montrent le classement d'un Grand Prix dont l'événement fait partie."
+
 msgid "Championship standings"
 msgstr "Classement du Grand Prix"
 
 #, python-brace-format
 msgid "Championship unique ID has been renamed from [{old_uniq_id}] to [{new_uniq_id}]."
 msgstr "L'identifiant unique du Grand Prix a été renommé de [{old_uniq_id}] en [{new_uniq_id}]."
+
+#, python-brace-format
+msgid "Championship: {championship}"
+msgstr "Grand Prix : {championship}"
 
 msgid "Championships"
 msgstr "Grands Prix"
@@ -3111,6 +3121,9 @@ msgstr "Création : {template_creator}"
 
 msgid "Criteria"
 msgstr "Critères"
+
+msgid "Criteria after the first"
+msgstr "Critères après le premier"
 
 msgid "Criteria list"
 msgstr "Liste des critères"
@@ -8753,6 +8766,9 @@ msgstr "Veuillez choisir le formulaire."
 msgid "Please choose the prize category."
 msgstr "Veuillez choisir la catégorie de prix."
 
+msgid "Please choose the ranking."
+msgstr "Veuillez choisir le classement."
+
 msgid "Please choose the template."
 msgstr "Veuillez choisir le modèle."
 
@@ -9340,6 +9356,10 @@ msgstr "Points de classement avec bonus"
 
 msgid "Ranking screens show the players by rank."
 msgstr "Les écrans d'affichage de classement présentent les joueur·euses par ordre de classement."
+
+#, python-brace-format
+msgid "Ranking: {ranking}"
+msgstr "Classement : {ranking}"
 
 msgid "Rankings"
 msgstr "Classements"
@@ -11603,6 +11623,9 @@ msgstr "La catégorie a été dupliquée."
 msgid "The category has been renamed."
 msgstr "La catégorie a été renommée."
 
+msgid "The championships listed are those that count a tournament of this event."
+msgstr "Les Grands Prix proposés sont ceux qui prennent en compte un tournoi de cet événement."
+
 msgid "The change will be recorded in the TRF of the tournament."
 msgstr "La modification sera consignée dans le TRF du tournoi."
 
@@ -11787,8 +11810,8 @@ msgstr "Le journal est vide"
 msgid "The label used for this paged screen in menus. Its range is appended automatically."
 msgstr "Le libellé utilisé pour cet écran paginé dans les menus. Sa plage est ajoutée automatiquement."
 
-msgid "The label used for this screen in menus. If left empty, the tournament name is used."
-msgstr "Le libellé utilisé pour cet écran dans les menus. S'il est vide, le nom du tournoi est utilisé."
+msgid "The label used for this screen in menus. If left empty, its name is used."
+msgstr "Le libellé utilisé pour cet écran dans les menus. S'il est vide, son nom est utilisé."
 
 msgid "The language of the card, set in the card properties, sets the rules."
 msgstr "La langue de la carte, choisie dans les propriétés de la carte, fixe les règles."
@@ -12165,6 +12188,12 @@ msgstr "Le classement de la dernière équipe à sélectionner."
 
 msgid "The ranking"
 msgstr "Le classement"
+
+msgid "The ranking on one page"
+msgstr "Le classement sur une page"
+
+msgid "The ranking over several pages"
+msgstr "Le classement sur plusieurs pages"
 
 msgid "The ranking, the cross-table or, for the round robins, the grid."
 msgstr "Le classement, la grille américaine ou, pour les toutes-rondes, la grille."
@@ -12618,6 +12647,9 @@ msgstr "Cette sauvegarde a été effectuée par une autre version de l'applicati
 msgid "This board is recorded as an absence (forfeit) from the lineup. Use the lineup dropdown to put a player back on this slot."
 msgstr "Cet échiquier est marqué comme absent (forfait) dans la composition. Utilisez la liste déroulante de composition pour remettre unÏe joueur·euse à cette place."
 
+msgid "This championship ranking is not available."
+msgstr "Ce classement de Grand Prix n'est pas disponible."
+
 #, python-brace-format
 msgid "This channel is currently showing {name}."
 msgstr "Ce canal affiche actuellement {name}."
@@ -12699,6 +12731,9 @@ msgstr "Cet événement existe sur le serveur mais n'a pas pu être ouvert. Il e
 
 msgid "This event is no longer being backed up."
 msgstr "Cet évènement n'est plus sauvegardé."
+
+msgid "This event is not part of any championship."
+msgstr "Cet événement ne fait partie d'aucun Grand Prix."
 
 msgid "This event is private (by default, screens are not visible by the spectators)."
 msgstr "Cet évènement est privé (par défaut, les écrans ne sont pas visibles des spectateur·ices)."
@@ -13471,6 +13506,9 @@ msgstr "Inconnu·e"
 msgctxt "gendered text"
 msgid "Unknown"
 msgstr "Inconnu"
+
+msgid "Unknown category"
+msgstr "Catégorie inconnue"
 
 #, python-brace-format
 msgid "Unknown colour [{color}]."

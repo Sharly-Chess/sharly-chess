@@ -325,15 +325,15 @@ class Screen:
         return _('%t ranking')
 
     def _resolve_menu_label(self, template: str) -> str:
-        """Substitute %t (tournament), %f/%l (this screen's first/last, with
+        """Substitute %t (the subject), %f/%l (this screen's first/last, with
         abbreviated player names) and %r (the first–last range) in a menu
         label template."""
-        if not self.sorted_screen_sets:
+        subject = self.screen_type.screen_subject(self)
+        if subject is None:
             return template
-        screen_set = self.sorted_screen_sets[0]
-        text = template.replace('%t', screen_set.tournament.name)
+        text = template.replace('%t', subject)
         if '%f' in text or '%l' in text or '%r' in text:
-            first, last = screen_set.range_bounds(abbreviated=True)
+            first, last = self.screen_type.page_bounds(self, abbreviated=True)
             text = text.replace('%r', format_range(first, last))
             text = text.replace('%f', first).replace('%l', last)
         return text
@@ -355,18 +355,16 @@ class Screen:
     def menu_range_label(self) -> str:
         """This screen's range alone (``%f - %l`` with abbreviated player
         names). Used for the items of a family submenu."""
-        if not self.sorted_screen_sets:
+        if self.screen_type.screen_subject(self) is None:
             return ''
-        first, last = self.sorted_screen_sets[0].range_bounds(abbreviated=True)
-        return format_range(first, last)
+        return format_range(*self.screen_type.page_bounds(self, abbreviated=True))
 
     @property
     def range_label(self) -> str:
         """This screen's range alone, with full names."""
-        if not self.sorted_screen_sets:
+        if self.screen_type.screen_subject(self) is None:
             return ''
-        first, last = self.sorted_screen_sets[0].range_bounds(abbreviated=False)
-        return format_range(first, last)
+        return format_range(*self.screen_type.page_bounds(self, abbreviated=False))
 
     @property
     def timer(self) -> Timer | None:

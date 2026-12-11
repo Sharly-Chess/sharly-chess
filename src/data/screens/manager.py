@@ -3,6 +3,7 @@ from typing import override
 from data.screens.screen_types import (
     RoundRobinGridScreenType,
     BoardsScreenType,
+    ChampionshipRankingScreenType,
     CheckInScreenType,
     ImageScreenType,
     PlayersScreenType,
@@ -24,6 +25,7 @@ class ScreenTypeManager(EventBoundEntityManager[ScreenType]):
             RoundRobinGridScreenType,
             ResultsScreenType,
             RankingScreenType,
+            ChampionshipRankingScreenType,
             ImageScreenType,
         ]
         plugin_manager.hook_for_event(self.event, 'insert_screen_types')(

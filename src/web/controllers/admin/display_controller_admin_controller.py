@@ -410,11 +410,7 @@ class DisplayControllerAdminController(BaseEventAdminController):
                 'guide_screen_types': [
                     (
                         screen_type,
-                        not screen_type.has_screen_sets
-                        or any(
-                            screen_type.shows_tournament(tournament)
-                            for tournament in event.tournaments_by_id.values()
-                        ),
+                        screen_type.creation_obstacle(event),
                     )
                     for screen_type in ScreenTypeManager(event).objects()
                     if screen_type.supports_event_type(event.event_type)

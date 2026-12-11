@@ -1,0 +1,5 @@
+<div>{{ _('Championship: {championship}').format(championship=data.championship_name) }}</div>
+<div>{{ _('Ranking: {ranking}').format(ranking=data.ranking_name) }}</div>
+{% if not data.available %}
+    <div class="text-danger">{{ _('This championship ranking is not available.') }}</div>
+{% endif %}

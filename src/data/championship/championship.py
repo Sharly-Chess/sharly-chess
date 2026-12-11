@@ -116,11 +116,33 @@ class ChampionshipSource:
 class Championship:
     """A championship: an aggregate ranking built from tournaments belonging to
     independent events. It owns no tournaments of its own — it references them
-    and reads their results live."""
+    and reads their results live.
 
-    def __init__(self, stored_championship: StoredChampionship, uniq_id: str):
+    With *public_view*, the results are those the public can see: the rounds
+    its tournaments have not published yet are left out."""
+
+    def __init__(
+        self,
+        stored_championship: StoredChampionship,
+        uniq_id: str,
+        public_view: bool = False,
+    ):
         self.stored_championship: StoredChampionship = stored_championship
         self.uniq_id: str = uniq_id
+        self.public_view: bool = public_view
+
+    def _load_event(self, event_uniq_id: str) -> Event:
+        from data.loader import EventLoader
+
+        event = EventLoader().load_event(event_uniq_id, public_view=self.public_view)
+        if self.public_view:
+            for tournament in event.tournaments:
+                # The arbiter is only asked to publish the rounds of the
+                # tournaments that are shown somewhere: the results of the
+                # others are public as soon as they are entered.
+                if not (tournament.shown_on_screens or tournament.uploaded_online):
+                    tournament.stored_tournament.published_round = tournament.rounds
+        return event
 
     @property
     def name(self) -> str:
@@ -222,10 +244,8 @@ class Championship:
         """Resolve every stored source against the events on disk, loading each
         distinct event only once. Broken references are kept (not dropped) so
         the caller can surface them."""
-        from data.loader import EventLoader
         from database.sqlite.event.event_database import EventDatabase
 
-        event_loader = EventLoader()
         events_by_uniq_id: dict[str, Event | None] = {}
 
         sources: list[ChampionshipSource] = []
@@ -235,7 +255,7 @@ class Championship:
                 events_by_uniq_id[event_uniq_id] = None
                 if EventDatabase.event_database_path(event_uniq_id).exists():
                     try:
-                        events_by_uniq_id[event_uniq_id] = event_loader.load_event(
+                        events_by_uniq_id[event_uniq_id] = self._load_event(
                             event_uniq_id
                         )
                     except Exception as error:

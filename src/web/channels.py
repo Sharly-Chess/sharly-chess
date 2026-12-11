@@ -58,6 +58,11 @@ _changed_screens: set[str] = set()
 _announced_tournament_ids: defaultdict[str, set[int]] = defaultdict(set)
 _announced_screens: set[str] = set()
 _journal_changed: set[str] = set()
+_changed_championships: set[str] = set()
+# The events whose screens show a championship, by the events the championship
+# reads and by the championship itself: they hear about the changes made there.
+_followers_by_event: defaultdict[str, set[str]] = defaultdict(set)
+_followers_by_championship: defaultdict[str, set[str]] = defaultdict(set)
 _flush_scheduled: bool = False
 
 
@@ -109,6 +114,16 @@ def _flush_changes() -> None:
     screens = _changed_screens - _announced_screens
     journals = set(_journal_changed)
     _journal_changed.clear()
+    followers = _followers_of_changes(
+        {
+            event
+            for event, tournament_ids in _changed_tournament_ids.items()
+            if tournament_ids
+        }
+        | _changed_screens,
+        _changed_championships,
+    )
+    _changed_championships.clear()
     _changed_tournament_ids.clear()
     _changed_screens.clear()
     _announced_tournament_ids.clear()
@@ -124,7 +139,7 @@ def _flush_changes() -> None:
                 },
                 [event_channel(event_uniq_id)],
             )
-    for event_uniq_id in screens:
+    for event_uniq_id in screens | followers:
         channels_plugin.publish(
             {'event': f'screens-changed|{event_uniq_id}', 'data': ''},
             [event_channel(event_uniq_id)],
@@ -134,6 +149,45 @@ def _flush_changes() -> None:
             {'event': f'journal-changed|{event_uniq_id}', 'data': ''},
             [event_admin_channel(event_uniq_id)],
         )
+
+
+def _followers_of_changes(events: set[str], championships: set[str]) -> set[str]:
+    """The events to tell about changes made elsewhere: an event hears about
+    its own ones already."""
+    followers: set[str] = set()
+    for event_uniq_id in events:
+        followers |= _followers_by_event[event_uniq_id] - {event_uniq_id}
+    for championship_uniq_id in championships:
+        followers |= _followers_by_championship[championship_uniq_id]
+    return followers
+
+
+def follow_championship(
+    event_uniq_id: str, championship_uniq_id: str, source_event_uniq_ids: Iterable[str]
+) -> None:
+    """Records that the screens of the event *event_uniq_id* show the
+    championship *championship_uniq_id*, read from the events
+    *source_event_uniq_ids*: from then on, they are told to look for updates
+    when one of them changes. May be called from any thread."""
+    source_event_uniq_ids = tuple(source_event_uniq_ids)
+
+    def record() -> None:
+        _followers_by_championship[championship_uniq_id].add(event_uniq_id)
+        for source_event_uniq_id in source_event_uniq_ids:
+            _followers_by_event[source_event_uniq_id].add(event_uniq_id)
+
+    run_on_server_loop(record)
+
+
+def notify_championship_changed(championship_uniq_id: str) -> None:
+    """Records that the championship *championship_uniq_id* was written,
+    renamed or removed. May be called from any thread."""
+
+    def record() -> None:
+        _changed_championships.add(championship_uniq_id)
+        _schedule_flush()
+
+    run_on_server_loop(record)
 
 
 def notify_journal_changed(event_uniq_id: str) -> None:

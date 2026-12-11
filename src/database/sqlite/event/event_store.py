@@ -537,6 +537,8 @@ class StoredScreen:
     ranking_hidden_columns: list[str] = field(default_factory=list[str])
     round_robin_grid_by_rank: bool = False
     round_robin_grid_players: bool = False
+    championship_uniq_id: str | None = None
+    championship_category_id: int | None = None
     stored_screen_sets: list[StoredScreenSet] = field(
         default_factory=list[StoredScreenSet]
     )
@@ -557,7 +559,7 @@ class StoredFamily:
     uniq_id: str
     name: str | None
     type: str
-    tournament_id: int
+    tournament_id: int | None
     columns: int | None
     font_size: int | None
     menu_text: str
@@ -575,6 +577,8 @@ class StoredFamily:
     ranking_min_points: float | None = None
     ranking_max_points: float | None = None
     ranking_hidden_columns: list[str] = field(default_factory=list[str])
+    championship_uniq_id: str | None = None
+    championship_category_id: int | None = None
     first: int | None = None
     last: int | None = None
     parts: int | None = None
