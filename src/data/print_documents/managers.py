@@ -1,5 +1,6 @@
 from typing import override
 from data.print_documents import (
+    championship_documents,
     documents,
     options,
     player_splitters,
@@ -71,6 +72,9 @@ class PrintDocumentManager(EventBoundEntityManager[PrintDocument]):
             documents.ArbiterNormReportPrintDocument,
             documents.QRCodePrintDocument,
             documents.PlaceCardPrintDocument,
+            championship_documents.ChampionshipRankingsEventPrintDocument,
+            championship_documents.ChampionshipCompetitorsEventPrintDocument,
+            championship_documents.ChampionshipTournamentsEventPrintDocument,
         ]
         plugin_manager.hook_for_event(self.event, 'insert_print_document')(
             print_documents=print_documents
@@ -128,6 +132,10 @@ class PrintDocumentOptionManager(EventBoundEntityManager[PrintOption]):
             options.FixedBoardOrderPrintOption,
             options.PlayerListColumnsPrintOption,
             options.PlayerCheckinListColumnsPrintOption,
+            championship_documents.ChampionshipChoicePrintOption,
+            championship_documents.ChampionshipRankingSetsPrintOption,
+            championship_documents.ChampionshipStageDetailsPrintOption,
+            championship_documents.ChampionshipTournamentNamePrintOption,
         ]
         plugin_manager.hook_for_event(self.event, 'insert_print_option')(
             print_options=print_options
