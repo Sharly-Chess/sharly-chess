@@ -32,6 +32,10 @@ logger = get_logger()
 if TYPE_CHECKING:
     from data.access_levels.client import Client
     from data.board import Board
+    from data.championship.shown_standings import (
+        ChampionshipStandings,
+        ShownChampionship,
+    )
     from data.columns.board_table import BoardColumn
     from data.columns.player_table import TournamentPlayerTableColumn
     from data.event import Event
@@ -318,46 +322,46 @@ def _players_family_screen_label(screen_set: ScreenSet) -> str:
     return _('Players (none now)')
 
 
+def _competitor_number_strings(is_team: bool) -> dict[str, str]:
+    """Family selection-label strings for a family of teams (*is_team*) or of
+    players."""
+    if is_team:
+        return {
+            'all': _('all the teams'),
+            'from': _('teams from #{first} to end'),
+            'to': _('teams from start to #{last}'),
+            'range': _('teams from #{first} to #{last}'),
+            'number': _('pages of {number} teams'),
+            'number_from': _('pages of {number} teams from #{first} to end'),
+            'number_to': _('pages of {number} teams from start to #{last}'),
+            'number_range': _('pages of {number} teams from #{first} to #{last}'),
+            'parts': _('teams on {parts} pages'),
+            'parts_from': _('teams from #{first} to end, on {parts} pages'),
+            'parts_to': _('teams from start to #{last}, on {parts} pages'),
+            'parts_range': _('teams from #{first} to #{last}, on {parts} pages'),
+        }
+    return {
+        'all': _('all the players'),
+        'from': _('players from #{first} to end'),
+        'to': _('players from start to #{last}'),
+        'range': _('players from #{first} to #{last}'),
+        'number': _('pages of {number} players'),
+        'number_from': _('pages of {number} players from #{first} to end'),
+        'number_to': _('pages of {number} players from start to #{last}'),
+        'number_range': _('pages of {number} players from #{first} to #{last}'),
+        'parts': _('players on {parts} pages'),
+        'parts_from': _('players from #{first} to end, on {parts} pages'),
+        'parts_to': _('players from start to #{last}, on {parts} pages'),
+        'parts_range': _('players from #{first} to #{last}, on {parts} pages'),
+    }
+
+
 def _players_family_number_strings(
     family: Family,
 ) -> tuple[dict[str, str], int]:
     """Family selection-label strings for a players/check-in/ranking family
     (teams in a team event, players otherwise)."""
-    if family.tournament.is_team_tournament:
-        return (
-            {
-                'all': _('all the teams'),
-                'from': _('teams from #{first} to end'),
-                'to': _('teams from start to #{last}'),
-                'range': _('teams from #{first} to #{last}'),
-                'number': _('pages of {number} teams'),
-                'number_from': _('pages of {number} teams from #{first} to end'),
-                'number_to': _('pages of {number} teams from start to #{last}'),
-                'number_range': _('pages of {number} teams from #{first} to #{last}'),
-                'parts': _('teams on {parts} pages'),
-                'parts_from': _('teams from #{first} to end, on {parts} pages'),
-                'parts_to': _('teams from start to #{last}, on {parts} pages'),
-                'parts_range': _('teams from #{first} to #{last}, on {parts} pages'),
-            },
-            0,
-        )
-    return (
-        {
-            'all': _('all the players'),
-            'from': _('players from #{first} to end'),
-            'to': _('players from start to #{last}'),
-            'range': _('players from #{first} to #{last}'),
-            'number': _('pages of {number} players'),
-            'number_from': _('pages of {number} players from #{first} to end'),
-            'number_to': _('pages of {number} players from start to #{last}'),
-            'number_range': _('pages of {number} players from #{first} to #{last}'),
-            'parts': _('players on {parts} pages'),
-            'parts_from': _('players from #{first} to end, on {parts} pages'),
-            'parts_to': _('players from start to #{last}, on {parts} pages'),
-            'parts_range': _('players from #{first} to #{last}, on {parts} pages'),
-        },
-        0,
-    )
+    return _competitor_number_strings(family.tournament.is_team_tournament), 0
 
 
 def _board_family_number_strings(family: Family) -> tuple[dict[str, str], int]:
@@ -498,6 +502,25 @@ def _name_or_rank_selection_labels(is_team: bool, header: str) -> dict:
         'number_placeholder': unit_placeholder,
         'number_tooltip': number_tooltip,
     }
+
+
+def _rank_selection_labels(is_team: bool) -> dict:
+    """Family selection wording for the types ordered by rank."""
+    header = (
+        _('Team selection (by rank)') if is_team else _('Player selection (by rank)')
+    )
+    selection = _name_or_rank_selection_labels(is_team, header)
+    selection['first_tooltip'] = (
+        _('The rank of the first team to select.')
+        if is_team
+        else _('The rank of the first player to select.')
+    )
+    selection['last_tooltip'] = (
+        _('The rank of the last team to select.')
+        if is_team
+        else _('The rank of the last player to select.')
+    )
+    return selection
 
 
 def _config_record(screen: Screen) -> StoredScreen | StoredFamily:
@@ -733,6 +756,29 @@ class ScreenType(IdentifiableEntity, ABC):
                     first=screen_set.first, last=screen_set.last
                 )
 
+    def screen_subject(self, screen: Screen) -> str | None:
+        """The name of what *screen* shows, for the ``%t`` token of its labels:
+        its first tournament, for the set-based types. ``None`` when the
+        labels of this type carry no token."""
+        if not screen.sorted_screen_sets:
+            return None
+        return screen.sorted_screen_sets[0].tournament.name
+
+    def page_bounds(self, screen: Screen, abbreviated: bool = False) -> tuple[str, str]:
+        """First (``%f``) and last (``%l``) display values shown by *screen*
+        (see ``range_bounds()``)."""
+        return screen.sorted_screen_sets[0].range_bounds(abbreviated)
+
+    def family_subject(self, family: Family) -> str:
+        """The name of what the pages of *family* show."""
+        return family.tournament.name
+
+    def family_subject_label(self, family: Family) -> str:
+        """What the pages of *family* show, for the details of its card."""
+        return _('Tournament: %(tournament_name)s') % {
+            'tournament_name': self.family_subject(family)
+        }
+
     def build_columns(
         self, screen: Screen, tournament: Tournament, event: Event, client: Client
     ) -> list[TournamentPlayerTableColumn] | list[BoardColumn] | None:
@@ -771,6 +817,25 @@ class ScreenType(IdentifiableEntity, ABC):
         event has no tournament it can show."""
         return _('You must create a tournament before creating these screens.')
 
+    def creation_obstacle(self, event: Event) -> str | None:
+        """Why no screen of this type can be created in *event*, ``None`` when
+        one can: by default, the set-based types need a tournament they can
+        show."""
+        if self.has_screen_sets and not self.assistant_tournaments(event):
+            return self.no_tournament_reason
+        return None
+
+    @property
+    def single_page_label(self) -> str:
+        """What a screen of this type on one page shows, for the switch
+        between the two kinds of screens."""
+        return _('One or more tournaments, on one page')
+
+    @property
+    def paged_label(self) -> str:
+        """What a paged screen of this type shows, for the same switch."""
+        return _('One tournament, over several pages')
+
     @property
     def set_template(self) -> str | None:
         """Template rendering one of the screen's sets (for set-based types
@@ -799,6 +864,12 @@ class ScreenType(IdentifiableEntity, ABC):
         """Whether a screen of this type is built from per-tournament screen
         sets (rather than a single standalone view)."""
         return self.set_template is not None
+
+    @property
+    def shows_fake_data(self) -> bool:
+        """Whether a screen of this type shows the results made up for the
+        event while the fake data is on, whatever its sets."""
+        return not self.has_screen_sets
 
     @property
     def content_template(self) -> str | None:
@@ -916,6 +987,10 @@ class ScreenType(IdentifiableEntity, ABC):
         """The range label for one generated screen of a family, shown on the
         family card. Only the family-capable types implement this."""
         raise NotImplementedError(f'{type(self).__name__} does not back a family')
+
+    def page_label(self, screen: Screen) -> str:
+        """The range label of *screen*, a page of a family of this type."""
+        return self.family_screen_label(screen.sorted_screen_sets[0])
 
     def selection_labels(self, is_team: bool, is_team_matches: bool) -> dict | None:
         """The create/edit-form selection wording (section header, first/last
@@ -2723,23 +2798,7 @@ class RankingScreenType(ColumnTogglesScreenType):
 
     @override
     def selection_labels(self, is_team: bool, is_team_matches: bool) -> dict:
-        header = (
-            _('Team selection (by rank)')
-            if is_team
-            else _('Player selection (by rank)')
-        )
-        selection = _name_or_rank_selection_labels(is_team, header)
-        selection['first_tooltip'] = (
-            _('The rank of the first team to select.')
-            if is_team
-            else _('The rank of the first player to select.')
-        )
-        selection['last_tooltip'] = (
-            _('The rank of the last team to select.')
-            if is_team
-            else _('The rank of the last player to select.')
-        )
-        return selection
+        return _rank_selection_labels(is_team)
 
     @override
     def range_bounds(
@@ -3233,6 +3292,397 @@ class RoundRobinGridScreenType(ColumnTogglesScreenType):
     @override
     def card_context(self, screen: Screen) -> dict:
         return {'by_rank': self.by_rank(screen), 'by_player': self.by_player(screen)}
+
+
+class ChampionshipRankingScreenType(ColumnTogglesScreenType):
+    """A ranking of a championship the event is part of: the general one, or
+    that of a category."""
+
+    FORM_FIELD = 'championship_ranking'
+
+    CATEGORY_TOGGLE = 'category'
+    GENDER_TOGGLE = 'gender'
+    BIRTH_YEAR_TOGGLE = 'birth-year'
+    FEDERATION_TOGGLE = 'federation'
+    CLUB_TOGGLE = 'club'
+    OTHER_CRITERIA_TOGGLE = 'other-criteria'
+    STAGES_TOGGLE = 'stages'
+    PLAYER_TOGGLES = (CATEGORY_TOGGLE, GENDER_TOGGLE, BIRTH_YEAR_TOGGLE, CLUB_TOGGLE)
+
+    @staticmethod
+    def static_id() -> str:
+        return 'championship-ranking'
+
+    @staticmethod
+    def static_name() -> str:
+        return _('Championship ranking')
+
+    @property
+    def icon_str(self) -> str:
+        return 'bi-award'
+
+    @property
+    def tooltip_text(self) -> str:
+        return _(
+            'Championship ranking screens show the ranking of a championship '
+            'the event is part of.'
+        )
+
+    @override
+    def creation_obstacle(self, event: Event) -> str | None:
+        from data.championship.shown_standings import ShownChampionship
+
+        if ShownChampionship.all_including(event.uniq_id):
+            return None
+        return _('This event is not part of any championship.')
+
+    @property
+    @override
+    def single_page_label(self) -> str:
+        return _('The ranking on one page')
+
+    @property
+    @override
+    def paged_label(self) -> str:
+        return _('The ranking over several pages')
+
+    @staticmethod
+    def _championship(record: StoredScreen | StoredFamily) -> ShownChampionship:
+        from data.championship.shown_standings import ShownChampionship
+
+        assert record.championship_uniq_id is not None
+        return ShownChampionship(record.championship_uniq_id)
+
+    @classmethod
+    def _standings(
+        cls, record: StoredScreen | StoredFamily
+    ) -> ChampionshipStandings | None:
+        return cls._championship(record).standings(record.championship_category_id)
+
+    @staticmethod
+    def _ranking_name(championship: ShownChampionship, category_id: int | None) -> str:
+        """The name of one of the rankings of *championship*."""
+        if category_id is None:
+            return _('General ranking')
+        return championship.category_names.get(category_id) or _('Unknown category')
+
+    @classmethod
+    def _subject(cls, record: StoredScreen | StoredFamily) -> str:
+        championship = cls._championship(record)
+        if record.championship_category_id is None:
+            return championship.name
+        ranking_name = cls._ranking_name(championship, record.championship_category_id)
+        return f'{championship.name} ({ranking_name})'
+
+    @staticmethod
+    def _form_value(championship_uniq_id: str, category_id: int | None) -> str:
+        return f'{championship_uniq_id}|{"" if category_id is None else category_id}'
+
+    def ranking_options(self, event: Event, selected: str | None) -> dict[str, str]:
+        """The rankings a screen of *event* can show, by form value, with the
+        one *selected* even when it is not there any more."""
+        from data.championship.shown_standings import ShownChampionship
+
+        options = {
+            self._form_value(championship.uniq_id, category_id): (
+                f'{championship.name} - {self._ranking_name(championship, category_id)}'
+            )
+            for championship in ShownChampionship.all_including(event.uniq_id)
+            for category_id in (None, *championship.category_names)
+        }
+        if selected and selected not in options:
+            with suppress(ValueError):
+                uniq_id, category_id = self._parse_form_value(selected)
+                championship = ShownChampionship(uniq_id)
+                options[selected] = (
+                    f'{championship.name} - '
+                    f'{self._ranking_name(championship, category_id)}'
+                )
+        return options
+
+    @staticmethod
+    def _parse_form_value(value: str) -> tuple[str, int | None]:
+        """The championship and the category of a form value. Raises
+        ``ValueError`` when it is not one."""
+        from data.championship.championship_loader import ChampionshipLoader
+
+        uniq_id, separator, category_id = value.partition('|')
+        if not separator or not uniq_id:
+            raise ValueError(value)
+        if uniq_id != ChampionshipLoader.format_uniq_id(uniq_id):
+            raise ValueError(value)
+        return uniq_id, int(category_id) if category_id else None
+
+    @override
+    def read_form_data(
+        self, data: dict[str, str], errors: dict[str, str], event: Event
+    ) -> dict:
+        values: dict = {
+            'ranking_hidden_columns': self.hidden_columns_form_value(data, event)
+        }
+        try:
+            uniq_id, category_id = self._parse_form_value(
+                data.get(self.FORM_FIELD) or ''
+            )
+        except ValueError:
+            errors[self.FORM_FIELD] = _('Please choose the ranking.')
+        else:
+            values['championship_uniq_id'] = uniq_id
+            values['championship_category_id'] = category_id
+        return values
+
+    def _form_data(self, record: StoredScreen | StoredFamily, event: Event) -> dict:
+        assert record.championship_uniq_id is not None
+        return {
+            self.FORM_FIELD: self._form_value(
+                record.championship_uniq_id, record.championship_category_id
+            )
+        } | self.column_form_data(record, event)
+
+    @override
+    def default_form_data(self, screen: Screen) -> dict:
+        assert screen.stored_screen is not None
+        return self._form_data(screen.stored_screen, screen.event)
+
+    @override
+    def default_family_form_data(self, family: Family) -> dict:
+        return self._form_data(family.stored_family, family.event)
+
+    @override
+    def create_form_data(self, event: Event) -> dict:
+        toggles = self.ranking_column_toggles(event)
+        return {
+            self.FORM_FIELD: next(iter(self.ranking_options(event, None)), None)
+        } | {
+            self.ranking_column_field(toggle_id): (
+                toggle_id not in (self.GENDER_TOGGLE, self.BIRTH_YEAR_TOGGLE)
+            )
+            for toggle_id in toggles
+        }
+
+    @override
+    def ranking_column_toggles(self, event: Event) -> dict[str, str]:
+        """The labels of the columns that can be hidden, by toggle id. The
+        championships of team events rank teams, which have neither the
+        category, the gender, the year of birth nor the club."""
+        toggles = {
+            self.CATEGORY_TOGGLE: _('Category'),
+            self.GENDER_TOGGLE: _('Gender'),
+            self.BIRTH_YEAR_TOGGLE: _('Year of birth'),
+            self.FEDERATION_TOGGLE: _('Federation'),
+            self.CLUB_TOGGLE: _('Club'),
+            self.OTHER_CRITERIA_TOGGLE: _('Criteria after the first'),
+            self.STAGES_TOGGLE: _('Stages'),
+        }
+        if event.is_team_event:
+            for toggle_id in self.PLAYER_TOGGLES:
+                del toggles[toggle_id]
+        return toggles
+
+    @override
+    def default_screen_name(self, screen: Screen) -> str:
+        return self._subject(_config_record(screen))
+
+    @override
+    def screen_subject(self, screen: Screen) -> str | None:
+        return self._subject(_config_record(screen))
+
+    @override
+    def family_subject(self, family: Family) -> str:
+        return self._subject(family.stored_family)
+
+    @override
+    def family_subject_label(self, family: Family) -> str:
+        return _('Championship: {championship}').format(
+            championship=self.family_subject(family)
+        )
+
+    @property
+    @override
+    def shows_fake_data(self) -> bool:
+        return False
+
+    @property
+    @override
+    def content_template(self) -> str | None:
+        return '/user/screen/championship_ranking_content.html'
+
+    @property
+    @override
+    def form_template(self) -> str | None:
+        return '/admin/screens/forms/championship_ranking_form.html'
+
+    @property
+    @override
+    def multiple_edit_form_template(self) -> str | None:
+        # The ranking of each screen is its own.
+        return None
+
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/championship_ranking_layout_form.html'
+
+    @property
+    @override
+    def card_detail_template(self) -> str | None:
+        return '/admin/screens/cards/championship_ranking_card.html'
+
+    @override
+    def card_context(self, screen: Screen) -> dict:
+        return self._card_context(_config_record(screen))
+
+    @override
+    def family_card_context(self, family: Family) -> dict:
+        return self._card_context(family.stored_family)
+
+    def _card_context(self, record: StoredScreen | StoredFamily) -> dict:
+        championship = self._championship(record)
+        return {
+            'championship_name': championship.name,
+            'ranking_name': self._ranking_name(
+                championship, record.championship_category_id
+            ),
+            'available': self._standings(record) is not None,
+        }
+
+    def _rows(self, screen: Screen) -> list[dict[str, Any]]:
+        """The lines of the ranking shown by *screen*, a page of a family or
+        the whole ranking."""
+        standings = self._standings(_config_record(screen))
+        if standings is None:
+            return []
+        family = screen.family
+        if family is None or screen.family_part is None:
+            return standings.rows
+        if not family.calculated_number:
+            return []
+        first = (
+            family.calculated_first
+            - 1
+            + (screen.family_part - 1) * family.calculated_number
+        )
+        return standings.rows[
+            first : min(first + family.calculated_number, family.calculated_last)
+        ]
+
+    @staticmethod
+    def _split_in_columns(
+        rows: list[dict[str, Any]], columns: int
+    ) -> list[list[dict[str, Any]]]:
+        """*rows* over *columns* columns, the first ones taking one more line
+        when they do not share out evenly."""
+        quotient, remainder = divmod(len(rows), columns)
+        lists = []
+        start = 0
+        for index in range(columns):
+            end = start + quotient + (index < remainder)
+            lists.append(rows[start:end])
+            start = end
+        return lists
+
+    def _title(self, screen: Screen) -> str:
+        """The name given to the screen or else that of the championship."""
+        from data.screens.screen_set import format_range
+
+        record = _config_record(screen)
+        if not record.name:
+            return self._championship(record).name
+        if screen.family is None:
+            return record.name
+        first, last = self.page_bounds(screen)
+        return (
+            record.name.replace('%t', self._subject(record))
+            .replace('%r', format_range(first, last))
+            .replace('%f', first)
+            .replace('%l', last)
+        )
+
+    @override
+    def content_context(self, screen: Screen) -> dict:
+        from data.championship.standings import format_score
+
+        record = _config_record(screen)
+        championship = self._championship(record)
+        championship.followed_by(screen.event.uniq_id)
+        standings = self._standings(record)
+        hidden = self.ranking_hidden_columns(screen)
+        is_team = standings is not None and standings.is_team
+        rule_headers = standings.rule_headers if standings is not None else []
+        if self.OTHER_CRITERIA_TOGGLE in hidden:
+            rule_headers = rule_headers[:1]
+        return {
+            'title': self._title(screen),
+            'details': (
+                self._ranking_name(championship, record.championship_category_id)
+                if standings is not None
+                else ''
+            ),
+            'available': standings is not None,
+            'is_team': is_team,
+            'rule_headers': rule_headers,
+            'shown_columns': {
+                column
+                for column in (
+                    *(() if is_team else self.PLAYER_TOGGLES),
+                    self.FEDERATION_TOGGLE,
+                    self.STAGES_TOGGLE,
+                )
+                if column not in hidden
+            },
+            'format_score': format_score,
+            'rows_lists': self._split_in_columns(self._rows(screen), screen.columns),
+        }
+
+    @override
+    def page_bounds(self, screen: Screen, abbreviated: bool = False) -> tuple[str, str]:
+        rows = self._rows(screen)
+        if not rows:
+            return '-', '-'
+        return str(rows[0]['rank']), str(rows[-1]['rank'])
+
+    @override
+    def page_label(self, screen: Screen) -> str:
+        rows = self._rows(screen)
+        is_team = self._championship(_config_record(screen)).is_team
+        if not rows:
+            return _('Teams (none now)') if is_team else _('Players (none now)')
+        bounds = {'first': rows[0]['rank'], 'last': rows[-1]['rank']}
+        if is_team:
+            return _('Teams from #%(first)d to #%(last)d') % bounds
+        return _('Players from #%(first)d to #%(last)d') % bounds
+
+    @override
+    def family_item_range(self, family: Family) -> FamilyItemRange:
+        standings = self._standings(family.stored_family)
+        first, last, count = _family_range_from_total(
+            family, len(standings.rows) if standings is not None else 0
+        )
+        return FamilyItemRange(first, last, count, False, False)
+
+    @override
+    def family_number_strings(self, family: Family) -> tuple[dict[str, str], int]:
+        return _competitor_number_strings(
+            self._championship(family.stored_family).is_team
+        ), 0
+
+    @override
+    def selection_labels(self, is_team: bool, is_team_matches: bool) -> dict:
+        return _rank_selection_labels(is_team)
+
+    @override
+    def refresh_needed(self, screen: Screen, since: datetime) -> bool:
+        championship = self._championship(_config_record(screen))
+        championship.followed_by(screen.event.uniq_id)
+        return championship.changed_at > since
+
+    @override
+    def depends_on_tournament(self, screen: Screen, tournament: Tournament) -> bool:
+        return False
+
+    @override
+    def relates_to_tournament(self, screen: Screen, tournament: Tournament) -> bool:
+        return False
 
 
 class ImageScreenType(ScreenType):

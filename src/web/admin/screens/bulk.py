@@ -7,6 +7,7 @@ PER_ITEM_FIELDS: frozenset[str] = frozenset(
         'uniq_id',
         'menu_text',
         'tournament_id',
+        'championship_ranking',
         'first',
         'last',
         'init_set_tournament_ids',

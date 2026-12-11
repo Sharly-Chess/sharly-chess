@@ -1,7 +1,7 @@
 from functools import cached_property
 from logging import Logger
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING, override
 
 from packaging.version import Version
 
@@ -80,6 +80,21 @@ class ChampionshipDatabase(MigrationDatabase):
     def rename(self, new_uniq_id: str) -> None:
         """Move the championship file to the one for ``new_uniq_id``."""
         self.file.rename(self.championship_database_path(new_uniq_id))
+
+    @override
+    def __exit__(self, exc_type: Any, exc_value: Any, tb: Any) -> None:
+        changed = (
+            self.write
+            and exc_type is None
+            and self.database is not None
+            and self.database.total_changes > 0
+            and self.file == self.championship_database_path(self.uniq_id)
+        )
+        super().__exit__(exc_type, exc_value, tb)
+        if changed:
+            from web.channels import notify_championship_changed
+
+            notify_championship_changed(self.uniq_id)
 
     # ---------------------------------------------------------------------------------
     # Championship

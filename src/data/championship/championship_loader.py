@@ -26,6 +26,7 @@ from database.sqlite.championship.championship_store import (
 )
 from utils import Utils
 from utils.enum import Extension
+from web.channels import notify_championship_changed
 
 logger: Logger = get_logger()
 
@@ -71,6 +72,7 @@ class ChampionshipArchive:
             new_path.unlink(missing_ok=True)
             return None
         self.file.unlink()
+        notify_championship_changed(uniq_id)
         return uniq_id
 
 
@@ -156,19 +158,49 @@ class ChampionshipLoader:
             )
         return uniq_id
 
-    def load_championship(self, uniq_id: str) -> Championship:
+    def load_championship(
+        self, uniq_id: str, public_view: bool = False
+    ) -> Championship:
         database = ChampionshipDatabase(uniq_id)
         if not database.check_status():
             database.upgrade()
         with ChampionshipDatabase(uniq_id) as database:
             stored_championship = database.load_stored_championship()
-        return Championship(stored_championship, uniq_id)
+        return Championship(stored_championship, uniq_id, public_view)
 
     def delete_championship(self, uniq_id: str) -> None:
         ChampionshipDatabase(uniq_id).file.unlink(missing_ok=True)
+        notify_championship_changed(uniq_id)
 
     def rename_championship(self, uniq_id: str, new_uniq_id: str) -> None:
         ChampionshipDatabase(uniq_id).rename(new_uniq_id)
+        self._rename_screen_references(uniq_id, new_uniq_id)
+        notify_championship_changed(uniq_id)
+
+    @staticmethod
+    def _rename_screen_references(uniq_id: str, new_uniq_id: str) -> None:
+        """Repoint the screens of every event that show a renamed
+        championship. An event whose file is older than these screens has
+        none."""
+        from data.loader import EventLoader
+        from database.sqlite.event.event_database import EventDatabase
+
+        for event_uniq_id in EventLoader.all_event_ids():
+            try:
+                if not EventDatabase(event_uniq_id).check_status():
+                    continue
+                with EventDatabase(event_uniq_id) as database:
+                    if not database.shows_championship(uniq_id):
+                        continue
+                with EventDatabase(event_uniq_id, write=True) as database:
+                    database.rename_championship_references(uniq_id, new_uniq_id)
+            except Exception as error:
+                logger.warning(
+                    'Event [%s]: could not repoint renamed championship [%s]: %s',
+                    event_uniq_id,
+                    uniq_id,
+                    error,
+                )
 
     def set_name(self, championship_uniq_id: str, name: str) -> None:
         with ChampionshipDatabase(championship_uniq_id, write=True) as database:
@@ -185,6 +217,7 @@ class ChampionshipLoader:
             archive = ChampionshipArchiveLoader.get_archive_path(f'{uniq_id}#{index}')
         source.rename(archive)
         archive.touch()
+        notify_championship_changed(uniq_id)
         return archive
 
     # -------------------------------------------------------------------------

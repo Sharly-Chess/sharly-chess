@@ -8,3 +8,11 @@
 
 - The prize assignment document can list, in each prize category, the players who won no prize but are tied with the last prize winner of the category (same number of points, or same performance for a category ranked by performance), so they can be mentioned at the prize-giving; the option is off by default (5.4.0)
 - A document saved from the browser, or published on a website, no longer shows the bar of buttons at the top of the page (Print, PDF, Word): the bar is only shown when the document is opened from Sharly Chess (5.4.0)
+
+## Screens
+
+- The ranking of a championship, general or by category, can be shown on the screens of the events that count for it: the new "Championship ranking" screens are created in the event like the others, on one page or over several, go through its channels, rotators and menus, and follow the results of every event of the championship (5.4.0)
+
+## Championships
+
+- The wins and the direct encounters only count the rounds that are ranked, like the points: while a round is being played, the results already entered no longer move the ranking of the championship ahead of those of its tournaments (5.4.0)

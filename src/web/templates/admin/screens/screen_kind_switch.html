@@ -33,8 +33,8 @@
 {% if kind_urls %}
     {% call components.segmented(_('Pages'), class='w-100 mb-3 screen-kind-switch', attrs={'data-testid': 'screen-kind-switch'}) %}
         {% for paged, label, icon in [
-            (false, _('One or more tournaments, on one page'), screen_kind_type.icon_str),
-            (true, _('One tournament, over several pages'), 'bi-window-split'),
+            (false, screen_kind_type.single_page_label, screen_kind_type.icon_str),
+            (true, screen_kind_type.paged_label, 'bi-window-split'),
         ] %}
             {{ components.segment_button(
                 label,

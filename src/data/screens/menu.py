@@ -51,7 +51,7 @@ class MenuNavEntry:
 def _inline_family_label(screen: Screen, multiple_families: bool) -> str:
     """Label for a family screen shown as an individual (inline) item:
     - a custom menu label is used as a prefix before this screen's range;
-    - automatically, the tournament name is used as the prefix only when
+    - automatically, the subject name is used as the prefix only when
       several families coexist in the menu;
     - a single-screen family shows the prefix alone (no range)."""
     family = screen.family
@@ -61,19 +61,19 @@ def _inline_family_label(screen: Screen, multiple_families: bool) -> str:
         # The user tokenised the label themselves: resolve it per screen.
         return screen.menu_entry_label
     if menu_text:
-        prefix = menu_text.replace('%t', family.tournament.name)
+        prefix = menu_text.replace('%t', family.subject)
     elif multiple_families:
-        prefix = family.tournament.name
+        prefix = family.subject
     else:
         prefix = ''
     if len(family.screens_by_uniq_id) <= 1:
-        return prefix or family.tournament.name
+        return prefix or family.subject
     return f'{prefix} {screen.menu_range_label}'.strip()
 
 
 def _dropdown_family_label(family: Family, range_screen: Screen | None) -> str:
     """Title of a family dropdown: a custom label as prefix, else the
-    tournament name, followed by a range. The range is that of the currently
+    subject name, followed by a range. The range is that of the currently
     displayed screen (``range_screen``) when it belongs to the family,
     otherwise the family's overall range."""
     menu_text = family.menu_text or ''
@@ -82,11 +82,7 @@ def _dropdown_family_label(family: Family, range_screen: Screen | None) -> str:
         if range_screen is not None:
             return range_screen.menu_entry_label
         return family.resolve_label(menu_text, abbreviated=True)
-    prefix = (
-        menu_text.replace('%t', family.tournament.name)
-        if menu_text
-        else family.tournament.name
-    )
+    prefix = menu_text.replace('%t', family.subject) if menu_text else family.subject
     if range_screen is not None:
         range_label = range_screen.menu_range_label
     else:

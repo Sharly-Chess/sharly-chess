@@ -1,0 +1,13 @@
+{% set ranking_type = family_type if family_type is defined else screen_type %}
+{{ components.section_heading(_('Content')) }}
+<div class="row gy-2 gx-3">
+    <div class="col-12">
+        {{ admin_macros.select_input(
+            name=ranking_type.FORM_FIELD,
+            label=_('%(string)s:', string=_('Ranking')),
+            tooltip_text=_('The championships listed are those that count a tournament of this event.'),
+            select_options=ranking_type.ranking_options(admin_event, data.get(ranking_type.FORM_FIELD)),
+            data=data, errors=errors
+        ) }}
+    </div>
+</div>
