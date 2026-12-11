@@ -18,7 +18,7 @@
             wide (1000px), max (90% of the window) or fit (as wide as its
             content).
         modal_id: the id of the dialog.
-        modal_doc: the help page shown as an icon after the title.
+        modal_doc: the help page opened by a button beside the title.
         modal_close: a close button in the header (default false; the
             footer's Cancel closes the modal).
         modal_scrollable: the body scrolls within the window (default true).
@@ -43,18 +43,22 @@
         {% if _title | trim or modal_close | default(false) %}
             <div class="modal-header">
                 <div class="sc-modal-heading">
-                    <h2 class="modal-title">
-                        {{ _title }}
+                    <div class="sc-modal-title-row">
+                        <h2 class="modal-title">
+                            {{ _title }}
+                        </h2>
                         {% if modal_doc is defined and modal_doc %}
-                            {{ macros.doc_icon(modal_doc, 'sc-modal-doc') }}
+                            <div class="sc-modal-title-line h2">{{ components.doc_button(modal_doc) }}</div>
                         {% endif %}
-                    </h2>
+                    </div>
                     {% if _subtitle | trim %}
                         <div class="sc-modal-subtitle">{{ _subtitle }}</div>
                     {% endif %}
                 </div>
                 {% if modal_close | default(false) %}
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                    <div class="sc-modal-title-line h2">
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                    </div>
                 {% endif %}
             </div>
         {% endif %}

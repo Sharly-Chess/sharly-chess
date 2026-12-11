@@ -170,6 +170,21 @@
     {{- _with_tooltip(markup, allowed, reason, tooltip or (label if icon_only else none), tooltip_placement, tooltip_type) -}}
 {%- endmacro %}
 
+{# The button that opens the help page `name` of the documentation, on its
+   website. On a phone, it only shows its icons. #}
+{% macro doc_button(name, class='') -%}
+    {%- call button(
+        _('Documentation'),
+        icon='bi-book',
+        size='sm',
+        href=macros.doc_url(name) | trim,
+        class='sc-doc-button' ~ (' ' ~ class if class else ''),
+        attrs={'target': '_blank', 'aria-label': _('Documentation')},
+    ) -%}
+        <span class="sc-doc-button-label">{{ _('Documentation') }}</span>{{ _icon_tag('external') }}
+    {%- endcall -%}
+{%- endmacro %}
+
 {# The Cancel button of a modal footer. #}
 {% macro cancel_button(label=none) -%}
     {{- button(label or _('Cancel'), kind='secondary', icon='cancel', attrs={'data-bs-dismiss': 'modal'}) -}}

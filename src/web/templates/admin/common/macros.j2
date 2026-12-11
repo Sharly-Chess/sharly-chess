@@ -505,7 +505,6 @@ with_indicator: display a loading indicator, optional
     input_type,
     label='NO LABEL',
     placeholder='',
-    doc_icon='',
     help_text='',
     tooltip_text='',
     data={},
@@ -577,9 +576,6 @@ with_indicator: display a loading indicator, optional
                         class="form-check-label flex-grow-1"
                     >
                         <span id="{{ id }}-label-text">{{- label -}}</span>
-                        {%- if doc_icon -%}
-                            <span class="text-nowrap">{{ macros.doc_icon(doc_icon, 'ms-2') }}</span>
-                        {%- endif -%}
                         {%- if tooltip_text -%}
                             <span class="text-nowrap">
                                 <i
@@ -647,7 +643,6 @@ with_indicator: display a loading indicator, optional
                             {{ placeholder }}
                         </span>
                     </span>
-                    {% if doc_icon %}<span >{{ macros.doc_icon(doc_icon, 'ms-2') }}</span>{% endif %}
                     {%- if tooltip_text and not label -%}
                         <span class="text-nowrap tooltip-icon">
                             <i
@@ -1237,7 +1232,6 @@ with_indicator: display a loading indicator, optional
     label='',
     help_text='',
     tooltip_text='',
-    doc_icon='',
     data={},
     errors={},
     error=false,
@@ -1260,7 +1254,6 @@ with_indicator: display a loading indicator, optional
         label=label,
         help_text=help_text,
         tooltip_text=tooltip_text,
-        doc_icon=doc_icon,
         data=data,
         errors=errors,
         error=error,
@@ -1281,7 +1274,6 @@ with_indicator: display a loading indicator, optional
     name,
     label='',
     placeholder='NO PLACEHOLDER',
-    doc_icon='',
     help_text='',
     tooltip_text='',
     info='',
@@ -1296,7 +1288,6 @@ with_indicator: display a loading indicator, optional
         input_type='switch',
         label=label,
         placeholder=placeholder,
-        doc_icon=doc_icon,
         help_text=help_text,
         tooltip_text=tooltip_text,
         info=info,
@@ -1836,10 +1827,11 @@ with_indicator: display a loading indicator, optional
     fide_mode_tournament=none
 ) %}
     <h5 class="admin-tab-title d-flex align-items-center gap-2 py-0 my-0 text-primary" data-page-title="{{ title }}">
-        {% if doc_ref %}
-            {{ macros.doc_icon(doc_ref, 'fs-5') }}
-        {% endif %}
         {{ title }}
+        {% if doc_ref %}
+            {% import '/admin/components/macros.j2' as components with context %}
+            {{ components.doc_button(doc_ref) }}
+        {% endif %}
         {% if fide_mode_tournament and fide_mode_tournament.left_fide_mode %}
             {{ not_in_fide_mode_badge([fide_mode_tournament]) }}
         {% endif %}
