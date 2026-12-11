@@ -3355,9 +3355,14 @@ class ChampionshipRankingScreenType(ColumnTogglesScreenType):
 
     @classmethod
     def _standings(
-        cls, record: StoredScreen | StoredFamily
+        cls, record: StoredScreen | StoredFamily, event: Event
     ) -> ChampionshipStandings | None:
-        return cls._championship(record).standings(record.championship_category_id)
+        """The ranking shown on a screen of *event*, ``None`` when it is not
+        there or when the event does not count for the championship."""
+        championship = cls._championship(record)
+        if event.uniq_id not in championship.event_uniq_ids:
+            return None
+        return championship.standings(record.championship_category_id)
 
     @staticmethod
     def _ranking_name(championship: ShownChampionship, category_id: int | None) -> str:
@@ -3530,26 +3535,29 @@ class ChampionshipRankingScreenType(ColumnTogglesScreenType):
 
     @override
     def card_context(self, screen: Screen) -> dict:
-        return self._card_context(_config_record(screen))
+        return self._card_context(_config_record(screen), screen.event)
 
     @override
     def family_card_context(self, family: Family) -> dict:
-        return self._card_context(family.stored_family)
+        return self._card_context(family.stored_family, family.event)
 
-    def _card_context(self, record: StoredScreen | StoredFamily) -> dict:
+    def _card_context(self, record: StoredScreen | StoredFamily, event: Event) -> dict:
         championship = self._championship(record)
         return {
             'championship_name': championship.name,
             'ranking_name': self._ranking_name(
                 championship, record.championship_category_id
             ),
-            'available': self._standings(record) is not None,
+            'available': self._standings(record, event) is not None,
+            'event_left': (
+                championship.exists and event.uniq_id not in championship.event_uniq_ids
+            ),
         }
 
     def _rows(self, screen: Screen) -> list[dict[str, Any]]:
         """The lines of the ranking shown by *screen*, a page of a family or
         the whole ranking."""
-        standings = self._standings(_config_record(screen))
+        standings = self._standings(_config_record(screen), screen.event)
         if standings is None:
             return []
         family = screen.family
@@ -3605,7 +3613,7 @@ class ChampionshipRankingScreenType(ColumnTogglesScreenType):
         record = _config_record(screen)
         championship = self._championship(record)
         championship.followed_by(screen.event.uniq_id)
-        standings = self._standings(record)
+        standings = self._standings(record, screen.event)
         hidden = self.ranking_hidden_columns(screen)
         is_team = standings is not None and standings.is_team
         rule_headers = standings.rule_headers if standings is not None else []
@@ -3654,7 +3662,7 @@ class ChampionshipRankingScreenType(ColumnTogglesScreenType):
 
     @override
     def family_item_range(self, family: Family) -> FamilyItemRange:
-        standings = self._standings(family.stored_family)
+        standings = self._standings(family.stored_family, family.event)
         first, last, count = _family_range_from_total(
             family, len(standings.rows) if standings is not None else 0
         )
