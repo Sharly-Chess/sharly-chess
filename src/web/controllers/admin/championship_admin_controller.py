@@ -3,7 +3,6 @@ import math
 import urllib.parse
 from pathlib import PurePosixPath
 from collections import defaultdict
-from datetime import date
 from typing import Annotated, Any, Literal, cast
 from uuid import uuid4
 
@@ -25,13 +24,10 @@ from data.criteria.player_filters import (
     GenderPlayerFilter,
     PlayerFilter,
 )
+from data.championship.competitors import competitor_rows
 from data.championship.documents import (
-    ChampionshipCompetitorListPrintDocument,
-    ChampionshipPrintDocument,
     ChampionshipPrintOption,
     ChampionshipRankingsPrintDocument,
-    ChampionshipTournamentListPrintDocument,
-    TournamentNamePrintOption,
     championship_print_document_type,
     championship_print_documents,
 )
@@ -164,113 +160,12 @@ class ChampionshipAdminController(BaseAdminController):
         )
 
     @classmethod
-    def _competitor_rows(cls, championship: Championship) -> list[dict[str, Any]]:
-        rows = []
-        for competitor in championship.competitors:
-            # A player or a team; the fields read below depend on which, and the
-            # branches pick the right ones, so treat it dynamically here.
-            competitor = cast(Any, competitor)
-            if championship.competitor_type == ChampionshipCompetitorType.TEAM:
-                name = competitor.name
-                secondary = competitor.federation
-            else:
-                name = SharlyChessConfig().name_formatter.format(
-                    competitor.first_name, competitor.last_name
-                )
-                secondary = str(competitor.fide_id or '')
-            participations = []
-            categories: list[str] = []
-            genders: list[str] = []
-            override_group_keys: list[str] = []
-            # Tournaments in the order they were played (undated ones last).
-            ordered_participations = sorted(
-                competitor.participations,
-                key=lambda participation: (
-                    getattr(participation.source, 'start_date', None) is None,
-                    getattr(participation.source, 'start_date', None) or date.max,
-                ),
-            )
-            for participation in ordered_participations:
-                source_competitor = getattr(
-                    participation,
-                    'tournament_player',
-                    getattr(participation, 'team', None),
-                )
-                if (
-                    championship.competitor_type
-                    == ChampionshipCompetitorType.INDIVIDUAL
-                ):
-                    category = getattr(source_competitor, 'category', None)
-                    category_name = getattr(category, 'name', '')
-                    if category_name and category_name not in categories:
-                        categories.append(category_name)
-                    gender = getattr(source_competitor, 'gender', None)
-                    gender_name = getattr(gender, 'short_name', '')
-                    if gender_name and gender_name not in genders:
-                        genders.append(gender_name)
-                ref = (
-                    participation.event_uniq_id,
-                    participation.tournament_id,
-                    participation.source_competitor_id,
-                )
-                overrides = (
-                    championship.stored_championship.stored_team_overrides
-                    if championship.competitor_type == ChampionshipCompetitorType.TEAM
-                    else championship.stored_championship.stored_player_overrides
-                )
-                override = next(
-                    (
-                        item
-                        for item in overrides
-                        if (
-                            item.event_uniq_id,
-                            item.tournament_id,
-                            getattr(
-                                item,
-                                'source_team_id',
-                                getattr(item, 'source_player_id', None),
-                            ),
-                        )
-                        == ref
-                    ),
-                    None,
-                )
-                if override and override.group_key not in override_group_keys:
-                    override_group_keys.append(override.group_key)
-                participations.append(
-                    {
-                        'ref': '|'.join(str(value) for value in ref),
-                        'event_uniq_id': ref[0],
-                        'tournament_id': ref[1],
-                        'competitor_id': ref[2],
-                        'source_name': participation.source.tournament_name,
-                        'name': getattr(source_competitor, 'name', None)
-                        or getattr(source_competitor, 'full_name', name),
-                        'override': override,
-                    }
-                )
-            rows.append(
-                {
-                    'name': name,
-                    'secondary': secondary,
-                    'category': ' / '.join(categories),
-                    'gender': ' / '.join(genders),
-                    'participations': participations,
-                    'override_group_keys': override_group_keys,
-                    'refs': ';'.join(
-                        participation['ref'] for participation in participations
-                    ),
-                }
-            )
-        return sorted(rows, key=lambda row: row['name'].casefold())
-
-    @classmethod
     def _competitor_page_context(
         cls, championship: Championship, page: int
     ) -> dict[str, Any]:
         """One page of the (sorted) competitor rows, plus the paging state the
         infinite-scroll template needs to fetch the next page."""
-        rows = cls._competitor_rows(championship)
+        rows = competitor_rows(championship)
         page = max(1, page)
         pages = max(1, math.ceil(len(rows) / cls.COMPETITOR_PAGE_SIZE))
         start = (page - 1) * cls.COMPETITOR_PAGE_SIZE
@@ -1369,9 +1264,6 @@ class ChampionshipAdminController(BaseAdminController):
             document_type.static_id(): document_type.label(championship)
             for document_type in document_types
         }
-        ranking_set_options = {
-            ChampionshipRankingsPrintDocument.OVERALL_SET: _('Overall')
-        } | {str(category.id): category.name for category in championship.categories}
         # Every option, rendered once; the picker shows only the containers of the
         # selected document (mirrors the event document picker).
         print_options: list[ChampionshipPrintOption] = []
@@ -1398,7 +1290,9 @@ class ChampionshipAdminController(BaseAdminController):
         context = AdminWebContext(request).template_context | {
             'championship': championship,
             'document_options': document_options,
-            'ranking_set_options': ranking_set_options,
+            'ranking_set_options': (
+                ChampionshipRankingsPrintDocument.ranking_set_options(championship)
+            ),
             'print_options': print_options,
             'containers_by_document': containers_by_document,
             'current_document_container_ids': containers_by_document.get(
@@ -1502,96 +1396,12 @@ class ChampionshipAdminController(BaseAdminController):
         print_document = document_type(championship, print_options)
         context = (
             {'document': print_document}
-            | self._document_context(print_document)
+            | print_document.template_context
             | export_toolbar_context(request)
         )
         return StreamingHTMXTemplate(
             template_name=print_document.template_name, context=context
         )
-
-    @classmethod
-    def _document_context(cls, document: ChampionshipPrintDocument) -> dict[str, Any]:
-        championship = document.championship
-        is_team = championship.competitor_type == ChampionshipCompetitorType.TEAM
-        if isinstance(document, ChampionshipTournamentListPrintDocument):
-            return cls._tournament_list_context(document)
-        if isinstance(document, ChampionshipCompetitorListPrintDocument):
-            return {
-                'is_team': is_team,
-                'competitor_rows': cls._competitor_rows(championship),
-            }
-        assert isinstance(document, ChampionshipRankingsPrintDocument)
-        ranking_sets = []
-        categories_by_id = {
-            str(category.id): category for category in championship.categories
-        }
-        for set_id in document.selected_set_ids():
-            if set_id == ChampionshipRankingsPrintDocument.OVERALL_SET:
-                ranking_sets.append(
-                    {'title': _('Overall'), 'rows': ranking_rows(championship)}
-                )
-            elif set_id in categories_by_id:
-                category = categories_by_id[set_id]
-                ranking_sets.append(
-                    {
-                        'title': category.name,
-                        'rows': ranking_rows(championship, category.ranking),
-                    }
-                )
-        return {
-            'is_team': is_team,
-            'score': format_score,
-            'rule_headers': [rule_header(rule) for rule in championship.rules],
-            'ranking_sets': ranking_sets,
-            'include_popover': document.include_popover(),
-            'stage_value_headers': [
-                {'acronym': rule.stage_metric, 'title': rule.label()}
-                for rule in stage_rules(championship)
-            ],
-        }
-
-    @classmethod
-    def _tournament_list_context(
-        cls, document: ChampionshipTournamentListPrintDocument
-    ) -> dict[str, Any]:
-        championship = document.championship
-        name_mode = document.option_value(TournamentNamePrintOption)
-        is_team = championship.competitor_type == ChampionshipCompetitorType.TEAM
-
-        def display_name(source: ChampionshipSource) -> str:
-            if name_mode == TournamentNamePrintOption.EVENT:
-                return source.event_name
-            if name_mode == TournamentNamePrintOption.TOURNAMENT:
-                return source.tournament_name
-            return f'{source.event_name} — {source.tournament_name}'
-
-        def competitor_count(source: ChampionshipSource) -> int | None:
-            tournament = source.tournament
-            if tournament is None:
-                return None
-            return tournament.team_count if is_team else tournament.player_count
-
-        played, upcoming = [], []
-        for source in championship.sources:
-            row = {
-                'name': display_name(source),
-                'event_name': source.event_name,
-                'tournament_name': source.tournament_name,
-                'start_date': source.start_date,
-                'competitor_count': competitor_count(source),
-            }
-            # Upcoming = starts in the future (matches the home-page split);
-            # undated or started sources are treated as played.
-            if source.start_date is not None and date.today() < source.start_date:
-                upcoming.append(row)
-            else:
-                played.append(row)
-        return {
-            'is_team': is_team,
-            'format_date': format_date,
-            'played_tournaments': played,
-            'upcoming_tournaments': upcoming,
-        }
 
     @post(
         path='/championship/{championship_uniq_id:str}/source',
