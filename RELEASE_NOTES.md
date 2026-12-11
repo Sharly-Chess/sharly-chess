@@ -8,6 +8,7 @@
 
 - The prize assignment document can list, in each prize category, the players who won no prize but are tied with the last prize winner of the category (same number of points, or same performance for a category ranked by performance), so they can be mentioned at the prize-giving; the option is off by default (5.4.0)
 - A document saved from the browser, or published on a website, no longer shows the bar of buttons at the top of the page (Print, PDF, Word): the bar is only shown when the document is opened from Sharly Chess (5.4.0)
+- The documents of a championship (rankings, competitors and tournaments) can be printed from the documents of the events that count for it, and exported to Word and PDF from there; those who do not manage the events, and the documents published on a website, only get the published results (5.4.0)
 
 ## Screens
 

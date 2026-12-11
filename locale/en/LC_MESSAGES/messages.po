@@ -2371,13 +2371,22 @@ msgstr ""
 msgid "Championship archive [{name}] has been permanently deleted."
 msgstr ""
 
+msgid "Championship competitors"
+msgstr ""
+
 msgid "Championship ranking"
 msgstr ""
 
 msgid "Championship ranking screens show the ranking of a championship the event is part of."
 msgstr ""
 
+msgid "Championship rankings"
+msgstr ""
+
 msgid "Championship standings"
+msgstr ""
+
+msgid "Championship tournaments"
 msgstr ""
 
 #, python-brace-format
@@ -8755,6 +8764,9 @@ msgstr ""
 msgid "Please choose the candidate."
 msgstr ""
 
+msgid "Please choose the championship."
+msgstr ""
+
 msgid "Please choose the document."
 msgstr ""
 
@@ -9198,6 +9210,9 @@ msgid "Publish tournament results"
 msgstr ""
 
 msgid "Publish tournament rules"
+msgstr ""
+
+msgid "Published results only"
 msgstr ""
 
 msgid "Puerto Rico"

@@ -2371,14 +2371,23 @@ msgstr "L'archive de Grand Prix [{archive}] n'a pas pu être restaurée."
 msgid "Championship archive [{name}] has been permanently deleted."
 msgstr "L'archive de Grand Prix [{name}] a été définitivement supprimée."
 
+msgid "Championship competitors"
+msgstr "Participant·es du Grand Prix"
+
 msgid "Championship ranking"
 msgstr "Classement de Grand Prix"
 
 msgid "Championship ranking screens show the ranking of a championship the event is part of."
 msgstr "Les écrans de classement de Grand Prix montrent le classement d'un Grand Prix dont l'événement fait partie."
 
+msgid "Championship rankings"
+msgstr "Classements du Grand Prix"
+
 msgid "Championship standings"
 msgstr "Classement du Grand Prix"
+
+msgid "Championship tournaments"
+msgstr "Tournois du Grand Prix"
 
 #, python-brace-format
 msgid "Championship unique ID has been renamed from [{old_uniq_id}] to [{new_uniq_id}]."
@@ -8757,6 +8766,9 @@ msgstr "Veuillez choisir au moins {count} tournois."
 msgid "Please choose the candidate."
 msgstr "Veuillez choisir le·la candidat·e."
 
+msgid "Please choose the championship."
+msgstr "Veuillez choisir le Grand Prix."
+
 msgid "Please choose the document."
 msgstr "Veuillez choisir le document."
 
@@ -9201,6 +9213,9 @@ msgstr "Publier les résultats"
 
 msgid "Publish tournament rules"
 msgstr "Publier les règles"
+
+msgid "Published results only"
+msgstr "Résultats publiés uniquement"
 
 msgid "Puerto Rico"
 msgstr "Porto Rico"

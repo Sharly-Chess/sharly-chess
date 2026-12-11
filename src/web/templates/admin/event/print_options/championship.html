@@ -1,0 +1,14 @@
+{% set championship_options = option.championship_options %}
+<div
+    class="col-12"
+    {% if championship_options|length == 1 %}
+        style="display:none"
+    {% endif %}
+>
+    {{ admin_macros.select_input(
+        name=option.id,
+        label=_('%(string)s:', string=_('Championship')),
+        select_options=championship_options,
+        data=data, errors=errors
+    ) }}
+</div>
