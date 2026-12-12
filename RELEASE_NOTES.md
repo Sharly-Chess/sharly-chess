@@ -66,7 +66,7 @@
 
 - The pairings published on _Sharly-Chess.com_ show the table numbers shown in _Sharly Chess_: when a fixed board leaves the board it displaces empty, as in _FFE_ events, a player with a fixed board is shown at that board instead of at the board the game would have had without it (5.3.0)
 - An event whose tournaments are held at different places on _Sharly-Chess.com_ gives each tournament its own location, imported with the event and kept in step on every synchronisation; an event held at a single place still gives that place to all its tournaments (5.3.0)
-- In the settings of an event with the _Sharly-Chess.com_ plugin enabled, choosing France as the federation enables the _FFE_ plugin again, and the fields of the plugins that are not enabled are hidden: the form stopped working halfway through, so the _FFE_ features such as the Papi import stayed unavailable (5.3.6)
+- In the settings of an event with the _Sharly-Chess.com_ plugin enabled, choosing France as the federation enables the _FFE_ plugin again, and the fields of the plugins that are not enabled are hidden: the form stopped working halfway through, so the _FFE_ features such as the _Papi_ import stayed unavailable (5.3.6)
 - An event with the _Sharly-Chess.com_ plugin enabled but not linked to an event of the site keeps its age categories and its multi-tournament players setting editable, and its settings explain how to link it, from the Data transfer menu (5.3.6)
 
 ## _FFE_
