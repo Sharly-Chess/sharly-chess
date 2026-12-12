@@ -55,6 +55,10 @@
 - The layout of a screen can be adjusted live: a gear button at the bottom left of the screen, shown to those allowed to manage the screens, opens controls to change the number of columns, the font size and the timer shown, the change following at once on every device showing the screen. In the edit windows of the screens, the layout fields (columns, font size, the fields of the players, results, standings, round-robin grid and image screens) are grouped in a Layout section, with the same controls, and a Live update switch shows the layout and the alert message on the screens as they are changed, before they are saved; closing the window without saving brings the stored layout back (5.3.2)
 - A screen can be turned into a paged screen, and a paged screen back into a screen on one page, from its edit window: the Pages switch, shown until now only when creating a screen, opens the form of the other kind filled with the values of the screen, and saving it replaces the screen, the rotators, the menus and the channels that showed it following the new one at the same address. A screen that shows several sets or specific boards cannot be paged, and the switch says why (5.3.3)
 
+## Prizes
+
+- Clicking "Create a Prize Bracket" in the prizes tab creates the bracket again, instead of reloading the page without creating anything (5.3.7)
+
 ## Documents
 
 - Appreciation certificates can be printed for the players of a prize category, from the place cards document, now named Place cards and certificates: every player of the category gets a certificate, whatever the number of its prizes, or only the prize winners, those of all the categories of a prize group at once if needed. Besides the player's information, the templates of the certificates offer the player's rank in the category, the number of players in the category, the performance for the categories ranked by performance, and the prize won in the category. A standard certificate template is provided (5.3.0)
