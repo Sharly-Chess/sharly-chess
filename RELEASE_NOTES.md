@@ -8,6 +8,7 @@
 - The Settings tab of the application window opens at once, instead of being seen laying itself out for a while, and switching between the tabs of the window is quicker (5.3.3)
 - _Sharly Chess_ sends anonymous usage statistics once a day, on the days it is used, so that we know how many copies are in use, which versions they run and in which countries: a random installation number drawn for this purpose alone, linked neither to an account nor to the computer, the version, the operating system and its version (the distribution and its version on Linux), the processor type, whether it was installed with Flatpak and the federation chosen in the settings. Nothing about the events, the players or the user is sent, and nothing at all before the first settings have been given (5.3.3)
 - On Windows, _Sharly Chess_ starts again when Smart App Control is turned on: the libraries it ships are now all signed, where some of them were not and were blocked with "DLL load failed while importing [...]: An Application Control policy has blocked this file" (5.3.4)
+- More windows and tabs of the administration link to their page of the documentation, with a "Documentation" button beside the title (5.3.6)
 
 ## Tournaments
 

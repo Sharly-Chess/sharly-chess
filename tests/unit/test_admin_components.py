@@ -150,6 +150,15 @@ class TestButton:
         assert button.text() == ''
         assert 'Settings' in root.only('span', 'sc-tooltip-wrapper')['data-bs-title']
 
+    def test_documentation_button_opens_the_help_page(self) -> None:
+        root = _render("{{ components.doc_button('tournaments', class='ms-2') }}")
+        link = root.only('a', 'sc-doc-button')
+        assert link['href'] == 'https://thp.sharly-chess.com/h/tournaments'
+        assert link['target'] == '_blank'
+        assert link['aria-label'] == 'Documentation'
+        assert link.only('span', 'sc-doc-button-label').text() == 'Documentation'
+        assert 'ms-2' in link.classes
+
     def test_enabled_button_tooltip(self) -> None:
         root = _render("{{ components.button('Add', tooltip='Adds one.') }}")
         wrapper = root.only('span', 'sc-tooltip-wrapper')

@@ -63,8 +63,8 @@ class TournamentImporter(OptionHandler[TournamentImporterOption], ABC):
 
     @property
     def doc_url(self) -> str | None:
-        """The doc URL of the icon to display on the modal header.
-        If None, display no icon."""
+        """The help page opened by the documentation button of the modal.
+        If None, display no button."""
         return None
 
     @property

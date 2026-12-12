@@ -367,9 +367,7 @@
                 <span id="plugins-container">
                     {% call components.section_heading(_('Plugins'), class='mt-4') %}
                         {{ _('Plugins') }}
-                        <span class="ps-1">
-                            {{ macros.doc_icon('plugins') }}
-                        </span>
+                        {{ components.doc_button('plugins', class='ms-2') }}
                     {% endcall %}
                     <div class="d-flex flex-column gap-3">
                         {% for plugin in plugins %}

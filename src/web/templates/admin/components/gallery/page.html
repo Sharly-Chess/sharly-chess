@@ -85,6 +85,10 @@
                 {{ components.modal_button('#', 'Opens a modal', kind='primary', icon='add') }}
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
+                <code class="gallery-label">documentation</code>
+                {{ components.doc_button('tournaments') }}
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 <code class="gallery-label">icons</code>
                 {% for name in ['add', 'back', 'cancel', 'close', 'confirm', 'copy', 'delete', 'download', 'edit', 'external', 'import', 'print', 'refresh', 'save', 'settings', 'upload'] %}
                     {{ components.button(name, icon=name, icon_only=true, size='sm') }}
