@@ -8,6 +8,11 @@ import pytest
 
 from data.event import Event
 from data.loader import EventLoader
+from data.pairings.settings import (
+    KeizerAbsenceFractionSetting,
+    KeizerRounding,
+    KeizerRoundingSetting,
+)
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import (
@@ -131,7 +136,7 @@ class SCETournamentResultsTestCase(TestCase):
 
 KEIZER_EVENT_ID = 'test-sce-keizer-results-event'
 KEIZER_TOURNAMENT_NAME = 'keizer'
-KEIZER_PLAYERS = ['P0', 'P1', 'P2', 'P3', 'P4']
+KEIZER_PLAYER_COUNT = 5
 
 
 @pytest.mark.unit
@@ -150,18 +155,24 @@ class SCEKeizerResultsTestCase(TestCase):
                 if stored.name == KEIZER_TOURNAMENT_NAME
             )
             assert tournament_id is not None
-            for index, name in enumerate(KEIZER_PLAYERS):
+            self._tournament_id = tournament_id
+        self._add_players(KEIZER_PLAYER_COUNT)
+
+    def _add_players(self, count: int) -> None:
+        with EventDatabase(KEIZER_EVENT_ID, write=True) as database:
+            first = len(database.load_stored_players())
+            for index in range(first, first + count):
                 player_id = database.add_stored_player(
                     StoredPlayer(
                         id=None,
-                        last_name=name,
+                        last_name=f'P{index}',
                         ratings={1: {'standard': 2000 - index * 100}},
                         check_in=True,
                     )
                 )
                 database.add_stored_tournament_player(
                     StoredTournamentPlayer(
-                        tournament_id=tournament_id, player_id=player_id
+                        tournament_id=self._tournament_id, player_id=player_id
                     )
                 )
 
@@ -174,8 +185,8 @@ class SCEKeizerResultsTestCase(TestCase):
         self._event = EventLoader().load_event(KEIZER_EVENT_ID)
         return self._event.tournaments_by_name[KEIZER_TOURNAMENT_NAME]
 
-    def _play_two_rounds(self) -> Tournament:
-        for round_ in (1, 2):
+    def _play_rounds(self, rounds: int = 2) -> Tournament:
+        for round_ in range(1, rounds + 1):
             tournament = self._load()
             self.assertEqual('', tournament.generate_round_pairings(round_))
             tournament = self._load()
@@ -185,12 +196,12 @@ class SCEKeizerResultsTestCase(TestCase):
         return self._load()
 
     def test_keizer_tournaments_are_sent_as_keizer(self) -> None:
-        tournament = self._play_two_rounds()
+        tournament = self._play_rounds()
         payload = build_tournament_results(tournament, 'sce-event', 'sce-tournament')
         self.assertEqual('keizer', payload['tournament']['type'])
 
     def test_each_board_carries_the_keizer_scores_before_the_round(self) -> None:
-        tournament = self._play_two_rounds()
+        tournament = self._play_rounds()
         payload = build_tournament_results(tournament, 'sce-event', 'sce-tournament')
         players_by_pairing_number = tournament.tournament_players_by_pairing_number
 
@@ -199,21 +210,54 @@ class SCEKeizerResultsTestCase(TestCase):
         for pairing in boards:
             totals = tournament.keizer_scorer.totals_after(pairing['round'] - 1)
             white = players_by_pairing_number[pairing['whitePairingNumber']]
-            self.assertEqual(totals[white.id], pairing['whitePoints'])
+            self.assertEqual(round(totals[white.id], 2), pairing['whitePoints'])
             if pairing['blackPairingNumber'] > 0:
                 black = players_by_pairing_number[pairing['blackPairingNumber']]
-                self.assertEqual(totals[black.id], pairing['blackPoints'])
+                self.assertEqual(round(totals[black.id], 2), pairing['blackPoints'])
             else:
                 self.assertNotIn('blackPoints', pairing)
 
     def test_standings_points_are_the_keizer_totals(self) -> None:
-        tournament = self._play_two_rounds()
+        tournament = self._play_rounds()
         payload = build_tournament_results(tournament, 'sce-event', 'sce-tournament')
         players_by_pairing_number = tournament.tournament_players_by_pairing_number
         totals = tournament.keizer_scorer.totals_after(2)
 
         standings = payload['rankings'][0]['standings']
-        self.assertEqual(len(KEIZER_PLAYERS), len(standings))
+        self.assertEqual(KEIZER_PLAYER_COUNT, len(standings))
         for standing in standings:
             player = players_by_pairing_number[standing['pairingNumber']]
-            self.assertEqual(totals[player.id], standing['points'])
+            self.assertEqual(round(totals[player.id], 2), standing['points'])
+
+    def test_fractional_totals_are_sent_to_two_decimals(self) -> None:
+        with EventDatabase(KEIZER_EVENT_ID, write=True) as database:
+            database.set_tournament_pairing_settings(
+                self._tournament_id,
+                {
+                    KeizerAbsenceFractionSetting.static_id(): 0.33,
+                    KeizerRoundingSetting.static_id(): KeizerRounding.NONE.value,
+                },
+            )
+        # With an odd field, each round's pairing-allocated bye counts as an
+        # absence worth a fraction of the player's own value; nine players
+        # over five rounds give totals such as 17.310000000000002.
+        self._add_players(4)
+        tournament = self._play_rounds(5)
+        totals = [
+            total
+            for round_ in range(1, 6)
+            for total in tournament.keizer_scorer.totals_after(round_).values()
+        ]
+        self.assertTrue(any(total != round(total, 2) for total in totals))
+
+        payload = build_tournament_results(tournament, 'sce-event', 'sce-tournament')
+
+        sent = [standing['points'] for standing in payload['rankings'][0]['standings']]
+        for pairing in payload['pairings']:
+            sent += [
+                pairing[key] for key in ('whitePoints', 'blackPoints') if key in pairing
+            ]
+        self.assertTrue(sent)
+        for points in sent:
+            self.assertIsInstance(points, float)
+            self.assertEqual(round(points, 2), points)
