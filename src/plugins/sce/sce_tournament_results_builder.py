@@ -266,6 +266,13 @@ def _build_players(tournament: Tournament) -> list[dict[str, Any]]:
     return players
 
 
+def _rounded_points(points: float | None) -> float | None:
+    """Points to two decimals, as the desktop app shows them: Keizer
+    absence shares and bonus or penalty points can be fractions that floats
+    do not hold exactly."""
+    return None if points is None else round(points, 2)
+
+
 def _build_pairings(tournament: Tournament) -> list[dict[str, Any]]:
     keizer = tournament.pairing_system.id == 'KEIZER'
     pairings = []
@@ -296,11 +303,13 @@ def _build_pairings(tournament: Tournament) -> list[dict[str, Any]]:
                 ),
             }
             if keizer:
-                entry['whitePoints'] = keizer_totals.get(
-                    board.white_tournament_player.id, 0.0
+                entry['whitePoints'] = _rounded_points(
+                    keizer_totals.get(board.white_tournament_player.id, 0.0)
                 )
                 if black is not None:
-                    entry['blackPoints'] = keizer_totals.get(black.id, 0.0)
+                    entry['blackPoints'] = _rounded_points(
+                        keizer_totals.get(black.id, 0.0)
+                    )
             # TODO (Molrn) Add pairing custom fields to support Handicap games
             pairings.append(entry)
 
@@ -337,7 +346,7 @@ def _build_rankings(tournament: Tournament) -> list[dict[str, Any]]:
                 {
                     'rank': ex_aequo_ranks[player.id],
                     'pairingNumber': player.pairing_number,
-                    'points': player.points,
+                    'points': _rounded_points(player.points),
                     'tiebreaks': [tv.display_value for tv in player.tie_break_values],
                 }
             )
