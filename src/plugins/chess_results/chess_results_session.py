@@ -79,6 +79,15 @@ def _date_of_birth(player: Player) -> str:
     return ''
 
 
+def _club_name(player: Player) -> str:
+    club_name: str | None = plugin_manager.hook_for_event(
+        player.event, 'get_chess_results_club_name'
+    )(player=player)
+    if club_name is not None:
+        return club_name
+    return player.club.name or ''
+
+
 def _upload_federation(event: Event) -> str:
     """The federation sent to Chess-Results. Setting the
     ``CHESS_RESULTS_TEST`` environment variable forces the ``XXX`` test
@@ -341,7 +350,7 @@ class ChessResultsSession(Session):
                     'board': '',
                     'teamno': '0',
                     'fideid': str(p.fide_id or ''),
-                    'clubname': p.club.name or '',
+                    'clubname': _club_name(p),
                     'typ': p.category.name,
                     'rank': str(p.rank),
                     'pts': str(p.points or 0),
@@ -528,7 +537,7 @@ class ChessResultsSession(Session):
                         'board': str(board_index),
                         'teamno': str(team_no[team.id]),
                         'fideid': str(player.fide_id or ''),
-                        'clubname': player.club.name or '',
+                        'clubname': _club_name(player),
                         'typ': player.category.name,
                         'rank': str(rank_by_id.get(player.id, '')),
                         'pts': str((member_tp.points if member_tp else 0) or 0),
