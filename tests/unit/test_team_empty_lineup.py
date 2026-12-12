@@ -203,6 +203,11 @@ class TeamByeRecordsTestCase(_TeamLineupHarness):
         with EventDatabase(EVENT_ID, write=True) as database:
             self._team(self._load(), 0).set_round_bye(1, bye_type, database)
         tournament = self._load()
+        if not tournament.round_has_pairings(1):
+            # A round holding only a bye is not paired yet: the other teams
+            # are paired so that the bye is scored.
+            self.assertEqual(tournament.generate_round_pairings(1), '')
+            tournament = self._load()
         record = next(
             record for record in tournament.team_records() if record.team_id == team_id
         )

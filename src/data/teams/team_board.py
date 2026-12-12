@@ -66,14 +66,11 @@ class TeamBoard:
         return self.index + 1
 
     @property
-    def _counts_as_displayed_match(self) -> bool:
-        """Whether this team board is rendered as a numbered match in
-        the pairings table (matches the controller's filter: manual /
-        auto byes are hidden)."""
+    def is_manual_bye(self) -> bool:
+        """Whether this team board is a bye given to an absent team (HPB /
+        FPB / ZPB): it has no table and is not a match of the round."""
         stb = self.stored_team_board
-        return not (
-            stb.team_b_id is None and stb.bye_type in TeamByeType.manual_bye_types()
-        )
+        return stb.team_b_id is None and stb.bye_type in TeamByeType.manual_bye_types()
 
     @property
     def team_a(self) -> Team:
