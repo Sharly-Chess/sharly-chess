@@ -142,6 +142,9 @@ msgstr[1] "Il faut au moins {min} filles dans la liste ({n} inscrites)."
 msgid "Negative game-point total brought back to 0."
 msgstr "Total de points de parties négatif ramené à 0."
 
+msgid "Outside school competitions, the school of the players can be recorded for information and statistics only, leaving the club in the uploads, the printed documents and the screens."
+msgstr "En dehors des compétitions scolaires, l’établissement des joueur·euses peut être enregistré à titre d’information et pour les statistiques seulement, le club restant dans les mises en ligne, les documents imprimés et les écrans."
+
 msgid "Phase"
 msgstr "Phase"
 
@@ -175,6 +178,9 @@ msgctxt "school column header"
 msgid "School"
 msgstr "Établissement"
 
+msgid "School competition"
+msgstr "Compétition scolaire"
+
 msgid "School not specified"
 msgstr "Établissement scolaire non renseigné"
 
@@ -195,6 +201,9 @@ msgstr "La base de données [%(database)s] n'est pas installée (pour l'installe
 #, python-format
 msgid "The database [%(database)s] was last updated over %(age)d months ago. It is preferable to update it before proceeding (Menu > Data sources)."
 msgstr "La base de données [%(database)s] a été mise à jour pour la dernière fois il y a plus de %(age)d mois. Il est préférable de la mettre à jour avant de continuer (Menu > Sources de données)."
+
+msgid "The school of the players replaces their club in the uploads, the printed documents and the screens. Disable this option to record the school of the players for information and statistics only."
+msgstr "L’établissement des joueur·euses remplace leur club dans les mises en ligne, les documents imprimés et les écrans. Désactivez cette option pour enregistrer l’établissement des joueur·euses à titre d’information et pour les statistiques seulement."
 
 msgid "The school with that code already exists."
 msgstr "L'établissement ayant ce code existe déjà."

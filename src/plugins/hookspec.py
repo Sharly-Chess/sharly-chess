@@ -261,7 +261,9 @@ class AppHookSpecs:
         """Get an error message disabling the player distribution."""
 
     @hookspec
-    def alter_players_tab_columns(self, columns: list[PlayersTabColumn]) -> None:
+    def alter_players_tab_columns(
+        self, event: Event, columns: list[PlayersTabColumn]
+    ) -> None:
         """Add, modify or delete columns of the player tab."""
 
     @hookspec
@@ -526,19 +528,25 @@ class AppHookSpecs:
     # ---------------------------------------------------------------------------------
 
     @hookspec(firstresult=True)
-    def get_default_players_screen_player_format(self) -> PlayersScreenPlayerFormat:
+    def get_default_players_screen_player_format(
+        self, event: Event
+    ) -> PlayersScreenPlayerFormat:
         """Return default format for the players on the Players Screens."""
 
     @hookspec(firstresult=True)
-    def get_default_players_screen_board_format(self) -> PlayersScreenBoardFormat:
+    def get_default_players_screen_board_format(
+        self, event: Event
+    ) -> PlayersScreenBoardFormat:
         """Return default display format for the boards on the Players Screens."""
 
     @hookspec(firstresult=True)
-    def get_default_players_screen_opponent_format(self) -> PlayersScreenOpponentFormat:
+    def get_default_players_screen_opponent_format(
+        self, event: Event
+    ) -> PlayersScreenOpponentFormat:
         """Return default display format for the opponents on the Players Screens."""
 
     @hookspec(firstresult=True)
-    def get_default_players_screen_columns(self) -> int | None:
+    def get_default_players_screen_columns(self, event: Event) -> int | None:
         """Return default number of columns of the Players Screens."""
 
     @hookspec
@@ -559,6 +567,7 @@ class AppHookSpecs:
     @hookspec
     def alter_print_and_screen_player_columns(
         self,
+        event: Event,
         usage: ColumnUsage,
         player_columns: list[TournamentPlayerTableColumn],
     ) -> None:
@@ -611,7 +620,7 @@ class AppHookSpecs:
 
     @hookspec
     def insert_swiss_system_tie_break_sets(
-        self, system_sets: list[SystemTieBreakSet]
+        self, event: Event, system_sets: list[SystemTieBreakSet]
     ) -> None:
         """Provide extra system tie-break sets for the swiss pairing system."""
 

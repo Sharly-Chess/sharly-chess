@@ -98,7 +98,7 @@ def _swiss_system_sets(event: Event) -> list[SystemTieBreakSet]:
         ),
     ]
     plugin_manager.hook_for_event(event, 'insert_swiss_system_tie_break_sets')(
-        system_sets=system_sets
+        event=event, system_sets=system_sets
     )
     return system_sets
 

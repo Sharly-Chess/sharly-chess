@@ -161,6 +161,7 @@ class FRASchool(PluginData):
 @dataclass
 class FRASchoolsEventPluginData(PluginData):
     fra_schools_by_id: dict[int, FRASchool]
+    school_competition: bool
     hide_school_code_on_upload: bool
 
     @property
@@ -178,6 +179,7 @@ class FRASchoolsEventPluginData(PluginData):
                     'fra_schools_by_id', {}
                 ).items()
             },
+            school_competition=stored_value.get('school_competition', True),
             hide_school_code_on_upload=stored_value.get(
                 'hide_school_code_on_upload', False
             ),
@@ -189,6 +191,7 @@ class FRASchoolsEventPluginData(PluginData):
                 str(school_id): school.to_stored_value()
                 for school_id, school in self.fra_schools_by_id.items()
             },
+            'school_competition': self.school_competition,
             'hide_school_code_on_upload': self.hide_school_code_on_upload,
         }
 
@@ -203,6 +206,7 @@ class FRASchoolsEventPluginData(PluginData):
             fra_schools_by_id=(
                 previous_object.fra_schools_by_id if previous_object else {}
             ),
+            school_competition=WebContext.form_data_to_bool(data, 'school_competition'),
             hide_school_code_on_upload=WebContext.form_data_to_bool(
                 data, 'hide_school_code_on_upload'
             ),
@@ -211,6 +215,7 @@ class FRASchoolsEventPluginData(PluginData):
     def to_form_data(self, action: str | None = None) -> dict[str, str]:
         return WebContext.values_dict_to_form_data(
             {
+                'school_competition': self.school_competition,
                 'hide_school_code_on_upload': self.hide_school_code_on_upload,
             }
         )
@@ -256,6 +261,10 @@ class FRASchoolsUtils:
         plugin_data = event.plugin_data[PLUGIN_NAME]
         assert isinstance(plugin_data, FRASchoolsEventPluginData)
         return plugin_data
+
+    @classmethod
+    def is_school_competition(cls, event: Event) -> bool:
+        return cls.get_event_plugin_data(event).school_competition
 
     @classmethod
     def get_event_school_counts(cls, players: Collection[Player]) -> Counter[int]:

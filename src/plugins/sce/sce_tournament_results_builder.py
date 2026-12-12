@@ -148,7 +148,7 @@ def _build_display_config(tournament: Tournament) -> dict[str, Any]:
     ]
 
     plugin_manager.hook_for_event(event, 'alter_sce_upload_player_columns')(
-        columns=player_columns
+        event=event, columns=player_columns
     )
 
     ranking_columns: list[SCEUploadColumn] = [
@@ -166,7 +166,7 @@ def _build_display_config(tournament: Tournament) -> dict[str, Any]:
         for i in range(len(tournament.tie_breaks))
     )
     plugin_manager.hook_for_event(event, 'alter_sce_upload_ranking_columns')(
-        columns=ranking_columns
+        event=event, columns=ranking_columns
     )
 
     white_pairing_columns: list[SCEUploadColumn] = [
