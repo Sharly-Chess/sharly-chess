@@ -1,6 +1,19 @@
 <div class="row gy-2 gx-3">
     <div class="col-12">
         {{ admin_macros.switch_input(
+            name='school_competition',
+            placeholder=_('School competition'),
+            tooltip_text=_(
+                'The school of the players replaces their club in the uploads, the '
+                'printed documents and the screens. Disable this option to record '
+                'the school of the players for information and statistics only.'
+            ),
+            disabled=not client.can_update_event,
+            data=data, errors=errors
+        ) }}
+    </div>
+    <div class="col-12">
+        {{ admin_macros.switch_input(
             name='hide_school_code_on_upload',
             placeholder=_('Hide the UAI codes for the FFE upload'),
             tooltip_text=_(

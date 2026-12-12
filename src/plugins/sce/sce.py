@@ -96,11 +96,15 @@ class SCEPluginHooks:
         """Add custom fields to the SCE uploaded players."""
 
     @hookspec
-    def alter_sce_upload_player_columns(self, columns: list[SCEUploadColumn]) -> None:
+    def alter_sce_upload_player_columns(
+        self, event: Event, columns: list[SCEUploadColumn]
+    ) -> None:
         """Alter the player columns of the SCE results upload."""
 
     @hookspec
-    def alter_sce_upload_ranking_columns(self, columns: list[SCEUploadColumn]) -> None:
+    def alter_sce_upload_ranking_columns(
+        self, event: Event, columns: list[SCEUploadColumn]
+    ) -> None:
         """Alter the ranking columns of the SCE results upload."""
 
 
