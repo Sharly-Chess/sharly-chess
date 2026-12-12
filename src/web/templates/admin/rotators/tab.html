@@ -11,7 +11,7 @@
     {% if client.can_manage_screens %}
         {{ display_switcher.title() }}
     {% else %}
-        {{ admin_macros.admin_title(_('Rotators'), '') }}
+        {{ admin_macros.admin_title(_('Rotators'), 'screens-rotators') }}
     {% endif %}
     <script>
         preparePrintModal()

@@ -33,6 +33,7 @@
             {% endfor %}
         </div>
         <div class="display-tabs-end">
+            {{ components.doc_button(active.doc) }}
             {% if admin_event.screens_fake_data or admin_event.tournaments_for_fake_data %}
                 {% call components.button(
                     _('Fake data'),

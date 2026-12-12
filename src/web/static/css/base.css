@@ -2415,6 +2415,18 @@ a.screens-type-filter-chip {
     }
 }
 
+/* The bar keeps to one line: the tabs close up, and the documentation button
+   loses its label before they lose theirs. */
+@media (max-width: 1499.98px) {
+    .display-tab {
+        padding-inline: .6rem;
+    }
+
+    .display-tabs-end .sc-doc-button-label {
+        display: none;
+    }
+}
+
 /* Narrow windows keep the label of the tab being shown, and only the icon
    and count of the others. */
 @media (max-width: 1199.98px) {
@@ -2808,11 +2820,6 @@ a.screens-type-filter-chip {
     display: flex;
     width: fit-content;
     margin: 0 0 3px auto;
-}
-
-.display-explainer .dx-header .dx-doc {
-    font-size: 1rem;
-    vertical-align: middle;
 }
 
 .display-explainer .dx-stand {
@@ -4370,6 +4377,30 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     white-space: nowrap;
 }
 
+/* The button to the documentation sits beside a title, whose type it does
+   not take. */
+.sc-doc-button {
+    flex-shrink: 0;
+    font-weight: 400;
+    letter-spacing: normal;
+    vertical-align: middle;
+}
+
+[data-sc-interface=admin] .sc-doc-button .bi {
+    color: inherit;
+    font-size: 1em !important;
+}
+
+[data-sc-interface=admin] .sc-doc-button .bi-box-arrow-up-right {
+    font-size: .8em !important;
+}
+
+@media (max-width: 575.98px) {
+    .sc-doc-button-label {
+        display: none;
+    }
+}
+
 .sc-tooltip-wrapper {
     display: inline-block;
 }
@@ -4426,9 +4457,35 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     min-width: 0;
 }
 
-/* Under a title of several lines, the close button stays by the title. */
-.modal-header:has(.sc-modal-subtitle) {
+/* The title and the documentation button beside it: a title of several lines
+   wraps in its own column rather than pushing the button to a line below. */
+.sc-modal-title-row {
+    display: flex;
     align-items: flex-start;
+    gap: .75rem;
+}
+
+.sc-modal-title-row > .modal-title {
+    min-width: 0;
+}
+
+.modal-header:has(> .sc-modal-title-line) {
+    align-items: flex-start;
+}
+
+/* A button of the header: in the type of the title (the h2 class), its box is
+   as tall as one line of the title, so it stays level with the first. */
+.sc-modal-title-line {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 1.5em;
+    margin: 0;
+}
+
+.sc-modal-title-line > .btn-close {
+    margin: 0 calc(-.5 * var(--bs-modal-header-padding-x)) 0 .5rem;
+    font-size: 1rem;
 }
 
 /* The buttons acting on a modal's contents, at the top of its body. */
@@ -4445,9 +4502,24 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     color: var(--bs-secondary-color);
 }
 
+/* An icon after the title, or a link holding one: a box as tall as the line of
+   the title, with the icon in its middle. */
 .sc-modal-doc {
+    display: inline-flex;
+    align-items: center;
+    height: 1lh;
     margin-left: .5rem;
+    text-decoration: none;
+    vertical-align: top;
+}
+
+.sc-modal-doc::before,
+.sc-modal-doc > .bi {
     font-size: 70%;
+}
+
+.sc-modal-doc > .bi {
+    display: flex;
 }
 
 /* A button set apart on the left of the footer, the others staying right. */

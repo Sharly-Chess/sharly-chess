@@ -118,12 +118,6 @@
     https://thp.sharly-chess.com/{% if locale != 'en' %}{{ locale }}/{% endif %}h/{{ url }}
 {% endmacro %}
 
-{% macro doc_icon(url, class) %}
-    <a href="{{ doc_url(url) }}" target="_blank" class="{{ class }}">
-        <i class="bi bi-info-circle"></i>
-    </a>
-{% endmacro %}
-
 {% macro event_visibility_icon(event, class) %}
     <!-- event_visibility_icon() -->
     {{ visibility_icon('event', event.public, '', '', class) }}

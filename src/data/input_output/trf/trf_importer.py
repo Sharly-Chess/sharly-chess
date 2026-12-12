@@ -106,6 +106,10 @@ class TrfTournamentImporter(FileTournamentImporter):
         return _('Import TRF file')
 
     @property
+    def doc_url(self) -> str | None:
+        return 'tournament-import'
+
+    @property
     def accepted_file_suffixes(self) -> list[str]:
         return ['.trf', '.trfx']
 

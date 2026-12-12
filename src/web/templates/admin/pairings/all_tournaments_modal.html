@@ -1,5 +1,6 @@
 {% extends '/admin/components/modal.html' %}
 {% set modal_size = 'lg' %}
+{% set modal_doc = 'all-tournaments' %}
 {% set pair_rows = all_tournaments_rows | selectattr('action', 'equalto', 'pair') | list %}
 {% set publish_rows = all_tournaments_rows | selectattr('action', 'equalto', 'publish') | list %}
 {% set other_rows = all_tournaments_rows | rejectattr('action') | list %}
