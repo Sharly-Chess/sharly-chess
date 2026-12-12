@@ -17,7 +17,7 @@ from plugins.sce.sce_sync_status import (
     AuthFailureSCESyncStatus,
 )
 from plugins.sce.utils import SCEUtils
-from web.channels import channels_plugin
+from web.channels import APP_CHANNEL, channels_plugin, run_on_server_loop
 
 logger = get_logger()
 
@@ -46,10 +46,14 @@ def remove_scheduled_sync(event_uniq_id: str) -> None:
 
 
 def _publish_upload_event(start: bool = False) -> None:
-    if channels_plugin:
-        channels_plugin.publish(
-            {'event': f'upload-event{"-start" if start else ""}', 'data': ''}, ['ws']
-        )
+    def publish() -> None:
+        if channels_plugin._pub_queue is not None:
+            channels_plugin.publish(
+                {'event': f'upload-event{"-start" if start else ""}', 'data': ''},
+                [APP_CHANNEL],
+            )
+
+    run_on_server_loop(publish)
 
 
 def _exit_with_status(event: Event, status: SCESyncStatus) -> None:

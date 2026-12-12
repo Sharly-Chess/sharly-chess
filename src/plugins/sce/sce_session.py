@@ -71,7 +71,7 @@ from plugins.sce.utils import SCEUtils
 from plugins.utils import Plugin
 from utils import Utils
 from utils.enum import Result
-from web.channels import channels_plugin
+from web.channels import channels_plugin, run_on_server_loop
 from web.controllers.admin.player_admin_controller import PlayerAdminController
 from web.urls import build_get_url
 import contextlib
@@ -1546,9 +1546,13 @@ class SCESession(Session):
             sce_id,
             player_ids,
         ) in self.new_check_in_player_ids_by_tournament_sce_id.items():
-            tournament = SCEUtils.get_tournament_by_sce_id(self.event, sce_id)
-            PlayerAdminController.publish_new_checkin(
-                channels_plugin, tournament, player_ids
+            run_on_server_loop(
+                partial(
+                    PlayerAdminController.publish_new_checkin,
+                    channels_plugin,
+                    SCEUtils.get_tournament_by_sce_id(self.event, sce_id),
+                    set(player_ids),
+                )
             )
         self.new_check_in_player_ids_by_tournament_sce_id.clear()
 
