@@ -213,7 +213,7 @@ class ScreenSet:
             return self.stored_screen_set.tournament_id
         if self.family is None:
             raise RuntimeError('Family reference unexpectedly None')
-        return self.family.tournament_id
+        return self.family.tournament.id
 
     @property
     def tournament(self) -> Tournament:

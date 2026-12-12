@@ -38,7 +38,13 @@ class FakeFieldPlayer:
     is_excluded_from_standings = False
 
 
+class FakeRanking:
+    ranked_after_round = 99
+
+
 class FakeTournament:
+    ranking = FakeRanking()
+
     def __init__(self, field_size=0):
         self._field_size = field_size
 

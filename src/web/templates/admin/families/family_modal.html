@@ -79,15 +79,17 @@
                                 data=data, errors=errors
                             ) }}
                         </div>
-                        <div class="col-12">
-                            {{ admin_macros.select_input(
-                                name='tournament_id',
-                                label=_('%(string)s:', string=_('Tournament')),
-                                tooltip_text=_('The tournament of the paged screen.'),
-                                select_options=tournament_options,
-                                data=data, errors=errors
-                            ) }}
-                        </div>
+                        {% if family_type.has_screen_sets %}
+                            <div class="col-12">
+                                {{ admin_macros.select_input(
+                                    name='tournament_id',
+                                    label=_('%(string)s:', string=_('Tournament')),
+                                    tooltip_text=_('The tournament of the paged screen.'),
+                                    select_options=tournament_options,
+                                    data=data, errors=errors
+                                ) }}
+                            </div>
+                        {% endif %}
                         {% with destination_field_class='col-12' %}
                             {% include '/admin/display_controllers/destination_field.html' %}
                         {% endwith %}

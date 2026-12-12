@@ -1,9 +1,9 @@
 {% import '/admin/components/macros.j2' as components with context %}
 {% macro ranking_row(row, table_id, index, manual=false) %}
     <tr class="player-row {{ 'even' if index is even else 'odd' }}">
-        <td class="rank text-end fw-bold compact-col">
+        <td class="rank text-end fw-bold compact-col text-nowrap">
             {% if manual %}<input type="hidden" name="competitor" value="{{ row.competitor_key }}">{% endif %}
-            {{ row.rank }}{% if row.tied %}<span class="small text-body-secondary">=</span>{% endif %}
+            {{ row.rank }}<span class="rank-tie text-body-secondary">{% if row.tied %}={% endif %}</span>
         </td>
         <td class="name text-start">
             <span class="fw-semibold">{{ row.name }}</span>
@@ -127,7 +127,7 @@
     >
         <thead class="position-sticky z-2" style="top: var(--header-height);">
             <tr class="player-header">
-                <th class="rank text-end compact-col">{{ pgettext('rank column header', 'Rk.') }}</th>
+                <th class="rank text-end compact-col text-nowrap">{{ pgettext('rank column header', 'Rk.') }}<span class="rank-tie"></span></th>
                 <th class="name text-start">{{ _('Competitor') }}</th>
                 {% if championship.competitor_type == competitor_type_individual %}
                     <th class="text-center compact-col">{{ pgettext('category column header', 'Cat.') }}</th>

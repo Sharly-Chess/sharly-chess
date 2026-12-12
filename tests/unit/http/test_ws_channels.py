@@ -38,11 +38,13 @@ def publish(http: TestClient, event: str, event_uniq_id: str | None = None) -> N
         portal.call(_publish)
 
 
-def wait_until_subscribed(http: TestClient, socket: WebSocketTestSession) -> None:
+def wait_until_subscribed(
+    http: TestClient, socket: WebSocketTestSession, event_id: str = EVENT_ID
+) -> None:
     """The socket is accepted before its subscription starts: what is published
     in between never reaches it."""
     for _ in range(50):
-        publish(http, PROBE, EVENT_ID)
+        publish(http, PROBE, event_id)
         try:
             socket.receive_json(timeout=0.1)
         except TimeoutError:

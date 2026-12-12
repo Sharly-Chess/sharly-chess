@@ -412,12 +412,16 @@ class EventDocumentsController(BaseEventAdminController):
         print_document = self.build_print_document(
             web_context.client, event, document, options
         )
+        try:
+            document_context = print_document.template_context
+        except OptionError as error:
+            raise NotFoundException(str(error)) from error
         template_context = (
             web_context.template_context
             | {
                 'document': print_document,
             }
-            | print_document.template_context
+            | document_context
             | export_toolbar_context(request, event)
         )
         return StreamingHTMXTemplate(

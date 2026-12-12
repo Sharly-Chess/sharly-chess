@@ -1,0 +1,39 @@
+<div class="col-12">
+    {{ admin_macros.select_input(
+        name=option.id,
+        label=_('Rankings to print:'),
+        select_options={},
+        multiple_select=true,
+        placeholder=_('All rankings'),
+        data=data, errors=errors
+    ) }}
+</div>
+
+<script>
+    (() => {
+        const choicesPerChampionshipId = {{ option.choices_per_championship_id | tojson }};
+        const $championshipSelect = $('.modal #championship');
+        const $rankingSelect = $('.modal #{{ option.id }}');
+
+        function updateRankings(selected) {
+            const choices = choicesPerChampionshipId[$championshipSelect.val()] || [];
+            $rankingSelect.empty();
+            choices.forEach(choice => {
+                $rankingSelect.append($('<option>', {value: choice.id, text: choice.name}));
+            });
+            $rankingSelect.val(selected).trigger('change');
+            if (!selected.length) showPlaceholder();
+        }
+
+        // Select2 gives the placeholder no width in a field that is hidden.
+        function showPlaceholder() {
+            setTimeout(() => {
+                $('#{{ option.container_id }} .select2-search__field').css('width', '100%');
+            }, 0);
+        }
+
+        $('.modal #document').on('change', showPlaceholder);
+        $championshipSelect.on('change', () => updateRankings([]));
+        updateRankings({{ (data.get(option.id) or '') | tojson }}.split(';').filter(Boolean));
+    })();
+</script>

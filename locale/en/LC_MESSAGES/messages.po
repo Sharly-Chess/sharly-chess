@@ -2371,11 +2371,30 @@ msgstr ""
 msgid "Championship archive [{name}] has been permanently deleted."
 msgstr ""
 
+msgid "Championship competitors"
+msgstr ""
+
+msgid "Championship ranking"
+msgstr ""
+
+msgid "Championship ranking screens show the ranking of a championship the event is part of."
+msgstr ""
+
+msgid "Championship rankings"
+msgstr ""
+
 msgid "Championship standings"
+msgstr ""
+
+msgid "Championship tournaments"
 msgstr ""
 
 #, python-brace-format
 msgid "Championship unique ID has been renamed from [{old_uniq_id}] to [{new_uniq_id}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Championship: {championship}"
 msgstr ""
 
 msgid "Championships"
@@ -3110,6 +3129,9 @@ msgid "Creator: {template_creator}"
 msgstr ""
 
 msgid "Criteria"
+msgstr ""
+
+msgid "Criteria after the first"
 msgstr ""
 
 msgid "Criteria list"
@@ -8742,6 +8764,9 @@ msgstr ""
 msgid "Please choose the candidate."
 msgstr ""
 
+msgid "Please choose the championship."
+msgstr ""
+
 msgid "Please choose the document."
 msgstr ""
 
@@ -8749,6 +8774,9 @@ msgid "Please choose the form."
 msgstr ""
 
 msgid "Please choose the prize category."
+msgstr ""
+
+msgid "Please choose the ranking."
 msgstr ""
 
 msgid "Please choose the template."
@@ -9184,6 +9212,9 @@ msgstr ""
 msgid "Publish tournament rules"
 msgstr ""
 
+msgid "Published results only"
+msgstr ""
+
 msgid "Puerto Rico"
 msgstr ""
 
@@ -9337,6 +9368,10 @@ msgid "Ranking points with bonus"
 msgstr ""
 
 msgid "Ranking screens show the players by rank."
+msgstr ""
+
+#, python-brace-format
+msgid "Ranking: {ranking}"
 msgstr ""
 
 msgid "Rankings"
@@ -11601,6 +11636,9 @@ msgstr ""
 msgid "The category has been renamed."
 msgstr ""
 
+msgid "The championships listed are those that count a tournament of this event."
+msgstr ""
+
 msgid "The change will be recorded in the TRF of the tournament."
 msgstr ""
 
@@ -11785,7 +11823,7 @@ msgstr ""
 msgid "The label used for this paged screen in menus. Its range is appended automatically."
 msgstr ""
 
-msgid "The label used for this screen in menus. If left empty, the tournament name is used."
+msgid "The label used for this screen in menus. If left empty, its name is used."
 msgstr ""
 
 msgid "The language of the card, set in the card properties, sets the rules."
@@ -12162,6 +12200,12 @@ msgid "The rank of the last team to select."
 msgstr ""
 
 msgid "The ranking"
+msgstr ""
+
+msgid "The ranking on one page"
+msgstr ""
+
+msgid "The ranking over several pages"
 msgstr ""
 
 msgid "The ranking, the cross-table or, for the round robins, the grid."
@@ -12616,6 +12660,9 @@ msgstr ""
 msgid "This board is recorded as an absence (forfeit) from the lineup. Use the lineup dropdown to put a player back on this slot."
 msgstr ""
 
+msgid "This championship ranking is not available."
+msgstr ""
+
 #, python-brace-format
 msgid "This channel is currently showing {name}."
 msgstr ""
@@ -12692,10 +12739,16 @@ msgstr ""
 msgid "This event could not be read. Archiving it sets its file aside, and its backups are kept with it: both can be brought back from the archives."
 msgstr ""
 
+msgid "This event does not count for the championship any more."
+msgstr ""
+
 msgid "This event exists on the server but could not be opened. It may be locked by another program, by file synchronisation (OneDrive, Google Drive, DropBox, etc.) or by antivirus software."
 msgstr ""
 
 msgid "This event is no longer being backed up."
+msgstr ""
+
+msgid "This event is not part of any championship."
 msgstr ""
 
 msgid "This event is private (by default, screens are not visible by the spectators)."
@@ -13468,6 +13521,9 @@ msgstr ""
 
 msgctxt "gendered text"
 msgid "Unknown"
+msgstr ""
+
+msgid "Unknown category"
 msgstr ""
 
 #, python-brace-format

@@ -96,7 +96,12 @@ class Family:
     @property
     def name(self) -> str:
         name: str = self.stored_family.name or _('%t (%f to %l)')
-        return name.replace('%t', self.tournament.name)
+        return name.replace('%t', self.subject)
+
+    @property
+    def subject(self) -> str:
+        """The name of what the pages show: the tournament, for most types."""
+        return self.screen_type.family_subject(self)
 
     @property
     def display_controllers(self) -> list[DisplayController]:
@@ -108,18 +113,18 @@ class Family:
         ]
 
     def resolve_label(self, template: str, abbreviated: bool = False) -> str:
-        """Substitute the tokens %t (tournament), %f/%l (first/last of the
+        """Substitute the tokens %t (the subject), %f/%l (first/last of the
         family's overall range) and %r (the first–last range) in a label
         template. ``abbreviated`` shortens player names (menu navigation)."""
-        text = template.replace('%t', self.tournament.name)
+        text = template.replace('%t', self.subject)
         if '%f' not in text and '%l' not in text and '%r' not in text:
             return text
         screens = list(self.screens_by_uniq_id.values())
         if not screens:
             first = last = '-'
         else:
-            first = screens[0].sorted_screen_sets[0].range_bounds(abbreviated)[0]
-            last = screens[-1].sorted_screen_sets[0].range_bounds(abbreviated)[1]
+            first = self.screen_type.page_bounds(screens[0], abbreviated)[0]
+            last = self.screen_type.page_bounds(screens[-1], abbreviated)[1]
         text = text.replace('%r', format_range(first, last))
         return text.replace('%f', first).replace('%l', last)
 
@@ -147,10 +152,10 @@ class Family:
         """The menu-label template: the range ``%f - %l`` is appended to the
         custom menu text (or used alone when there is none), unless the user
         already placed a ``%f``/``%l`` token themselves. When automatic (no
-        custom text) and ``with_tournament``, the tournament name is prefixed
-        to disambiguate families of different tournaments. A single-screen
+        custom text) and ``with_tournament``, the subject name is prefixed
+        to disambiguate families of different subjects. A single-screen
         family has no meaningful range, so the range is not appended (the
-        tournament name is used when automatic)."""
+        subject name is used when automatic)."""
         text = self.menu_text or ''
         if '%f' in text or '%l' in text:
             return text
@@ -183,11 +188,14 @@ class Family:
         return False
 
     @property
-    def tournament_id(self) -> int:
+    def tournament_id(self) -> int | None:
+        """The tournament the pages show, ``None`` when they show something
+        else (see ``ScreenType.family_subject``)."""
         return self.stored_family.tournament_id
 
     @property
     def tournament(self) -> Tournament:
+        assert self.tournament_id is not None, 'The family shows no tournament.'
         return self.event.tournaments_by_id[self.tournament_id]
 
     @property
@@ -197,7 +205,8 @@ class Family:
         flat fixed-table systems (e.g. Molter) keep the individual board
         list even in a team event."""
         return (
-            self.tournament.is_team_tournament
+            self.tournament_id is not None
+            and self.tournament.is_team_tournament
             and self.tournament.pairing_system.paired_by_team
         )
 
@@ -241,8 +250,10 @@ class Family:
     def accepts_input_from(self, client: Client) -> bool:
         """Whether *client* may enter results, or check players in, on the
         pages of this multi-screen."""
-        return self.accepts_input and self.screen_type.client_can_input(
-            client, self.tournament_id
+        return (
+            self.accepts_input
+            and self.tournament_id is not None
+            and self.screen_type.client_can_input(client, self.tournament_id)
         )
 
     @property
@@ -416,4 +427,4 @@ class Family:
                 )
 
     def __str__(self) -> str:
-        return f'Tournament {self.tournament.name} ({self.numbers_str})'
+        return f'{self.subject} ({self.numbers_str})'

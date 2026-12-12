@@ -14,10 +14,7 @@
             <button
                 id="screen-exit-button"
                 class="btn btn-danger position-fixed bottom-0 end-0 me-2 mb-2 z-2"
-                hx-get="{{ url_for(
-                    'admin-event-screens-tab' if client.can_manage_screens else 'admin-event-' ~ screen.type ~ '-screens-tab',
-                    event_uniq_id=user_event.uniq_id
-                ) }}"
+                hx-get="{{ url_for('admin-event-screens-tab', event_uniq_id=user_event.uniq_id) if client.can_manage_screens else url_for('admin-event-display-tab', event_uniq_id=user_event.uniq_id) ~ '?browse=true&kind=screens&type=' ~ screen.type }}"
                 hx-push-url="true"
                 hx-target="body"
                 hx-indicator="#please-wait"
@@ -485,7 +482,7 @@
             ></div>
         {% endif %}
         {% if user_event.fake_tournament_ids and (
-            not screen.screen_type.has_screen_sets
+            screen.screen_type.shows_fake_data
             or screen.sorted_screen_sets|selectattr('tournament.id', 'in', user_event.fake_tournament_ids)|list
         ) %}
             <div class="fake-data-notice" data-testid="fake-data-notice">{{ _('This is fake data') }}</div>

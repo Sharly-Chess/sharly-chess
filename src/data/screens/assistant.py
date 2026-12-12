@@ -73,8 +73,12 @@ class AssistantGoal:
     # and the menu created (not always the screen type's name: a result
     # entry screen is a boards screen)
     short_name: str
-    # Whether the goal can be followed (a tournament the screens can show)
-    creatable: bool = True
+    # Why the goal cannot be followed, None when it can
+    obstacle: str | None = None
+
+    @property
+    def creatable(self) -> bool:
+        return self.obstacle is None
 
 
 def assistant_goals(event: Event) -> list[AssistantGoal]:
@@ -112,8 +116,7 @@ def assistant_goals(event: Event) -> list[AssistantGoal]:
                 icon=icon,
                 badge_icon=badge_icon,
                 short_name=short_name,
-                creatable=not screen_type.has_screen_sets
-                or bool(screen_type.assistant_tournaments(event)),
+                obstacle=screen_type.creation_obstacle(event),
             )
         )
 

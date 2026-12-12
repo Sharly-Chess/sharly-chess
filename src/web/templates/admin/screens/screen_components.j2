@@ -101,7 +101,7 @@
 {% if item.is_paged %}{% else %}
     {% if item.family %}
         {% set source_label = (
-            item.family.screen_type.family_screen_label(item.sorted_screen_sets[0])
+            item.family.screen_type.page_label(item)
             if view == 'list'
             else item.family.display_name
         ) %}

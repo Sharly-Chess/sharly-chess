@@ -37,7 +37,7 @@
 {% endmacro %}
 
 {% macro tournament(item, view, placement) %}
-    <span class="text-truncate" title="{{ item.tournament.name }}">{{ item.tournament.name }}</span>
+    <span class="text-truncate" title="{{ item.subject }}">{{ item.subject }}</span>
 {% endmacro %}
 
 {% macro screen_count(item, view, placement) %}
@@ -68,7 +68,7 @@
             {% for screen in family.screens_by_uniq_id.values() %}
                 <div class="paged-screen-page" data-testid="paged-screen-page">
                     <span class="text-secondary text-nowrap">{{ loop.index }}.</span>
-                    <span>{{ family.screen_type.family_screen_label(screen.sorted_screen_sets[0]) }}</span>
+                    <span>{{ family.screen_type.page_label(screen) }}</span>
                     <span class="paged-screen-page-actions">
                         {{ components.button(
                             _('Go to this page.'),
@@ -123,7 +123,7 @@
                 {% call components.icon_text('bi-x-circle') %}{{ _('Exit button:') }} {{ _('yes') if family.input_exit_button else _('no') }}{% endcall %}
             </div>
         {% endif %}
-        <div>{{ family.tournament.name }} ({{ family.numbers_str }})</div>
+        <div>{{ family.subject }} ({{ family.numbers_str }})</div>
     </div>
 {% endmacro %}
 
@@ -138,7 +138,7 @@
         {% if view != 'card' %}
             <section class="collection-detail-section">
                 <h6>{{ _('Selection') }}</h6>
-                <div>{{ _('Tournament: %(tournament_name)s', tournament_name=family.tournament.name) }}</div>
+                <div>{{ family.screen_type.family_subject_label(family) }}</div>
                 <div>{{ _('Selection: %(selection)s', selection=family.numbers_str) }}</div>
                 <div>
                     {{ _('%(string)s:', string=_('Columns')) }}

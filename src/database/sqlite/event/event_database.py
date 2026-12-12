@@ -3110,6 +3110,8 @@ class EventDatabase(MigrationDatabase):
             type=row['type'],
             public=cls.load_bool_from_database_field(row['public']),
             tournament_id=row['tournament_id'],
+            championship_uniq_id=row['championship_uniq_id'],
+            championship_category_id=row['championship_category_id'],
             input_exit_button=cls.load_bool_or_none_from_database_field(
                 row['input_exit_button']
             ),
@@ -3177,6 +3179,8 @@ class EventDatabase(MigrationDatabase):
             'type',
             'public',
             'tournament_id',
+            'championship_uniq_id',
+            'championship_category_id',
             'columns',
             'font_size',
             'menu_text',
@@ -3210,6 +3214,8 @@ class EventDatabase(MigrationDatabase):
             stored_family.type,
             stored_family.public,
             stored_family.tournament_id,
+            stored_family.championship_uniq_id,
+            stored_family.championship_category_id,
             stored_family.columns,
             stored_family.font_size,
             stored_family.menu_text,
@@ -3273,6 +3279,28 @@ class EventDatabase(MigrationDatabase):
         assert stored_family.id is not None
         return self._write_stored_family(stored_family)
 
+    def shows_championship(self, championship_uniq_id: str) -> bool:
+        """Whether a screen or a paged screen shows the championship."""
+        self.execute(
+            'SELECT 1 AS `found` FROM `screen` WHERE `championship_uniq_id` = ? '
+            'UNION ALL '
+            'SELECT 1 FROM `family` WHERE `championship_uniq_id` = ?',
+            (championship_uniq_id, championship_uniq_id),
+        )
+        return self.fetchone() is not None
+
+    def rename_championship_references(
+        self, old_uniq_id: str, new_uniq_id: str
+    ) -> None:
+        """Repoint the screens and the paged screens of a renamed
+        championship."""
+        for table in ('screen', 'family'):
+            self.execute(
+                f'UPDATE `{table}` SET `championship_uniq_id` = ?, `last_update` = ? '
+                'WHERE `championship_uniq_id` = ?',
+                (new_uniq_id, self.now_as_database_timestamp(), old_uniq_id),
+            )
+
     def set_stored_family_timer_id(self, family_id: int, timer_id: int | None) -> None:
         self.execute(
             'UPDATE `family` SET `timer_id` = ?, `last_update` = ? WHERE `id` = ?',
@@ -3334,6 +3362,8 @@ class EventDatabase(MigrationDatabase):
             round_robin_grid_players=cls.load_bool_from_database_field(
                 row['round_robin_grid_players']
             ),
+            championship_uniq_id=row['championship_uniq_id'],
+            championship_category_id=row['championship_category_id'],
             background_image=row['background_image'],
             background_color=row['background_color'],
             background_blurred=cls.load_bool_from_database_field(
@@ -3439,6 +3469,8 @@ class EventDatabase(MigrationDatabase):
             'ranking_hidden_columns',
             'round_robin_grid_by_rank',
             'round_robin_grid_players',
+            'championship_uniq_id',
+            'championship_category_id',
             'background_image',
             'background_color',
             'background_blurred',
@@ -3495,7 +3527,8 @@ class EventDatabase(MigrationDatabase):
             if stored_screen.type == 'ranking'
             else None,
             self.dump_to_json_database_field(stored_screen.ranking_hidden_columns, [])
-            if stored_screen.type in ('ranking', 'round-robin-grid')
+            if stored_screen.type
+            in ('ranking', 'round-robin-grid', 'championship-ranking')
             else None,
             stored_screen.round_robin_grid_by_rank
             if stored_screen.type == 'round-robin-grid'
@@ -3503,6 +3536,8 @@ class EventDatabase(MigrationDatabase):
             stored_screen.round_robin_grid_players
             if stored_screen.type == 'round-robin-grid'
             else False,
+            stored_screen.championship_uniq_id,
+            stored_screen.championship_category_id,
             background_image,
             stored_screen.background_color if stored_screen.type == 'image' else None,
             stored_screen.background_blurred
