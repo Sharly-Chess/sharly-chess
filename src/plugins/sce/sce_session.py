@@ -71,7 +71,7 @@ from plugins.sce.utils import SCEUtils
 from plugins.utils import Plugin
 from utils import Utils
 from utils.enum import Result
-from web.channels import channels_plugin
+from web.channels import channels_plugin, run_on_server_loop
 from web.controllers.admin.player_admin_controller import PlayerAdminController
 from web.urls import build_get_url
 import contextlib
@@ -134,6 +134,10 @@ class SCESession(Session):
         self.new_check_in_player_ids_by_tournament_sce_id: defaultdict[
             str, set[int]
         ] = defaultdict(set)
+        # The tournaments a sync added players to or took players from: their
+        # pages are drawn again as a whole, as a page only puts in place the
+        # rows it already shows.
+        self.tournament_sce_ids_with_players_changed: set[str] = set()
         # Ops of the last sync refused because another computer changed the
         # registration first
         self.stale_count: int = 0
@@ -481,6 +485,10 @@ class SCESession(Session):
         else:
             SCEUtils.update_player_plugin_data(player, plugin_data, write=False)
             self.event.delete_player(player)
+            if sce_tournament_id := SCEUtils.get_tournament_plugin_data(
+                player.tournament
+            ).id:
+                self.tournament_sce_ids_with_players_changed.add(sce_tournament_id)
             self._log_player_sync_operation(player, 'Deletion (local)')
 
     @staticmethod
@@ -593,6 +601,7 @@ class SCESession(Session):
                     )
                 },
             )
+            self.tournament_sce_ids_with_players_changed.add(sce_tournament_id)
             log_operation('Creation (local)')
             return True
         duplicate_tournament_player = duplicate_player.single_tournament_player
@@ -642,6 +651,9 @@ class SCESession(Session):
         sce_tournament_id = SCEUtils.get_tournament_plugin_data(player.tournament).id
         if sce_tournament_id != data.tournament_id:
             # Player changed tournament
+            self.tournament_sce_ids_with_players_changed.update(
+                filter(None, (sce_tournament_id, data.tournament_id))
+            )
             new_tournament = SCEUtils.get_tournament_by_sce_id(
                 self.event, data.tournament_id
             )
@@ -881,6 +893,10 @@ class SCESession(Session):
             def on_merge_success(result: dict[str, Any]) -> None:
                 self.update_local_player(player, merged_sync_data)
                 finalise_save(merged_sync_data)
+                if merged_sync_data.check_in != local_sync_data.check_in:
+                    self.new_check_in_player_ids_by_tournament_sce_id[
+                        merged_sync_data.tournament_id
+                    ].add(player.id)
                 log_operation('Dual changes merged (SC.com + local)')
 
             def on_merge_error(result: dict[str, Any]) -> None:
@@ -1542,15 +1558,7 @@ class SCESession(Session):
         self.stale_count = batch_counters.stale_count
         conflict_count = batch_counters.conflict_count
         duplicate_count += batch_counters.duplicate_count
-        for (
-            sce_id,
-            player_ids,
-        ) in self.new_check_in_player_ids_by_tournament_sce_id.items():
-            tournament = SCEUtils.get_tournament_by_sce_id(self.event, sce_id)
-            PlayerAdminController.publish_new_checkin(
-                channels_plugin, tournament, player_ids
-            )
-        self.new_check_in_player_ids_by_tournament_sce_id.clear()
+        self._publish_new_checkins()
 
         event_plugin_data.deleted_player_ids = [
             pid
@@ -1585,6 +1593,24 @@ class SCESession(Session):
         if duplicate_count:
             return PlayerDuplicatesSCESyncStatus()
         return SuccessSCESyncStatus()
+
+    def _publish_new_checkins(self) -> None:
+        """Tells the pages of the tournaments what the sync changed in their
+        check-ins: the players whose check-in changed, or any player of the
+        tournaments the sync added players to or took players from."""
+        checked_in = self.new_check_in_player_ids_by_tournament_sce_id
+        whole = self.tournament_sce_ids_with_players_changed
+        for sce_id in checked_in.keys() | whole:
+            run_on_server_loop(
+                partial(
+                    PlayerAdminController.publish_new_checkin,
+                    channels_plugin,
+                    SCEUtils.get_tournament_by_sce_id(self.event, sce_id),
+                    None if sce_id in whole else set(checked_in[sce_id]),
+                )
+            )
+        checked_in.clear()
+        whole.clear()
 
     def _upload_tournament_results_request(
         self, sce_tournament_id: str, payload: dict

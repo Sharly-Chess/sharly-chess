@@ -4,7 +4,7 @@
         hidden
         data-live-update="players"
         data-url="{{ url_for('admin-event-players-live-update', event_uniq_id=admin_event.uniq_id) }}"
-        data-events="ws:new-user-results|{{ admin_event.uniq_id }} ws:new-checkins|{{ admin_event.uniq_id }}"
+        data-events="ws:new-user-results|{{ admin_event.uniq_id }} ws:new-checkins|{{ admin_event.uniq_id }} ws:tournament-changed|{{ admin_event.uniq_id }}"
         data-page-size="{{ page_size }}"
     ></div>
 

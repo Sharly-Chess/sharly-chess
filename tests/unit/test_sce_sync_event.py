@@ -12,7 +12,7 @@ from collections import defaultdict
 import json
 from datetime import datetime, timedelta
 from unittest import TestCase
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -29,11 +29,13 @@ from plugins.sce.sce_data import (
     SCETokens,
     SCETournamentPluginData,
 )
+from plugins.sce import sce_session
 from plugins.sce.sce_session import SCESession
 from plugins.sce.sce_sync_status import SuccessSCESyncStatus
 from plugins.sce.utils import SCEUtils
 
 from tests.test_config import TestUtils
+from web.controllers.admin.player_admin_controller import PlayerAdminController
 
 
 SCE_EVENT_ID = 'SCE-EVT'
@@ -547,3 +549,99 @@ class TestSyncEventPayment(TestCase):
 
         stored_player = self._stored_player('SCE-FREE')
         self.assertEqual((stored_player.owed, stored_player.paid), (10.0, 5.0))
+
+
+ANNOUNCE_EVENT_UNIQ_ID = 'test-sce-sync-event-announce'
+
+
+@pytest.mark.unit
+class TestSyncEventAnnouncements(TestCase):
+    """What a sync tells the pages of the tournaments: the players whose
+    check-in changed, or any player of a tournament that gained or lost
+    players, as a page only puts in place the rows it already shows."""
+
+    def setUp(self):
+        super().setUp()
+        TestUtils.create_event(ANNOUNCE_EVENT_UNIQ_ID)
+        TestUtils.create_tournament(ANNOUNCE_EVENT_UNIQ_ID, 'T1')
+        self.tournament_id = _install_tournament_plugin_data(
+            ANNOUNCE_EVENT_UNIQ_ID, 'T1'
+        )
+        _install_event_plugin_data(ANNOUNCE_EVENT_UNIQ_ID)
+        self.announced: list[tuple[int, set[int] | None]] = []
+
+    def tearDown(self):
+        TestUtils.delete_event(ANNOUNCE_EVENT_UNIQ_ID)
+        super().tearDown()
+
+    @staticmethod
+    def _registration(sce_player_id: str, checked_in: bool = False) -> dict:
+        return {
+            **_canned_registration(sce_player_id),
+            'last_name': 'LOCAL',
+            'rating': 1399,
+            'rating_type': 'E',
+            'checked_in': checked_in,
+        }
+
+    def _sync(self, registrations: list[dict]) -> None:
+        event = EventLoader().load_event(ANNOUNCE_EVENT_UNIQ_ID)
+        session = SCESession(event)
+        session._sync_tournament = MagicMock(return_value=True)  # type: ignore[method-assign]
+        event_data = _canned_event_data()
+        event_data['tournaments'][0]['registrations'] = registrations
+        session._get_event_data = MagicMock(return_value=event_data)  # type: ignore[method-assign]
+        session._run_with_token_validation = MagicMock()  # type: ignore[method-assign]
+        self.announced.clear()
+
+        def announce(_channels, tournament, player_ids) -> None:
+            self.announced.append((tournament.id, player_ids))
+
+        with (
+            patch.object(
+                sce_session, 'run_on_server_loop', lambda callback: callback()
+            ),
+            patch.object(PlayerAdminController, 'publish_new_checkin', announce),
+        ):
+            session.sync_event()
+
+    @staticmethod
+    def _player_id(sce_player_id: str) -> int:
+        with EventDatabase(ANNOUNCE_EVENT_UNIQ_ID) as db:
+            player_id = next(
+                stored_player.id
+                for stored_player in db.load_stored_players()
+                if stored_player.plugin_data.get(PLUGIN_NAME, {}).get('id')
+                == sce_player_id
+            )
+        assert player_id is not None
+        return player_id
+
+    def test_a_new_player_announces_the_whole_tournament(self):
+        self._sync([self._registration('SCE-1')])
+
+        self.assertEqual(self.announced, [(self.tournament_id, None)])
+
+    def test_a_check_in_made_on_sce_names_its_player(self):
+        self._sync([self._registration('SCE-1')])
+
+        self._sync([self._registration('SCE-1', checked_in=True)])
+
+        self.assertEqual(
+            self.announced,
+            [(self.tournament_id, {self._player_id('SCE-1')})],
+        )
+
+    def test_a_sync_that_changes_nothing_announces_nothing(self):
+        self._sync([self._registration('SCE-1')])
+
+        self._sync([self._registration('SCE-1')])
+
+        self.assertEqual(self.announced, [])
+
+    def test_a_player_removed_on_sce_announces_the_whole_tournament(self):
+        self._sync([self._registration('SCE-1')])
+
+        self._sync([])
+
+        self.assertEqual(self.announced, [(self.tournament_id, None)])

@@ -75,7 +75,11 @@ def screens_changed_at(event_uniq_id: str) -> datetime:
     return _screens_changed_at.get(event_uniq_id, _started_at)
 
 
-def _on_server_loop(callback: Callable[[], None]) -> None:
+def run_on_server_loop(callback: Callable[[], None]) -> None:
+    """Runs *callback* on the event loop of the server: at once when called
+    from it, as soon as the loop gets to it otherwise. A message published from
+    another thread would wait in the queue of the channels until the loop woke
+    up for something else. Does nothing before the server has started."""
     if _server_loop is None or _server_loop.is_closed():
         return
     try:
@@ -141,7 +145,7 @@ def notify_journal_changed(event_uniq_id: str) -> None:
         _journal_changed.add(event_uniq_id)
         _schedule_flush()
 
-    _on_server_loop(record)
+    run_on_server_loop(record)
 
 
 def notify_changes(
@@ -161,7 +165,7 @@ def notify_changes(
         _schedule_flush()
 
     if tournament_ids or screens:
-        _on_server_loop(record)
+        run_on_server_loop(record)
 
 
 def mark_tournament_change_announced(event_uniq_id: str, tournament_id: int) -> None:
@@ -172,7 +176,7 @@ def mark_tournament_change_announced(event_uniq_id: str, tournament_id: int) -> 
         _announced_tournament_ids[event_uniq_id].add(tournament_id)
         _schedule_flush()
 
-    _on_server_loop(record)
+    run_on_server_loop(record)
 
 
 def mark_screens_change_announced(event_uniq_id: str) -> None:
@@ -183,4 +187,4 @@ def mark_screens_change_announced(event_uniq_id: str) -> None:
         _announced_screens.add(event_uniq_id)
         _schedule_flush()
 
-    _on_server_loop(record)
+    run_on_server_loop(record)
