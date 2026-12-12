@@ -400,9 +400,14 @@
                                         default_state=plugin.event_is_enabled_by_default
                                     ) }}
                                 </span>
-                                {% if plugin.event_form_fields_template %}
-                                    <div id="{{ plugin.form_key }}-fields-container" class="mt-2 mb-0 form-fields-container">
+                                {% set plugin_fields %}
+                                    {% if plugin.event_form_fields_template %}
                                         {% include plugin.event_form_fields_template %}
+                                    {% endif %}
+                                {% endset %}
+                                {% if plugin_fields|trim %}
+                                    <div id="{{ plugin.form_key }}-fields-container" class="mt-2 mb-0 form-fields-container">
+                                        {{ plugin_fields }}
                                     </div>
                                     <script>
                                         $('#{{ plugin.form_key }}').change(function () {
