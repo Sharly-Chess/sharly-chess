@@ -414,6 +414,9 @@ msgstr "Ces joueur·euses ne sont plus inscrit·es sur Sharly-Chess.com, mais il
 msgid "This event is linked to Sharly-Chess.com. Restoring rolls back the rounds and the results, and the next upload sends them to the site. It does not roll back the players: Sharly-Chess.com holds that list, and the next synchronisation brings back the registrations, check-ins and player details as they stand on the site — including any added, changed or deleted since this backup. Make those corrections again after restoring, or make them on the site."
 msgstr "Cet évènement est lié à Sharly-Chess.com. La restauration ramène les rondes et les résultats à cette sauvegarde, et le prochain envoi les transmet au site. Elle ne ramène pas les joueur·euses : c'est Sharly-Chess.com qui fait foi pour la liste, et la prochaine synchronisation en rapporte les inscriptions, les pointages et les données telles qu'elles y sont — y compris celles ajoutées, modifiées ou supprimées depuis cette sauvegarde. À corriger de nouveau après la restauration, ou directement sur le site."
 
+msgid "This event is not linked to an event on Sharly-Chess.com. To link it, open Sharly-Chess.com from the Data transfer menu of the event."
+msgstr "Cet évènement n'est pas lié à un évènement de Sharly-Chess.com. Pour le lier, ouvrez Sharly-Chess.com dans le menu Transfert de données de l'évènement."
+
 msgid "This field is controlled from Sharly-Chess.com."
 msgstr "Ce champ est controllé depuis Sharly-Chess.com."
 

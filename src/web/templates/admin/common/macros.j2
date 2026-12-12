@@ -625,7 +625,7 @@ with_indicator: display a loading indicator, optional
                     ) }}
                 {% elif input_type == 'switch' or input_type == 'checkbox' %}
                     <span
-                        id="{{ id }}-input-container input-container"
+                        id="{{ id }}-input-container"
                         {% if input_tooltip %}
                             {{ macros.tooltip_attributes('', input_tooltip, 'top') }}
                         {% endif %}

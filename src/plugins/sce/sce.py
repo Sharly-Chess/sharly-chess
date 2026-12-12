@@ -177,6 +177,10 @@ class SCEPlugin(Plugin):
         return False
 
     @property
+    def event_form_fields_template(self) -> str:
+        return '/sce_event_form_fields.html'
+
+    @property
     def event_form_script_template(self) -> str:
         return '/sce_event_form_script.js'
 
@@ -208,11 +212,9 @@ class SCEPlugin(Plugin):
         if PLUGIN_NAME not in stored_event.enabled_plugins:
             return
         stored_event.plugin_data[PLUGIN_NAME] = {}
-        # The plugin is only ever enabled by importing an event from
-        # Sharly-Chess.com, so an enabled plugin means "this event is linked".
-        # The duplicate is not, so disable it: otherwise the copy keeps
-        # advertising itself as linked and the fields controlled from
-        # Sharly-Chess.com stay locked for good.
+        # The duplicate is not linked to Sharly-Chess.com, so the plugin is
+        # disabled: the arbiter can enable it again to link the copy to an
+        # event of its own.
         stored_event.enabled_plugins = [
             plugin_id
             for plugin_id in stored_event.enabled_plugins

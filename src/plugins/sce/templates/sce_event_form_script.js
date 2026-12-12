@@ -1,3 +1,4 @@
+{% if admin_event and admin_event.plugin_data.sce.id %}
 {% set field_ids = [
     'age-category-base-date',
     'age-categories',
@@ -33,3 +34,4 @@ $('#{{ plugin.form_key }}').change(function () {
     }
     $('#age-category-sets-configure-button').prop('disabled', this.checked);
 });
+{% endif %}

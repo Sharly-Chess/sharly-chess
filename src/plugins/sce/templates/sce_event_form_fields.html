@@ -1,0 +1,8 @@
+{% if action != 'clone' and not (admin_event and admin_event.plugin_data.sce.id) %}
+    <span class="text-body-secondary">
+        {{ _(
+            'This event is not linked to an event on Sharly-Chess.com. '
+            'To link it, open Sharly-Chess.com from the Data transfer menu of the event.'
+        ) }}
+    </span>
+{% endif %}

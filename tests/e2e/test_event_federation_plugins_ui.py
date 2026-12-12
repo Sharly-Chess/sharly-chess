@@ -67,3 +67,65 @@ class TestEventFederationPlugins:
             )
             == 1
         )
+
+
+def _open_event_form(page: Page, event_id: str) -> None:
+    page.goto(f'/event/{event_id}')
+    page.get_by_test_id('nav-admin-event-config-tab-tab').click()
+    _wait_for_federation_handler(page)
+
+
+@pytest.mark.e2e
+class TestEventSharlyChessComPlugin:
+    EVENT_ID = 'test-event-sce-plugin-e2e'
+
+    @pytest.fixture(params=[None, 'sce-event-id'], ids=['unlinked', 'linked'])
+    def sce_event_id(self, request: pytest.FixtureRequest):
+        TestUtils.create_event(
+            self.EVENT_ID,
+            overrides={
+                'federation': 'ENG',
+                'enabled_plugins': ['sce'],
+                'plugin_data': {'sce': {'id': request.param}},
+            },
+        )
+        yield request.param
+        TestUtils.delete_event(self.EVENT_ID)
+
+    def test_choosing_a_federation_enables_its_plugin(
+        self, page: Page, sce_event_id: str | None
+    ):
+        """The plugin of a federation is enabled with the federation, whether
+        or not the event is linked to Sharly-Chess.com."""
+        page_errors: list[str] = []
+        page.on('pageerror', lambda error: page_errors.append(str(error)))
+        _open_event_form(page, self.EVENT_ID)
+        expect(page.locator('#plugin_ffe')).not_to_be_checked()
+
+        _set_federation(page, 'FRA')
+        expect(page.locator('#plugin_ffe')).to_be_checked()
+        expect(page.locator('#plugin_sce')).to_be_checked()
+        assert not page_errors
+
+    def test_only_a_linked_event_has_its_fields_locked(
+        self, page: Page, sce_event_id: str | None
+    ):
+        """The fields Sharly-Chess.com controls are locked once the event is
+        linked; until then the form tells how to link it."""
+        _open_event_form(page, self.EVENT_ID)
+        note = page.locator('#plugin_sce-fields-container')
+        for field_id in (
+            'age-category-base-date',
+            'age-categories',
+            'age-category-change-month',
+            'allow-multi-tournament-players',
+        ):
+            field = page.locator(f'#{field_id}')
+            if sce_event_id:
+                expect(field).to_be_disabled()
+            else:
+                expect(field).to_be_enabled()
+        if sce_event_id:
+            expect(note).to_have_count(0)
+        else:
+            expect(note).to_be_visible()
