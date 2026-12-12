@@ -2633,8 +2633,12 @@ class Tournament:
         # matches but empty/partial rosters may have no seated players at
         # all, so the envelope is the source of truth for team modes —
         # otherwise the round wrongly reads as unpaired (pair button
-        # stays, no unpair button).
-        if self.get_round_team_boards(round_):
+        # stays, no unpair button). The byes of the absent teams are not
+        # pairings, as the byes of the absent players are not.
+        if any(
+            not team_board.is_manual_bye
+            for team_board in self.get_round_team_boards(round_)
+        ):
             return True
         # A round beyond the current count (e.g. after a double elimination's
         # reset round is toggled off) has no pairing entry, so read defensively.

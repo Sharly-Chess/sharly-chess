@@ -1227,8 +1227,14 @@ class TeamPairingsPrintDocument(PrintDocument):
 
     @property
     def team_boards(self) -> list[TeamBoard]:
+        """The matches of the round and its allocated bye, without the byes
+        of the absent teams, which have no table."""
         self.tournament.set_for_round(self.at_round)
-        return self.tournament.get_round_team_boards(self.at_round)
+        return [
+            team_board
+            for team_board in self.tournament.get_round_team_boards(self.at_round)
+            if not team_board.is_manual_bye
+        ]
 
     @override
     def validate_options(self) -> None:
