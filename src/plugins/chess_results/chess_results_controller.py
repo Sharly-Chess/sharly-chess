@@ -160,7 +160,10 @@ class ChessResultsController(BaseEventAdminController):
         web_context = CRWebContext(request, tournament_id)
         tournament = web_context.get_tournament()
 
-        CRBackgroundUploader.schedule_upload(tournament, True)
+        if message := CRUtils.upload_unavailable_message(tournament):
+            Message.error(request, message)
+        else:
+            CRBackgroundUploader.schedule_upload(tournament, True)
 
         return self._render_upload_results(web_context)
 
@@ -227,6 +230,11 @@ class ChessResultsController(BaseEventAdminController):
     ) -> Template:
         web_context = CRWebContext(request, tournament_id)
         tournament = web_context.get_tournament()
+        if message := CRUtils.upload_unavailable_message(tournament):
+            Message.error(request, message)
+            return TournamentAdminController._admin_event_tournaments_render(
+                TournamentAdminWebContext(request)
+            )
         CRBackgroundUploader.upload_tournament(tournament.event.uniq_id, tournament.id)
         if CRUtils.get_tournament_plugin_data(tournament).upload_failure_id:
             Message.error(
@@ -345,11 +353,15 @@ class ChessResultsController(BaseEventAdminController):
     def _render_account_panel(
         cls, web_context: CRWebContext, choosing_owner: bool = False
     ) -> Template:
+        # The upload buttons of the window depend on the owner chosen, so
+        # the tournaments are drawn again with the panel.
         return HTMXTemplate(
             template_name='/chess_results_account_panel.html',
             context=cls._account_context(web_context, choosing_owner),
             re_swap='outerHTML',
             re_target='#cr-account-panel',
+            trigger_event='cr-account-changed',
+            after='settle',
         )
 
     @get(

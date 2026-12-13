@@ -61,6 +61,9 @@ msgstr ""
 msgid "Choose the tournament on Chess-Results.com the uploads of %(tournament)s update instead of creating a new one."
 msgstr ""
 
+msgid "Choose who the tournaments are uploaded for before uploading a new tournament."
+msgstr ""
+
 msgid "Choose who the tournaments are uploaded for."
 msgstr ""
 
@@ -153,6 +156,9 @@ msgstr ""
 msgid "Only the administrator of this computer can sign it in."
 msgstr ""
 
+msgid "Only the tournaments already on Chess-Results.com are uploaded all at once: upload each new tournament with its own button."
+msgstr ""
+
 msgid "Or give the number of another tournament, the one in its address (chess-results.com/tnr123456.aspx):"
 msgstr ""
 
@@ -184,6 +190,9 @@ msgid "Sharly-Chess.com refused the request."
 msgstr ""
 
 msgid "Sign in to Sharly-Chess.com"
+msgstr ""
+
+msgid "Sign in to Sharly-Chess.com to upload a new tournament."
 msgstr ""
 
 msgid "Sign out of Sharly-Chess.com"

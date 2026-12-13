@@ -64,6 +64,9 @@ msgstr "Mise en ligne Chess-Results.com"
 msgid "Choose the tournament on Chess-Results.com the uploads of %(tournament)s update instead of creating a new one."
 msgstr "Choisissez le tournoi sur Chess-Results.com que les mises en ligne de %(tournament)s mettent à jour au lieu d'en créer un nouveau."
 
+msgid "Choose who the tournaments are uploaded for before uploading a new tournament."
+msgstr "Avant de mettre en ligne un nouveau tournoi, choisissez pour qui les tournois sont mis en ligne."
+
 msgid "Choose who the tournaments are uploaded for."
 msgstr "Choisissez pour qui les tournois sont mis en ligne."
 
@@ -156,6 +159,9 @@ msgstr "En cours"
 msgid "Only the administrator of this computer can sign it in."
 msgstr "Seul·e l'administrateur·rice de cet ordinateur peut le connecter."
 
+msgid "Only the tournaments already on Chess-Results.com are uploaded all at once: upload each new tournament with its own button."
+msgstr "Seuls les tournois déjà sur Chess-Results.com sont mis en ligne tous ensemble : mettez en ligne chaque nouveau tournoi avec son propre bouton."
+
 msgid "Or give the number of another tournament, the one in its address (chess-results.com/tnr123456.aspx):"
 msgstr "Ou indiquez le numéro d'un autre tournoi, celui de son adresse (chess-results.com/tnr123456.aspx) :"
 
@@ -188,6 +194,9 @@ msgstr "Sharly-Chess.com a refusé la demande."
 
 msgid "Sign in to Sharly-Chess.com"
 msgstr "Se connecter à Sharly-Chess.com"
+
+msgid "Sign in to Sharly-Chess.com to upload a new tournament."
+msgstr "Connectez-vous à Sharly-Chess.com pour mettre en ligne un nouveau tournoi."
 
 msgid "Sign out of Sharly-Chess.com"
 msgstr "Se déconnecter de Sharly-Chess.com"

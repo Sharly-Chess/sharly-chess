@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 
 from common import DEVEL_ENV
 from common.exception import SharlyChessException
+from common.i18n import _
 from common.logger import get_logger
 from data.event import Event
 from data.tournament import Tournament
@@ -324,6 +325,29 @@ class CRUtils:
         """Whether the tournament is one of an event on Sharly-Chess.com, and so
         belongs to the event's organiser."""
         return bool(getattr(tournament.plugin_data.get('sce'), 'id', None))
+
+    @classmethod
+    def upload_unavailable_message(cls, tournament: Tournament) -> str | None:
+        """Why the tournament cannot be uploaded now, if it cannot.
+
+        A tournament already on Chess-Results.com is uploaded without signing
+        in; a new one is created there only once signed in to Sharly-Chess.com
+        and the owner it is uploaded for chosen.
+        """
+        from web.sharly_chess_account import is_signed_in
+
+        if cls.get_tournament_plugin_data(tournament).tnr:
+            return None
+        if not is_signed_in():
+            return _('Sign in to Sharly-Chess.com to upload a new tournament.')
+        if cls.get_event_plugin_data(
+            tournament.event
+        ).owner is None and not cls.is_linked(tournament):
+            return _(
+                'Choose who the tournaments are uploaded for before uploading '
+                'a new tournament.'
+            )
+        return None
 
     @classmethod
     def source_key(cls, tournament: Tournament) -> str:

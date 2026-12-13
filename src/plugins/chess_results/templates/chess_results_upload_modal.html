@@ -15,21 +15,7 @@
         hx-swap="outerHTML"
     ></div>
 
-    <div class="table-responsive">
-        {% include 'chess_results_upload_results.html' %}
-    </div>
-
-    <div class="text-center mt-3 mb-1">
-        {{ components.button(
-            _('Upload all tournaments'),
-            icon='bi-cloud-arrow-up-fill',
-            attrs={
-                'hx-post': url_for('chess-results-upload', event_uniq_id=admin_event.uniq_id),
-                'hx-target': '#upload-results',
-                'hx-swap': 'outerHTML',
-            },
-        ) }}
-    </div>
+    {% include 'chess_results_upload_results.html' %}
 {% endblock %}
 
 {% block footer %}

@@ -225,3 +225,52 @@ def test_a_tournament_attached_to_another_event_is_offered_with_a_warning(
         assert 'Already attached to the event' in modal.text
     finally:
         other.delete()
+
+
+def _upload_button(page: str) -> str:
+    """The Upload button of the only tournament in the Chess-Results window,
+    which leaves out its request when it is disabled."""
+    start = page.rindex('<button', 0, page.index('aria-label="Upload"'))
+    return page[start : page.index('>', start)]
+
+
+def test_a_new_tournament_is_not_uploaded_before_signing_in(
+    http: TestClient, tournament: Tournament
+) -> None:
+    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
+    assert ' disabled' in _upload_button(page)
+    assert 'Sign in to Sharly-Chess.com to upload a new tournament.' in page
+
+    with patch(
+        'plugins.chess_results.chess_results_controller.CRBackgroundUploader.schedule_upload'
+    ) as schedule_upload:
+        response = http.post(
+            f'/chess-results/chess-results-upload-tournament/{EVENT_ID}/{tournament.id}'
+        )
+    assert response.status_code == 200
+    schedule_upload.assert_not_called()
+
+
+def test_a_new_tournament_is_uploaded_once_its_owner_is_chosen(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _sign_in()
+    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
+    assert ' disabled' in _upload_button(page)
+    assert 'before uploading a new tournament.' in page
+
+    with patch('web.sharly_chess_account.requests.request', _site):
+        http.post(f'/chess-results/owner/{EVENT_ID}', data={'owner': 'user:u1'})
+    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
+    assert ' disabled' not in _upload_button(page)
+
+
+def test_a_tournament_on_chess_results_is_uploaded_without_signing_in(
+    http: TestClient, tournament: Tournament
+) -> None:
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.tnr = '777'
+    plugin_data.creator_id = '23456'
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
+    assert ' disabled' not in _upload_button(page)

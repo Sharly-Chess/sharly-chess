@@ -3,13 +3,16 @@
 
 {% set auto_upload_count = allowed_tournaments | selectattr('plugin_data.chess_results.auto_upload') | list | length %}
 
-<table
+{# Refreshed as a whole, so that the buttons follow the sign-in to
+   Sharly-Chess.com and the tournaments uploaded. #}
+<div
     id="upload-results"
-    class="table prominent table-sm w-100 mx-auto justify-content-center"
     hx-get="{{ url_for('chess-results-upload-results', event_uniq_id=admin_event.uniq_id) }}"
-    hx-trigger="ws:upload-event from:body,ws:upload-event-start from:body"
+    hx-trigger="ws:upload-event from:body,ws:upload-event-start from:body,cr-account-changed from:body"
     hx-swap="outerHTML"
 >
+<div class="table-responsive">
+<table class="table prominent table-sm w-100 mx-auto justify-content-center">
     <thead>
         <th>
             <div
@@ -116,13 +119,14 @@
                             {{ macros.tooltip_attributes('', _('Configuration page of the tournament.')) }}
                         ><i class="bi bi-gear-fill"></i></a>
                     {% endif %}
+                    {% set upload_unavailable_message = cr_utils.upload_unavailable_message(tournament) %}
                     {{ components.button(
                         _('Upload'),
                         icon='bi-cloud-arrow-up-fill',
                         size='sm',
                         icon_only=true,
-                        allowed=not actions_unavailable_message,
-                        reason=actions_unavailable_message,
+                        allowed=not upload_unavailable_message,
+                        reason=upload_unavailable_message,
                         attrs={
                             'hx-post': url_for(
                                 'chess-results-upload-tournament',
@@ -139,3 +143,22 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
+
+<div class="text-center mt-3 mb-1">
+    {{ components.button(
+        _('Upload all tournaments'),
+        icon='bi-cloud-arrow-up-fill',
+        allowed=allowed_tournaments | selectattr('plugin_data.chess_results.tnr') | list | length > 0,
+        reason=_(
+            'Only the tournaments already on Chess-Results.com are uploaded all '
+            'at once: upload each new tournament with its own button.'
+        ),
+        attrs={
+            'hx-post': url_for('chess-results-upload', event_uniq_id=admin_event.uniq_id),
+            'hx-target': '#upload-results',
+            'hx-swap': 'outerHTML',
+        },
+    ) }}
+</div>
+</div>
