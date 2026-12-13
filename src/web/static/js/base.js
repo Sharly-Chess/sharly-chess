@@ -338,6 +338,24 @@ function activateTooltips (root = document) {
     tooltipTriggers.forEach(getOrCreateTooltip);
 }
 
+function clearFieldError(field) {
+    field.classList.remove('is-invalid');
+    if (field.id) {
+        document.getElementById(field.id + '-error')?.remove();
+    }
+}
+
+function clearFormErrors(form) {
+    form.querySelectorAll('.is-invalid').forEach(clearFieldError);
+    form.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
+}
+
+function clearFieldErrorsOnChange(form) {
+    $(form).on('change', '.is-invalid', function() {
+        clearFieldError(this);
+    });
+}
+
 function scrollToFirstError() {
     var errorElements = document.querySelectorAll('#modal-wrapper .is-invalid');
     if (errorElements.length > 0) {

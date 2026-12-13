@@ -11,6 +11,7 @@
         id="modal-form"
         hx-trigger="submit, enterKeypressFromModal"
         hx-target="body"
+        hx-on::before-request="clearFormErrors(this)"
         hx-post="{{ url_for('admin-championship-generate-document', championship_uniq_id=championship.uniq_id) }}"
     >
         <div class="row gy-2 gx-3">
@@ -36,6 +37,7 @@
             </div>
         {% endfor %}
     </form>
+    <script>clearFieldErrorsOnChange(document.getElementById('modal-form'));</script>
 {% endblock %}
 
 {% block footer %}
