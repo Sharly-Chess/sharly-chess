@@ -105,39 +105,42 @@
                 <td class="text-center text-nowrap">
                     {{ plugin_data.last_upload_at_str }}
                 </td>
-                <td class="d-flex gap-2 align-items-center">
-                    <div class="flex-grow-1"></div>
-                    {% if plugin_data.tnr %}
-                        <a
-                            href="{{ cr_utils.tournament_public_url(tournament) }}"
-                            target="_blank"
-                            {{ macros.tooltip_attributes('', _('Public page of the tournament.')) }}
-                        ><i class="bi bi-box-arrow-up-right"></i></a>
-                        <a
-                            href="{{ cr_utils.tournament_private_url(tournament) }}"
-                            target="_blank"
-                            {{ macros.tooltip_attributes('', _('Configuration page of the tournament.')) }}
-                        ><i class="bi bi-gear-fill"></i></a>
-                    {% endif %}
-                    {% set upload_unavailable_message = cr_utils.upload_unavailable_message(tournament) %}
-                    {{ components.button(
-                        _('Upload'),
-                        icon='bi-cloud-arrow-up-fill',
-                        size='sm',
-                        icon_only=true,
-                        allowed=not upload_unavailable_message,
-                        reason=upload_unavailable_message,
-                        attrs={
-                            'hx-post': url_for(
-                                'chess-results-upload-tournament',
-                                event_uniq_id=admin_event.uniq_id,
-                                tournament_id=tournament.id
-                            ),
-                            'hx-target': '#upload-results',
-                            'hx-swap': 'outerHTML',
-                            'hx-indicator': '#please-wait',
-                        },
-                    ) }}
+                {# The flex box sits inside the cell: a cell displayed as flex
+                   is no longer a table cell, and breaks the row. #}
+                <td class="align-middle">
+                    <div class="d-flex gap-2 align-items-center justify-content-end">
+                        {% if plugin_data.tnr %}
+                            <a
+                                href="{{ cr_utils.tournament_public_url(tournament) }}"
+                                target="_blank"
+                                {{ macros.tooltip_attributes('', _('Public page of the tournament.')) }}
+                            ><i class="bi bi-box-arrow-up-right"></i></a>
+                            <a
+                                href="{{ cr_utils.tournament_private_url(tournament) }}"
+                                target="_blank"
+                                {{ macros.tooltip_attributes('', _('Configuration page of the tournament.')) }}
+                            ><i class="bi bi-gear-fill"></i></a>
+                        {% endif %}
+                        {% set upload_unavailable_message = cr_utils.upload_unavailable_message(tournament) %}
+                        {{ components.button(
+                            _('Upload'),
+                            icon='bi-cloud-arrow-up-fill',
+                            size='sm',
+                            icon_only=true,
+                            allowed=not upload_unavailable_message,
+                            reason=upload_unavailable_message,
+                            attrs={
+                                'hx-post': url_for(
+                                    'chess-results-upload-tournament',
+                                    event_uniq_id=admin_event.uniq_id,
+                                    tournament_id=tournament.id
+                                ),
+                                'hx-target': '#upload-results',
+                                'hx-swap': 'outerHTML',
+                                'hx-indicator': '#please-wait',
+                            },
+                        ) }}
+                    </div>
                 </td>
             </tr>
         {% endfor %}
