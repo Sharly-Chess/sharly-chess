@@ -35,6 +35,7 @@ from plugins.chess_results.chess_results_upload_status import (
     UnexpectedFailureCRUploadStatus,
 )
 from plugins.chess_results.utils import CRUtils
+from plugins.manager import plugin_manager
 from plugins.utils import PluginUtils
 from utils.enum import Result
 from utils.time_control import trf25_to_human_readable
