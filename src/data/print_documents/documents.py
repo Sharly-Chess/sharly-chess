@@ -1260,7 +1260,9 @@ class TeamPairingsPrintDocument(PrintDocument):
                 _(
                     'There are no pairings for this round (last round '
                     'with pairings: #{round}).'
-                ).format(round=self.tournament.last_shown_round),
+                ).format(round=self.tournament.last_shown_round)
+                if self.tournament.last_shown_round
+                else _('There are no pairings for this round (no round paired).'),
                 at_round,
             )
 
