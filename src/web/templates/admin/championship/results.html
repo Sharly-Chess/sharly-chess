@@ -186,7 +186,7 @@
 
 <div id="top-nav-wrapper">
     <div id="top-nav-content">
-        {{ admin_macros.admin_title(_('Rankings')) }}
+        {{ admin_macros.admin_title(_('Rankings'), 'championship-rankings') }}
         {% if not championship.rules %}{{ components.badge('warning', _('No ranking rules configured'), icon='warning', class='fs-6') }}{% endif %}
         <div class="flex-grow-1"></div>
         <select
