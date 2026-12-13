@@ -155,8 +155,8 @@ class TestButton:
         link = root.only('a', 'sc-doc-button')
         assert link['href'] == 'https://thp.sharly-chess.com/h/tournaments'
         assert link['target'] == '_blank'
-        assert link['aria-label'] == 'Documentation'
-        assert link.only('span', 'sc-doc-button-label').text() == 'Documentation'
+        assert link['aria-label'] == 'Help'
+        assert link.only('span', 'sc-doc-button-label').text() == 'Help'
         assert 'ms-2' in link.classes
 
     def test_enabled_button_tooltip(self) -> None:

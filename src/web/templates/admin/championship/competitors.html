@@ -7,9 +7,9 @@
     <div id="top-nav-wrapper">
         <div id="top-nav-content">
             {% if championship.competitor_type == competitor_type_team %}
-                {{ admin_macros.admin_title(_('Teams')) }}
+                {{ admin_macros.admin_title(_('Teams'), 'championship-competitors') }}
             {% else %}
-                {{ admin_macros.admin_title(_('Players')) }}
+                {{ admin_macros.admin_title(_('Players'), 'championship-competitors') }}
             {% endif %}
             <div class="flex-grow-1"></div>
             <div class="d-flex gap-2 ms-auto align-items-center">

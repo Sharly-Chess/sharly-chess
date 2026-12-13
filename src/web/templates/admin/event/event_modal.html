@@ -1,7 +1,7 @@
 {% extends '/admin/components/modal.html' %}
 {% set modal_size = 'wide' %}
 {% set modal_class = 'admin-event-edit-modal' %}
-{% set modal_doc = 'events-create' if action == 'create' and client.can_update_event else none %}
+{% set modal_doc = 'events-create' %}
 
 {% block title %}
     {% if action == 'update' and client.can_update_event %}
