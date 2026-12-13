@@ -12538,6 +12538,9 @@ msgstr ""
 msgid "There are no pairings for this round (last round with pairings: #{round})."
 msgstr ""
 
+msgid "There are no pairings for this round (no round paired)."
+msgstr ""
+
 msgid "There are no public screens available for this event."
 msgstr ""
 
