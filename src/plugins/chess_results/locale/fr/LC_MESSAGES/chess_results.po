@@ -157,7 +157,7 @@ msgid "Ongoing"
 msgstr "En cours"
 
 msgid "Only the administrator of this computer can sign it in."
-msgstr "Seul·e l'administrateur·rice de cet ordinateur peut le connecter."
+msgstr "Seul·e l'administrateur·ice de cet ordinateur peut le connecter."
 
 msgid "Only the tournaments already on Chess-Results.com are uploaded all at once: upload each new tournament with its own button."
 msgstr "Seuls les tournois déjà sur Chess-Results.com sont mis en ligne tous ensemble : mettez en ligne chaque nouveau tournoi avec son propre bouton."
