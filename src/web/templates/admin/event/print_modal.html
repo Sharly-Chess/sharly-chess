@@ -11,10 +11,12 @@
         id="modal-form"
         hx-trigger="submit, enterKeypressFromModal"
         hx-target="body"
+        hx-on::before-request="clearFormErrors(this)"
         hx-post="{{ url_for('event-generate-document', event_uniq_id=admin_event.uniq_id) }}"
     >
         {% include '/admin/event/_document_picker_fields.html' %}
     </form>
+    <script>clearFieldErrorsOnChange(document.getElementById('modal-form'));</script>
 {% endblock %}
 
 {% block footer %}
