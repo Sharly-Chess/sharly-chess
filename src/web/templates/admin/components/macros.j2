@@ -174,14 +174,14 @@
    website. On a phone, it only shows its icons. #}
 {% macro doc_button(name, class='') -%}
     {%- call button(
-        _('Documentation'),
+        _('Help'),
         icon='bi-book',
         size='sm',
         href=macros.doc_url(name) | trim,
         class='sc-doc-button' ~ (' ' ~ class if class else ''),
-        attrs={'target': '_blank', 'aria-label': _('Documentation')},
+        attrs={'target': '_blank', 'aria-label': _('Help')},
     ) -%}
-        <span class="sc-doc-button-label">{{ _('Documentation') }}</span>{{ _icon_tag('external') }}
+        <span class="sc-doc-button-label">{{ _('Help') }}</span>{{ _icon_tag('external') }}
     {%- endcall -%}
 {%- endmacro %}
 

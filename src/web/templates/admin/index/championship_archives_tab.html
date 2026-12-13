@@ -1,6 +1,6 @@
 <div id="top-nav-wrapper">
     <div id="top-nav-content">
-        {{ admin_macros.admin_title(nav_tab.page_title) }}
+        {{ admin_macros.admin_title(nav_tab.page_title, 'championship-archives') }}
         <div class="flex-grow-1"></div>
         {{ components.modal_button(url_for('admin-championship-create-modal'), _('Create a championship'), kind='primary', icon='add') }}
     </div>

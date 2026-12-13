@@ -5159,6 +5159,9 @@ msgstr "Avoir un nombre de joueur·euses et de prix proches présente un risque 
 msgid "Height"
 msgstr "Hauteur"
 
+msgid "Help"
+msgstr "Aide"
+
 msgid "Hide"
 msgstr "Cacher"
 

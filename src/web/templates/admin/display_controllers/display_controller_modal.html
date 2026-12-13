@@ -1,4 +1,5 @@
 {% extends '/admin/components/modal.html' %}
+{% set modal_doc = none if action == 'delete' else 'screens-display-controllers' %}
 {% set modal_size = 'fit' if action == 'delete' else 'lg' %}
 {% set modal_class = 'admin-display_controller-edit-modal' %}
 
