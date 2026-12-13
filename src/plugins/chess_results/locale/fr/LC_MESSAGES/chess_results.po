@@ -55,7 +55,7 @@ msgid "Chess-Results.com publishes the pairings and the standings of tournaments
 msgstr "Chess-Results.com publie les appariements et les classements de tournois du monde entier."
 
 msgid "Chess-Results.com refused the tournament attached: it was created under another creator ID. Choose the owner it was uploaded for, then attach it again"
-msgstr "Chess-Results.com a refusé le tournoi rattaché : il a été créé sous un autre identifiant de créateur·rice. Choisissez le ou la propriétaire pour qui il a été mis en ligne, puis rattachez-le de nouveau"
+msgstr "Chess-Results.com a refusé le tournoi rattaché : il a été créé sous un autre identifiant de créateur·ice. Choisissez le ou la propriétaire pour qui il a été mis en ligne, puis rattachez-le de nouveau"
 
 msgid "Chess-Results.com upload"
 msgstr "Mise en ligne Chess-Results.com"
@@ -78,17 +78,17 @@ msgstr "Page de configuration du tournoi."
 
 #, python-format
 msgid "Creator ID %(id)s"
-msgstr "Identifiant de créateur·rice %(id)s"
+msgstr "Identifiant de créateur·ice %(id)s"
 
 #, python-format
 msgid "Creator ID %(id)s on Chess-Results.com."
-msgstr "Identifiant de créateur·rice %(id)s sur Chess-Results.com."
+msgstr "Identifiant de créateur·ice %(id)s sur Chess-Results.com."
 
 msgid "E.g.: €1000 in prizes, FIDE rated, 2 byes 1/2 possible."
 msgstr "Exemple : 1000 € de prix, homologué FIDE, 2 exemptions à 0,5 point possibles."
 
 msgid "Each tournament is created on Chess-Results.com under the creator ID of its owner, which cannot be changed afterwards."
-msgstr "Chaque tournoi est créé sur Chess-Results.com sous l'identifiant de créateur·rice de son ou sa propriétaire, qui ne peut plus être changé ensuite."
+msgstr "Chaque tournoi est créé sur Chess-Results.com sous l'identifiant de créateur·ice de son ou sa propriétaire, qui ne peut plus être changé ensuite."
 
 msgid "Failure"
 msgstr "Échec"
@@ -136,7 +136,7 @@ msgstr "N° %(tnr)s"
 
 #, python-format
 msgid "No. %(tnr)s, creator ID %(id)s"
-msgstr "N° %(tnr)s, identifiant de créateur·rice %(id)s"
+msgstr "N° %(tnr)s, identifiant de créateur·ice %(id)s"
 
 msgid "Not in your Sharly-Chess.com accounts"
 msgstr "Dans aucun de vos comptes Sharly-Chess.com"
@@ -251,7 +251,7 @@ msgid "Tournament upload has been planned."
 msgstr "La mise en ligne du tournoi a été planifiée."
 
 msgid "Tournaments uploaded to Chess-Results.com from this computer are not in a Sharly-Chess.com account yet. Choose who each event was uploaded for: its tournaments keep the creator ID they were created under, which the arbiters of that owner will see."
-msgstr "Des tournois mis en ligne sur Chess-Results.com depuis cet ordinateur ne sont encore dans aucun compte Sharly-Chess.com. Choisissez pour qui chaque évènement a été mis en ligne : ses tournois gardent l'identifiant de créateur·rice sous lequel ils ont été créés, que verront les arbitres de ce·tte propriétaire."
+msgstr "Des tournois mis en ligne sur Chess-Results.com depuis cet ordinateur ne sont encore dans aucun compte Sharly-Chess.com. Choisissez pour qui chaque évènement a été mis en ligne : ses tournois gardent l'identifiant de créateur·ice sous lequel ils ont été créés, que verront les arbitres de ce·tte propriétaire."
 
 msgid "Transfer"
 msgstr "Transfert"
@@ -292,10 +292,10 @@ msgstr "consulter les logs"
 
 #, python-format
 msgid "creator ID %(id)s"
-msgstr "identifiant de créateur·rice %(id)s"
+msgstr "identifiant de créateur·ice %(id)s"
 
 msgid "creator ID given with the first tournament"
-msgstr "identifiant de créateur·rice attribué avec le premier tournoi"
+msgstr "identifiant de créateur·ice attribué avec le premier tournoi"
 
 msgid "no internet connection"
 msgstr "aucune connection à internet"
