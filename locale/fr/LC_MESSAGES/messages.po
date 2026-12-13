@@ -12540,6 +12540,9 @@ msgstr "Aucun autre tournoi compatible n'est disponible."
 msgid "There are no pairings for this round (last round with pairings: #{round})."
 msgstr "Il n'y a pas d'appariement pour cette ronde (dernière ronde appariée : n°{round})."
 
+msgid "There are no pairings for this round (no round paired)."
+msgstr "Il n'y a pas d'appariement pour cette ronde (aucune ronde appariée)."
+
 msgid "There are no public screens available for this event."
 msgstr "Aucun écran public n’est disponible pour cet évènement."
 
