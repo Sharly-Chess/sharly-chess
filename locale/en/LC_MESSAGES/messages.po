@@ -5159,6 +5159,9 @@ msgstr ""
 msgid "Height"
 msgstr ""
 
+msgid "Help"
+msgstr ""
+
 msgid "Hide"
 msgstr ""
 
