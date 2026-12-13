@@ -1,6 +1,7 @@
 from functools import partial, cached_property
 from logging import Logger
 from typing import Any, Annotated
+from urllib.parse import urlencode
 
 from litestar import get, post, patch
 from litestar.enums import RequestEncodingType
@@ -324,8 +325,15 @@ class ChessResultsController(BaseEventAdminController):
             and (choosing_owner or owner is None),
             'cr_site_error': site_error,
             'cr_adoption_offered': adoption_offered,
-            'cr_account_return_url': admin_event_url(
-                web_context.request, event.uniq_id
+            # Back from Sharly-Chess.com, the Chess-Results window opens again.
+            'cr_account_return_url': admin_event_url(web_context.request, event.uniq_id)
+            + '?'
+            + urlencode(
+                {
+                    'open_modal': web_context.request.app.route_reverse(
+                        'chess-results-upload-modal', event_uniq_id=event.uniq_id
+                    )
+                }
             ),
         }
 

@@ -110,6 +110,10 @@ def test_the_window_offers_to_sign_in(http: TestClient, tournament: Tournament) 
     response = http.get(f'/chess-results/account-panel/{EVENT_ID}')
     assert response.status_code == 200
     assert '/account/sign-in?next=' in response.text
+    # Back from Sharly-Chess.com, the Chess-Results window opens again.
+    assert 'open_modal%3D%252Fchess-results%252Fchess-results-upload-modal' in (
+        response.text
+    )
 
 
 def test_the_owner_chosen_is_kept_on_the_event(
