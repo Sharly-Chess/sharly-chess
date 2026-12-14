@@ -60,6 +60,8 @@ logger: Logger = get_logger()
 get_data = partial(PluginUtils.get_plugin_data, PLUGIN_NAME)
 
 CHESS_RESULTS_UPLOAD_DELAY = 3
+#: Published when an event's key is refused, for the window to draw its panel again.
+ACCOUNT_CHANGED_WS_EVENT = 'chess-results-account-changed'
 CHESS_RESULTS_EPOCH = datetime(2000, 1, 1)
 
 
@@ -432,6 +434,13 @@ class CRUtils:
         event_plugin_data = cls.get_event_plugin_data(event)
         event_plugin_data.upload_key = None
         cls.update_event_plugin_data(event, event_plugin_data)
+        # The window, if open, offers to sign in again.
+        from web.channels import channels_plugin
+
+        if channels_plugin and channels_plugin._pub_queue is not None:
+            channels_plugin.publish(
+                {'event': ACCOUNT_CHANGED_WS_EVENT, 'data': ''}, ['ws']
+            )
 
     @classmethod
     def source_key(cls, tournament: Tournament) -> str:

@@ -3,8 +3,8 @@
 
 {% set auto_upload_count = allowed_tournaments | selectattr('plugin_data.chess_results.auto_upload') | list | length %}
 
-{# Refreshed as a whole, so that the buttons follow the sign-in to
-   Sharly-Chess.com and the tournaments uploaded. #}
+{# Refreshed as a whole, so that the buttons follow who the event uploads
+   as and the tournaments uploaded. #}
 <div
     id="upload-results"
     hx-get="{{ url_for('chess-results-upload-results', event_uniq_id=admin_event.uniq_id) }}"

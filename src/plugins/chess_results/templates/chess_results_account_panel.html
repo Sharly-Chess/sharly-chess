@@ -22,7 +22,13 @@
     {%- endif -%}
 {%- endmacro %}
 
-<div id="cr-account-panel" class="mb-3">
+<div
+    id="cr-account-panel"
+    class="mb-3"
+    hx-get="{{ url_for('chess-results-account-panel', event_uniq_id=admin_event.uniq_id) }}"
+    hx-trigger="ws:chess-results-account-changed from:body"
+    hx-swap="outerHTML"
+>
     {% if cr_site_error %}
         {{ components.note('warning', cr_site_error) }}
     {% endif %}
