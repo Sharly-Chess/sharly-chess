@@ -114,8 +114,8 @@ msgstr "Modifié"
 msgid "Never uploaded"
 msgstr "Jamais mis en ligne"
 
-msgid "New tournaments are uploaded to Chess-Results.com as you or one of your organisations, so that they can still be found on Sharly-Chess.com if this computer or the event is lost. The tournaments already on Chess-Results.com keep uploading as they are."
-msgstr "Les nouveaux tournois sont mis en ligne sur Chess-Results.com à votre nom ou au nom de l’une de vos organisations, pour pouvoir être retrouvés sur Sharly-Chess.com si cet ordinateur ou l’évènement est perdu. Les tournois déjà sur Chess-Results.com continuent d’être mis en ligne comme avant."
+msgid "New tournaments are uploaded to Chess-Results.com as you or one of your organisations, so that they can still be found on Sharly-Chess.com if this computer or the event is lost."
+msgstr "Les nouveaux tournois sont mis en ligne sur Chess-Results.com à votre nom ou au nom de l’une de vos organisations, pour pouvoir être retrouvés sur Sharly-Chess.com si cet ordinateur ou l’évènement est perdu."
 
 #, python-brace-format
 msgid "No Chess-Results ID defined for tournament [{tournament}]."
