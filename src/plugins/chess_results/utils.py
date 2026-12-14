@@ -36,7 +36,6 @@ from plugins.chess_results.chess_results_upload_status import (
     OngoingCRUploadStatus,
     PendingCRUploadStatus,
     AccountRequiredFailureCRUploadStatus,
-    OwnerRequiredFailureCRUploadStatus,
     AccountFailureCRUploadStatus,
     ClaimConflictFailureCRUploadStatus,
     NotAllowedFailureCRUploadStatus,
@@ -51,6 +50,7 @@ from web.controllers.base_controller import WebContext
 
 if TYPE_CHECKING:
     from plugins.chess_results.chess_results_account import (
+        CRConnection,
         CROwner,
         CRTournamentRecord,
     )
@@ -311,10 +311,13 @@ class CRUtils:
         plugin_data = cls.get_tournament_plugin_data(tournament)
         if not plugin_data.tnr:
             return None, None, False
+        key = cls.get_event_plugin_data(tournament.event).upload_key
+        if not key:
+            return None, plugin_data.creator_id, False
         CRAccount.refresh_tournaments_if_stale(
-            CRBackgroundUploader.publish_upload_event
+            key, CRBackgroundUploader.publish_upload_event
         )
-        by_tnr = CRAccount.cached_tournaments_by_tnr()
+        by_tnr = CRAccount.cached_tournaments_by_tnr(key)
         recorded = by_tnr.get(plugin_data.tnr) if by_tnr is not None else None
         if recorded:
             return recorded.owner_name, recorded.creator_id, True
@@ -330,24 +333,105 @@ class CRUtils:
     def upload_unavailable_message(cls, tournament: Tournament) -> str | None:
         """Why the tournament cannot be uploaded now, if it cannot.
 
-        A tournament already on Chess-Results.com is uploaded without signing
-        in; a new one is created there only once signed in to Sharly-Chess.com
-        and the owner it is uploaded for chosen.
+        A tournament already on Chess-Results.com is uploaded as it is; a new
+        one is created there only once its event is connected to
+        Sharly-Chess.com, which an event linked to it is on demand.
         """
-        from web.sharly_chess_account import is_signed_in
-
         if cls.get_tournament_plugin_data(tournament).tnr:
             return None
-        if not is_signed_in():
-            return _('Sign in to Sharly-Chess.com to upload a new tournament.')
-        if cls.get_event_plugin_data(
-            tournament.event
-        ).owner is None and not cls.is_linked(tournament):
-            return _(
-                'Choose who the tournaments are uploaded for before uploading '
-                'a new tournament.'
+        event = tournament.event
+        if cls.get_event_plugin_data(event).upload_key or cls.can_connect_linked(event):
+            return None
+        return _(
+            'Connect this event to Sharly-Chess.com in the Chess-Results.com '
+            'window to upload a new tournament.'
+        )
+
+    # -----------------------------------------------------------------------------
+    # The event's connection to Sharly-Chess.com
+    # -----------------------------------------------------------------------------
+
+    @staticmethod
+    def sign_in_name(event: Event) -> str:
+        """The name a sign-in to connect the event is held under."""
+        return f'{PLUGIN_NAME}:{event.uniq_id}'
+
+    @staticmethod
+    def can_connect_linked(event: Event) -> bool:
+        """Whether the event is linked to an event of Sharly-Chess.com, through
+        which it can be connected without anyone signing in."""
+        sce_plugin_data = event.plugin_data.get('sce')
+        return bool(
+            getattr(sce_plugin_data, 'id', None)
+            and getattr(sce_plugin_data, 'tokens', None)
+        )
+
+    @classmethod
+    def store_connection(cls, event: Event, connection: CRConnection) -> None:
+        event_plugin_data = cls.get_event_plugin_data(event)
+        event_plugin_data.upload_key = connection.key
+        event_plugin_data.set_owner(connection.owner)
+        cls.update_event_plugin_data(event, event_plugin_data)
+
+    @classmethod
+    def disconnect(cls, event: Event) -> None:
+        """Lets go of the event's key, to connect it again, for the same owner
+        or, before any of its tournaments is on Chess-Results.com, another."""
+        event_plugin_data = cls.get_event_plugin_data(event)
+        event_plugin_data.upload_key = None
+        if not cls.owner_locked(event):
+            event_plugin_data.set_owner(None)
+        cls.update_event_plugin_data(event, event_plugin_data)
+
+    @classmethod
+    def connect_linked(cls, event: Event) -> CRConnection:
+        """Connects an event linked to Sharly-Chess.com through that link, for
+        the organiser of the event there.
+
+        Raises `SharlyChessException` when the site refuses or cannot be
+        reached.
+        """
+        import requests
+
+        from plugins.chess_results.chess_results_account import CRConnection
+        from plugins.sce.sce_session import SCE_TIMEOUT, SCESession
+
+        session = SCESession(event)
+        response = session._run_with_token_validation(
+            lambda: requests.post(
+                session.base_event_url + '/chess-results-connection',
+                headers=session.api_headers,
+                timeout=SCE_TIMEOUT,
             )
-        return None
+        )
+        connection = CRConnection.from_api(response.json()['data'])
+        cls.store_connection(event, connection)
+        return connection
+
+    @classmethod
+    def upload_key(cls, event: Event) -> str | None:
+        """The key the event uploads with, connecting an event linked to
+        Sharly-Chess.com through its link when it has none yet."""
+        key = cls.get_event_plugin_data(event).upload_key
+        if key or not cls.can_connect_linked(event):
+            return key
+        try:
+            return cls.connect_linked(event).key
+        except SharlyChessException as e:
+            logger.warning('The event could not be connected: %s', e)
+            return None
+
+    @classmethod
+    def key_refused(cls, event: Event) -> None:
+        """The site no longer knows the event's key (it was revoked): the event
+        has to be connected again."""
+        logger.warning(
+            'Event [%s]: Sharly-Chess.com refused its key, it has to be connected again.',
+            event.uniq_id,
+        )
+        event_plugin_data = cls.get_event_plugin_data(event)
+        event_plugin_data.upload_key = None
+        cls.update_event_plugin_data(event, event_plugin_data)
 
     @classmethod
     def source_key(cls, tournament: Tournament) -> str:
@@ -396,13 +480,13 @@ class CRUtils:
         from web.sharly_chess_account import (
             AccountRefusedError,
             AccountSiteUnreachableError,
-            is_signed_in,
         )
 
         plugin_data = cls.get_tournament_plugin_data(tournament)
-        if plugin_data.tnr and is_signed_in():
+        key = cls.get_event_plugin_data(tournament.event).upload_key
+        if plugin_data.tnr and key:
             try:
-                CRAccount.mark_deleted(plugin_data.tnr)
+                CRAccount.mark_deleted(key, plugin_data.tnr)
             except (AccountSiteUnreachableError, AccountRefusedError) as e:
                 logger.info('The site could not be told of the deletion: %s', e)
         plugin_data.tnr = None
@@ -418,34 +502,26 @@ class CRUtils:
         """Connects the tournament to one already on Chess-Results.com.
 
         Chess-Results does not say who created a tournament. The site is asked
-        first, since it knows the creator ID of every tournament uploaded for an
-        account; otherwise the tournament is attached under the ID it was most
+        first when the event is connected, since it knows the creator ID of
+        every tournament uploaded for the event's owner; otherwise the tournament is attached under the ID it was most
         likely created with: the owner's when the event has one, this
         computer's otherwise. Until it has been uploaded once, a refusal from
         Chess-Results is reported rather than taken for a deletion.
-
-        Raises `AccountRefusedError` when the site says the tournament belongs
-        to an owner the account may not act for.
         """
         from plugins.chess_results.chess_results_account import CRAccount
         from web.sharly_chess_account import (
             AccountRefusedError,
             AccountSiteUnreachableError,
-            is_signed_in,
         )
 
         creator_id: str | None = None
         recorded = False
-        if is_signed_in():
+        if key := cls.get_event_plugin_data(tournament.event).upload_key:
             try:
-                found = CRAccount.lookup(tnr)
+                found = CRAccount.lookup(key, tnr)
                 creator_id = found.creator_id if found else None
                 recorded = found is not None
-            except AccountSiteUnreachableError as e:
-                logger.info('The site could not be asked about %s: %s', tnr, e)
-            except AccountRefusedError as e:
-                if e.status_code == 403:
-                    raise
+            except (AccountSiteUnreachableError, AccountRefusedError) as e:
                 logger.info('The site could not be asked about %s: %s', tnr, e)
         if creator_id is None:
             owner = cls.get_event_plugin_data(tournament.event).owner
@@ -539,7 +615,6 @@ class CRUploadFailureStatusManager(EntityManager[FailureCRUploadStatus]):
             UnexpectedFailureCRUploadStatus,
             FinishedFailureCRUploadStatus,
             AccountRequiredFailureCRUploadStatus,
-            OwnerRequiredFailureCRUploadStatus,
             AccountFailureCRUploadStatus,
             ClaimConflictFailureCRUploadStatus,
             NotAllowedFailureCRUploadStatus,
@@ -600,6 +675,9 @@ class ChessResultsConfigPluginData(PluginData):
 class ChessResultsEventPluginData(PluginData):
     remark: str | None = None
     state: int | None = None
+    #: The key the event uploads with, given by Sharly-Chess.com when the
+    #: event was connected. It acts for the owner below only.
+    upload_key: str | None = None
     #: Who the new tournaments of the event are uploaded for on
     #: Sharly-Chess.com (a person or an organiser), and its creator ID.
     owner_type: str | None = None
@@ -635,6 +713,7 @@ class ChessResultsEventPluginData(PluginData):
         return cls(
             remark=stored_value.get('remark'),
             state=stored_value.get('state'),
+            upload_key=stored_value.get('upload_key'),
             owner_type=stored_value.get('owner_type'),
             owner_id=stored_value.get('owner_id'),
             owner_name=stored_value.get('owner_name'),
@@ -646,6 +725,7 @@ class ChessResultsEventPluginData(PluginData):
         return {
             'remark': self.remark,
             'state': self.state,
+            'upload_key': self.upload_key,
             'owner_type': self.owner_type,
             'owner_id': self.owner_id,
             'owner_name': self.owner_name,
@@ -665,6 +745,7 @@ class ChessResultsEventPluginData(PluginData):
             state=WebContext.form_data_to_int(data, 'chess_results_state'),
         )
         if previous_object and action != 'clone':
+            plugin_data.upload_key = previous_object.upload_key
             plugin_data.set_owner(previous_object.owner)
             plugin_data.source_uniq_id = previous_object.source_uniq_id
         return plugin_data

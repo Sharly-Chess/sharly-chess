@@ -35,9 +35,6 @@ msgstr "Mise en ligne automatique désactivée"
 msgid "Auto-upload enabled"
 msgstr "Mise en ligne automatique activée"
 
-msgid "Cancel"
-msgstr "Annuler"
-
 msgid "Change"
 msgstr "Changer"
 
@@ -64,9 +61,6 @@ msgstr "Mise en ligne Chess-Results.com"
 msgid "Choose the tournament on Chess-Results.com the uploads of %(tournament)s update instead of creating a new one."
 msgstr "Choisissez le tournoi sur Chess-Results.com que les mises en ligne de %(tournament)s mettent à jour au lieu d'en créer un nouveau."
 
-msgid "Choose who the tournaments are uploaded for before uploading a new tournament."
-msgstr "Avant de mettre en ligne un nouveau tournoi, choisissez pour qui les tournois sont mis en ligne."
-
 msgid "Choose who the tournaments are uploaded for."
 msgstr "Choisissez pour qui les tournois sont mis en ligne."
 
@@ -75,6 +69,15 @@ msgstr "Fermer"
 
 msgid "Configuration page of the tournament."
 msgstr "Page de configuration du tournoi."
+
+msgid "Connect"
+msgstr "Connecter"
+
+msgid "Connect this event to Sharly-Chess.com"
+msgstr "Connecter cet évènement à Sharly-Chess.com"
+
+msgid "Connect this event to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament."
+msgstr "Connectez cet évènement à Sharly-Chess.com dans la fenêtre Chess-Results.com pour mettre en ligne un nouveau tournoi."
 
 #, python-format
 msgid "Creator ID %(id)s"
@@ -156,14 +159,14 @@ msgstr "Sur Chess-Results.com"
 msgid "Ongoing"
 msgstr "En cours"
 
-msgid "Only the administrator of this computer can sign it in."
-msgstr "Seul·e l'administrateur·ice de cet ordinateur peut le connecter."
-
 msgid "Only the tournaments already on Chess-Results.com are uploaded all at once: upload each new tournament with its own button."
 msgstr "Seuls les tournois déjà sur Chess-Results.com sont mis en ligne tous ensemble : mettez en ligne chaque nouveau tournoi avec son propre bouton."
 
 msgid "Or give the number of another tournament, the one in its address (chess-results.com/tnr123456.aspx):"
 msgstr "Ou indiquez le numéro d'un autre tournoi, celui de son adresse (chess-results.com/tnr123456.aspx) :"
+
+msgid "Other events of this computer have tournaments on Chess-Results.com that are in no list on Sharly-Chess.com yet. Choose who each event was uploaded for to connect it: its tournaments keep the creator ID they were created under, and are added to that owner’s list."
+msgstr "D’autres évènements de cet ordinateur ont des tournois sur Chess-Results.com qui ne figurent encore dans aucune liste sur Sharly-Chess.com. Choisissez pour qui chaque évènement a été mis en ligne pour le connecter : ses tournois gardent l’identifiant de créateur·ice sous lequel ils ont été créés, et sont ajoutés à la liste de ce·tte propriétaire."
 
 msgid "Owner"
 msgstr "Propriétaire"
@@ -177,9 +180,6 @@ msgstr "Page publique du tournoi."
 msgid "Remark:"
 msgstr "Remarque :"
 
-msgid "Save"
-msgstr "Enregistrer"
-
 msgid "Scan to access the tournament on Chess-Results.com."
 msgstr "Scannez pour accéder au tournoi sur le site Chess-Results.com."
 
@@ -192,23 +192,23 @@ msgstr "Sharly-Chess.com n'a pas pu être joint."
 msgid "Sharly-Chess.com refused the request."
 msgstr "Sharly-Chess.com a refusé la demande."
 
-msgid "Sign in to Sharly-Chess.com"
-msgstr "Se connecter à Sharly-Chess.com"
-
-msgid "Sign in to Sharly-Chess.com to upload a new tournament."
-msgstr "Connectez-vous à Sharly-Chess.com pour mettre en ligne un nouveau tournoi."
-
-msgid "Sign out of Sharly-Chess.com"
-msgstr "Se déconnecter de Sharly-Chess.com"
-
 msgid "State:"
 msgstr "État :"
 
 msgid "Statuses"
 msgstr "Statuts"
 
+msgid "The event could not be connected to Sharly-Chess.com."
+msgstr "L’évènement n’a pas pu être connecté à Sharly-Chess.com."
+
+msgid "The event is connected to Sharly-Chess.com."
+msgstr "L’évènement est connecté à Sharly-Chess.com."
+
 msgid "The number of the tournament on Chess-Results.com is a whole number."
 msgstr "Le numéro du tournoi sur Chess-Results.com est un nombre entier."
+
+msgid "The sign-in has lapsed, please sign in again."
+msgstr "La connexion a expiré, veuillez vous connecter à nouveau."
 
 #, python-brace-format
 msgid "The tournament is attached to tournament {tnr} on Chess-Results.com: the next upload updates it."
@@ -217,17 +217,11 @@ msgstr "Le tournoi est rattaché au tournoi {tnr} sur Chess-Results.com : la pr
 msgid "The tournament will be uploaded to Chess-Results.com as a new tournament."
 msgstr "Le tournoi sera mis en ligne sur Chess-Results.com comme un nouveau tournoi."
 
-msgid "The tournaments of this event are uploaded for its organiser on Sharly-Chess.com:"
-msgstr "Les tournois de cet évènement sont mis en ligne pour son organisateur sur Sharly-Chess.com :"
-
 msgid "The tournaments of this event are uploaded for:"
 msgstr "Les tournois de cet évènement sont mis en ligne pour :"
 
-msgid "This tournament belongs on Sharly-Chess.com to an owner your account may not upload for."
-msgstr "Ce tournoi appartient sur Sharly-Chess.com à un·e propriétaire pour qui votre compte ne peut pas mettre en ligne."
-
-msgid "To upload a new tournament, sign in to Sharly-Chess.com. Your Chess-Results.com tournaments are then kept in your account, so that you can still reach them if this computer or the event is lost. The tournaments already on Chess-Results.com keep uploading without signing in."
-msgstr "Pour mettre en ligne un nouveau tournoi, connectez-vous à Sharly-Chess.com. Vos tournois Chess-Results.com sont alors gardés dans votre compte, pour que vous puissiez y accéder même si cet ordinateur ou l'évènement est perdu. Les tournois déjà sur Chess-Results.com continuent d'être mis en ligne sans connexion."
+msgid "To upload a new tournament, connect this event to Sharly-Chess.com and choose who its tournaments are uploaded for: you, or one of your organisations. They are then kept in that owner’s list on Sharly-Chess.com, so that they can still be reached if this computer or the event is lost. The tournaments already on Chess-Results.com keep uploading without connecting."
+msgstr "Pour mettre en ligne un nouveau tournoi, connectez cet évènement à Sharly-Chess.com et choisissez pour qui ses tournois sont mis en ligne : vous, ou l’une de vos organisations. Ils sont alors conservés dans la liste de ce·tte propriétaire sur Sharly-Chess.com, pour rester accessibles si cet ordinateur ou l’évènement est perdu. Les tournois déjà sur Chess-Results.com continuent d’être mis en ligne sans connexion."
 
 msgid "Tournament"
 msgstr "Tournoi"
@@ -250,11 +244,11 @@ msgstr "La mise en ligne du tournoi a échoué, consultez Menu > Transfert de do
 msgid "Tournament upload has been planned."
 msgstr "La mise en ligne du tournoi a été planifiée."
 
-msgid "Tournaments uploaded to Chess-Results.com from this computer are not in a Sharly-Chess.com account yet. Choose who each event was uploaded for: its tournaments keep the creator ID they were created under, which the arbiters of that owner will see."
-msgstr "Des tournois mis en ligne sur Chess-Results.com depuis cet ordinateur ne sont encore dans aucun compte Sharly-Chess.com. Choisissez pour qui chaque évènement a été mis en ligne : ses tournois gardent l'identifiant de créateur·ice sous lequel ils ont été créés, que verront les arbitres de ce·tte propriétaire."
-
 msgid "Transfer"
 msgstr "Transfert"
+
+msgid "Try again"
+msgstr "Réessayer"
 
 msgid "Up to date"
 msgstr "À jour"
@@ -284,8 +278,8 @@ msgstr "Vous n'êtes pas autorisé·e à publier les résultats."
 msgid "another computer is creating this tournament on Chess-Results.com, it will be tried again"
 msgstr "un autre ordinateur crée ce tournoi sur Chess-Results.com, une nouvelle tentative sera faite"
 
-msgid "choose who the tournaments are uploaded for in the Chess-Results.com window"
-msgstr "choisissez pour qui les tournois sont mis en ligne dans la fenêtre Chess-Results.com"
+msgid "connect this event to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament"
+msgstr "connectez cet évènement à Sharly-Chess.com dans la fenêtre Chess-Results.com pour mettre en ligne un nouveau tournoi"
 
 msgid "consult the logs"
 msgstr "consulter les logs"
@@ -299,9 +293,6 @@ msgstr "identifiant de créateur·ice attribué avec le premier tournoi"
 
 msgid "no internet connection"
 msgstr "aucune connection à internet"
-
-msgid "sign in to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament"
-msgstr "connectez-vous à Sharly-Chess.com dans la fenêtre Chess-Results.com pour mettre en ligne un nouveau tournoi"
 
 msgid "the tournament belongs on Sharly-Chess.com to an owner your account may not upload for"
 msgstr "le tournoi appartient sur Sharly-Chess.com à un·e propriétaire pour qui votre compte ne peut pas mettre en ligne"

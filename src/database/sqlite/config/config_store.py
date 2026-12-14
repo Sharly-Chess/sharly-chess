@@ -80,10 +80,6 @@ class StoredConfig:
     #: The name the server is reached at on the local network, without
     #: `.local`, None for the default name.
     local_host_name: str | None = None
-    #: The Sharly-Chess.com account this computer is signed in to.
-    account_access_token: str | None = None
-    account_refresh_token: str | None = None
-    account_token_expires_at: float | None = None
 
 
 @dataclass

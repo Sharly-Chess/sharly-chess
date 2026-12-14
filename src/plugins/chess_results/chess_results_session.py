@@ -22,6 +22,7 @@ from plugins.chess_results.chess_results_mappers import (
 from plugins.chess_results.chess_results_account import (
     CRAccount,
     CRClaimConflictError,
+    CRKeyRefusedError,
 )
 from plugins.chess_results.chess_results_upload_status import (
     AccountFailureCRUploadStatus,
@@ -29,7 +30,6 @@ from plugins.chess_results.chess_results_upload_status import (
     AttachMismatchFailureCRUploadStatus,
     ClaimConflictFailureCRUploadStatus,
     NotAllowedFailureCRUploadStatus,
-    OwnerRequiredFailureCRUploadStatus,
     FailureCRUploadStatus,
     FinishedFailureCRUploadStatus,
     UnexpectedFailureCRUploadStatus,
@@ -42,7 +42,6 @@ from utils.time_control import trf25_to_human_readable
 from web.sharly_chess_account import (
     AccountRefusedError,
     AccountSiteUnreachableError,
-    is_signed_in,
 )
 
 logger: Logger = get_logger()
@@ -749,20 +748,18 @@ class ChessResultsSession(Session):
         already, in which case its number is reused; otherwise the site holds
         the tournament for this computer while it asks Chess-Results for one,
         so that two computers do not each create their own. The site also
-        says which creator ID the tournament is created under: its
-        organiser's for an event on Sharly-Chess.com, the owner's chosen on
-        the event otherwise.
+        says which creator ID the tournament is created under: that of the
+        owner the event was connected for.
         """
-        if not is_signed_in():
+        event = self.tournament.event
+        key = CRUtils.upload_key(event)
+        if not key:
             return AccountRequiredFailureCRUploadStatus()
-        owner = CRUtils.get_event_plugin_data(self.tournament.event).owner
-        if owner is None and not CRUtils.is_linked(self.tournament):
-            return OwnerRequiredFailureCRUploadStatus()
 
         tournament_plugin_data = CRUtils.get_tournament_plugin_data(self.tournament)
         try:
             claim = CRAccount.claim(
-                owner,
+                key,
                 CRUtils.source_key(self.tournament),
                 self.tournament.full_name,
                 CRUtils.install_creator_id(),
@@ -794,7 +791,7 @@ class ChessResultsSession(Session):
                 self.tournament, tournament_plugin_data
             )
             CRAccount.record(
-                owner,
+                key,
                 [CRUtils.tournament_record(self.tournament)],
                 reservation=claim.reservation,
             )
@@ -808,16 +805,16 @@ class ChessResultsSession(Session):
             logger.warning('Sharly-Chess.com could not be reached: %s', e)
             if not tournament_plugin_data.tnr:
                 return AccountFailureCRUploadStatus()
+        except CRKeyRefusedError:
+            CRUtils.key_refused(event)
+            if not tournament_plugin_data.tnr:
+                return AccountRequiredFailureCRUploadStatus()
         except AccountRefusedError as e:
             logger.error('Sharly-Chess.com refused the request: %s', e)
             if tournament_plugin_data.tnr:
                 return None
-            if e.status_code == 401:
-                return AccountRequiredFailureCRUploadStatus()
             if e.status_code == 403:
                 return NotAllowedFailureCRUploadStatus()
-            if e.data.get('error') == 'owner_required':
-                return OwnerRequiredFailureCRUploadStatus()
             return UnexpectedFailureCRUploadStatus()
         return None
 
@@ -825,24 +822,25 @@ class ChessResultsSession(Session):
         """Adds an uploaded tournament to its owner's list on the site, when
         that could not be done earlier."""
         tournament_plugin_data = CRUtils.get_tournament_plugin_data(self.tournament)
-        owner = CRUtils.get_event_plugin_data(self.tournament.event).owner
         if tournament_plugin_data.account_recorded:
             return
-        if owner is None and not CRUtils.is_linked(self.tournament):
-            return
-        if not is_signed_in():
+        key = CRUtils.upload_key(self.tournament.event)
+        if not key:
             return
         try:
             skipped = CRAccount.record(
-                owner, [CRUtils.tournament_record(self.tournament)]
+                key, [CRUtils.tournament_record(self.tournament)]
             )
+        except CRKeyRefusedError:
+            CRUtils.key_refused(self.tournament.event)
+            return
         except (AccountSiteUnreachableError, AccountRefusedError) as e:
             logger.info('The tournament could not be added to the account: %s', e)
             return
         if tournament_plugin_data.tnr in skipped:
             logger.warning(
-                'Tournament %s belongs on Sharly-Chess.com to an owner this '
-                'account may not act for: it is not added to its list.',
+                'Tournament %s belongs on Sharly-Chess.com to another owner '
+                'than the event: it is not added to its list.',
                 tournament_plugin_data.tnr,
             )
             return

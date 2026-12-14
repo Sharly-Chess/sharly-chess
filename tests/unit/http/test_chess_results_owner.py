@@ -1,10 +1,9 @@
-"""Signing in to Sharly-Chess.com, choosing who an event's tournaments are
+"""Connecting an event to Sharly-Chess.com for the owner its tournaments are
 uploaded to Chess-Results for, and connecting a tournament to one on
 Chess-Results by hand, over HTTP."""
 
 import json
 from collections.abc import Iterator
-from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
@@ -13,16 +12,17 @@ import pytest
 from litestar.testing import TestClient
 
 from data.tournament import Tournament
+from plugins.chess_results.chess_results_account import CRAccount, CRConnection, CROwner
 from plugins.chess_results.utils import CRUtils
 from tests.unit.http.events import EventUnderTest
-from web.sharly_chess_account import AccountTokens, sign_out, store_tokens
+from web.sharly_chess_account import HeldSignIns
 
 EVENT_ID = 'test-chess-results-account-http'
 TOURNAMENT_NAME = 'open'
 
 EVENT = EventUnderTest(EVENT_ID, TOURNAMENT_NAME)
 
-OWNERS = [
+OWNERS: list[dict[str, Any]] = [
     {
         'type': 'user',
         'id': 'u1',
@@ -54,6 +54,19 @@ class _Response:
 def _site(method: str, url: str, json: Any = None, **_: Any) -> _Response:
     if url.endswith('/chess-results/owners'):
         return _Response(200, {'data': OWNERS})
+    if url.endswith('/chess-results/connections'):
+        CONNECTED.append(json)
+        owner = next(o for o in OWNERS if o['id'] == json['owner_id'])
+        return _Response(
+            200,
+            {
+                'data': {
+                    'key': f'crk_{owner["id"]}',
+                    'owner': {k: owner[k] for k in ('type', 'id', 'name')},
+                    'creator_id': owner['creator_id'],
+                }
+            },
+        )
     if url.endswith('/chess-results/tournaments') and method == 'GET':
         return _Response(200, {'data': TOURNAMENTS})
     if url.endswith('/chess-results/tournaments') and method == 'POST':
@@ -63,6 +76,7 @@ def _site(method: str, url: str, json: Any = None, **_: Any) -> _Response:
 
 
 RECORDED: list[Any] = []
+CONNECTED: list[Any] = []
 
 TOURNAMENTS = [
     {
@@ -80,59 +94,88 @@ TOURNAMENTS = [
 def tournament() -> Iterator[Tournament]:
     EVENT.create()
     yield EVENT.tournament()
-    sign_out()
+    HeldSignIns.release(CRUtils.sign_in_name(EVENT.load()))
+    CRAccount._tournaments_cache.clear()
+    CRAccount._tournaments_asked_at.clear()
     EVENT.delete()
 
 
-def _sign_in() -> None:
-    store_tokens(
-        AccountTokens(
-            access_token='access',
-            refresh_token='refresh',
-            expires_at=datetime.now() + timedelta(hours=1),
-        )
+def _sign_in(event_id: str = EVENT_ID) -> None:
+    HeldSignIns.hold(f'chess_results:{event_id}', 'access', 3600)
+
+
+def _connect() -> None:
+    CRUtils.store_connection(
+        EVENT.load(),
+        CRConnection(
+            'crk_o1',
+            CROwner(type='organizer', id='o1', name='Chess Club', creator_id='4242'),
+        ),
     )
 
 
-def test_signing_in_asks_the_site_for_the_chess_results_scope(http: TestClient) -> None:
-    response = http.get(
-        '/account/sign-in', params={'next': '/event/x'}, follow_redirects=False
-    )
+def test_connecting_asks_the_site_for_the_chess_results_scope(
+    http: TestClient, tournament: Tournament
+) -> None:
+    response = http.get(f'/chess-results/sign-in/{EVENT_ID}', follow_redirects=False)
     assert response.status_code in (302, 303, 307)
     location = urlparse(response.headers['location'])
     query = parse_qs(location.query)
     assert location.path == '/api/oauth/authorize'
-    assert 'chess-results:write' in query['scope'][0].split()
+    assert query['scope'][0].split() == ['chess-results:write']
     assert urlparse(query['redirect_uri'][0]).path == '/account/callback'
 
 
-def test_the_window_offers_to_sign_in(http: TestClient, tournament: Tournament) -> None:
+def test_the_window_offers_to_connect_the_event(
+    http: TestClient, tournament: Tournament
+) -> None:
     response = http.get(f'/chess-results/account-panel/{EVENT_ID}')
     assert response.status_code == 200
-    assert '/account/sign-in?next=' in response.text
-    # Back from Sharly-Chess.com, the Chess-Results window opens again.
-    assert 'open_modal%3D%252Fchess-results%252Fchess-results-upload-modal' in (
-        response.text
-    )
+    assert f'/chess-results/sign-in/{EVENT_ID}' in response.text
 
 
-def test_the_owner_chosen_is_kept_on_the_event(
+def test_the_event_is_connected_for_the_owner_chosen(
     http: TestClient, tournament: Tournament
 ) -> None:
     _sign_in()
+    CONNECTED.clear()
     with patch('web.sharly_chess_account.requests.request', _site):
         panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
         assert 'Chess Club' in panel.text
         assert 'value="organizer:o1"' in panel.text
 
         response = http.post(
-            f'/chess-results/owner/{EVENT_ID}', data={'owner': 'user:u1'}
+            f'/chess-results/connect/{EVENT_ID}', data={'owner': 'user:u1'}
         )
     assert response.status_code == 200
-    owner = CRUtils.get_event_plugin_data(EVENT.load()).owner
+    assert CONNECTED[0]['owner_id'] == 'u1'
+    event_plugin_data = CRUtils.get_event_plugin_data(EVENT.load())
+    assert event_plugin_data.upload_key == 'crk_u1'
+    owner = event_plugin_data.owner
     assert owner is not None
     assert (owner.type, owner.id, owner.creator_id) == ('user', 'u1', None)
     assert 'Ada Arbiter' in response.text
+
+
+def test_a_linked_event_is_connected_through_its_link(
+    http: TestClient, tournament: Tournament
+) -> None:
+    def connect_linked(event: Any) -> CRConnection:
+        connection = CRConnection(
+            'crk_o1',
+            CROwner(type='organizer', id='o1', name='Chess Club', creator_id='4242'),
+        )
+        CRUtils.store_connection(event, connection)
+        return connection
+
+    with (
+        patch.object(CRUtils, 'can_connect_linked', return_value=True),
+        patch.object(CRUtils, 'connect_linked', side_effect=connect_linked),
+    ):
+        panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
+    assert 'Chess Club' in panel.text
+    assert 'name="owner"' not in panel.text
+    assert CRUtils.get_event_plugin_data(EVENT.load()).upload_key == 'crk_o1'
 
 
 def test_a_tournament_is_attached_by_its_number_and_let_go(
@@ -160,10 +203,10 @@ def test_a_tournament_is_attached_by_its_number_and_let_go(
     assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr is None
 
 
-def test_the_tournaments_of_the_account_are_offered_to_attach(
+def test_the_tournaments_of_the_owner_are_offered_to_attach(
     http: TestClient, tournament: Tournament
 ) -> None:
-    _sign_in()
+    _connect()
     with patch('web.sharly_chess_account.requests.request', _site):
         modal = http.get(
             f'/chess-results/attach-tournament-modal/{EVENT_ID}/{tournament.id}'
@@ -172,42 +215,35 @@ def test_the_tournaments_of_the_account_are_offered_to_attach(
     assert 'Club open' in modal.text
 
 
-def test_a_linked_event_is_uploaded_for_its_organiser(
+def test_old_tournaments_of_other_events_are_added_event_by_event(
     http: TestClient, tournament: Tournament
 ) -> None:
-    _sign_in()
-    with (
-        patch('web.sharly_chess_account.requests.request', _site),
-        patch.object(CRUtils, 'linked_organiser_slug', return_value='club'),
-    ):
-        panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
-    assert 'Chess Club' in panel.text
-    assert 'name="owner"' not in panel.text
-    owner = CRUtils.get_event_plugin_data(EVENT.load()).owner
-    assert owner is not None
-    assert (owner.type, owner.id) == ('organizer', 'o1')
-
-
-def test_old_tournaments_are_added_event_by_event(
-    http: TestClient, tournament: Tournament
-) -> None:
-    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
-    plugin_data.tnr = '777'
-    plugin_data.creator_id = '23456'
-    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
-    _sign_in()
-    RECORDED.clear()
-    with patch('web.sharly_chess_account.requests.request', _site):
-        panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
-        assert f'name="owner_{EVENT_ID}"' in panel.text
-        http.post(
-            f'/chess-results/adopt/{EVENT_ID}',
-            data={f'owner_{EVENT_ID}': 'organizer:o1'},
-        )
-    assert len(RECORDED) == 1
-    assert (RECORDED[0]['owner_type'], RECORDED[0]['owner_id']) == ('organizer', 'o1')
-    assert RECORDED[0]['tournaments'][0]['creator_id'] == 23456
-    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).account_recorded
+    other_id = 'test-chess-results-adopted-event'
+    other = EventUnderTest(other_id, 'other')
+    other.create()
+    try:
+        plugin_data = CRUtils.get_tournament_plugin_data(other.tournament())
+        plugin_data.tnr = '777'
+        plugin_data.creator_id = '23456'
+        CRUtils.update_tournament_plugin_data(other.tournament(), plugin_data)
+        _sign_in()
+        RECORDED.clear()
+        CONNECTED.clear()
+        with patch('web.sharly_chess_account.requests.request', _site):
+            panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
+            assert f'name="owner_{other_id}"' in panel.text
+            assert f'name="owner_{EVENT_ID}"' not in panel.text
+            http.post(
+                f'/chess-results/adopt/{EVENT_ID}',
+                data={f'owner_{other_id}': 'organizer:o1'},
+            )
+        assert CONNECTED[0]['owner_id'] == 'o1'
+        assert len(RECORDED) == 1
+        assert RECORDED[0]['tournaments'][0]['creator_id'] == 23456
+        assert CRUtils.get_event_plugin_data(other.load()).upload_key == 'crk_o1'
+        assert CRUtils.get_tournament_plugin_data(other.tournament()).account_recorded
+    finally:
+        other.delete()
 
 
 def test_a_tournament_attached_to_another_event_is_offered_with_a_warning(
@@ -220,7 +256,7 @@ def test_a_tournament_attached_to_another_event_is_offered_with_a_warning(
         plugin_data.tnr = '1501491'
         plugin_data.creator_id = '4242'
         CRUtils.update_tournament_plugin_data(other.tournament(), plugin_data)
-        _sign_in()
+        _connect()
         with patch('web.sharly_chess_account.requests.request', _site):
             modal = http.get(
                 f'/chess-results/attach-tournament-modal/{EVENT_ID}/{tournament.id}'
@@ -238,12 +274,12 @@ def _upload_button(page: str) -> str:
     return page[start : page.index('>', start)]
 
 
-def test_a_new_tournament_is_not_uploaded_before_signing_in(
+def test_a_new_tournament_is_not_uploaded_before_connecting(
     http: TestClient, tournament: Tournament
 ) -> None:
     page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
     assert ' disabled' in _upload_button(page)
-    assert 'Sign in to Sharly-Chess.com to upload a new tournament.' in page
+    assert 'Connect this event to Sharly-Chess.com' in page
 
     with patch(
         'plugins.chess_results.chess_results_controller.CRBackgroundUploader.schedule_upload'
@@ -255,21 +291,17 @@ def test_a_new_tournament_is_not_uploaded_before_signing_in(
     schedule_upload.assert_not_called()
 
 
-def test_a_new_tournament_is_uploaded_once_its_owner_is_chosen(
+def test_a_new_tournament_is_uploaded_once_the_event_is_connected(
     http: TestClient, tournament: Tournament
 ) -> None:
     _sign_in()
-    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
-    assert ' disabled' in _upload_button(page)
-    assert 'before uploading a new tournament.' in page
-
     with patch('web.sharly_chess_account.requests.request', _site):
-        http.post(f'/chess-results/owner/{EVENT_ID}', data={'owner': 'user:u1'})
+        http.post(f'/chess-results/connect/{EVENT_ID}', data={'owner': 'user:u1'})
     page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
     assert ' disabled' not in _upload_button(page)
 
 
-def test_a_tournament_on_chess_results_is_uploaded_without_signing_in(
+def test_a_tournament_on_chess_results_is_uploaded_without_connecting(
     http: TestClient, tournament: Tournament
 ) -> None:
     plugin_data = CRUtils.get_tournament_plugin_data(tournament)

@@ -6,10 +6,11 @@ from urllib.parse import urlencode
 from litestar import get, post, patch
 from litestar.enums import RequestEncodingType
 from litestar.exceptions import NotFoundException
-from litestar.params import Body, FromPath, QueryParameter
-from litestar.response import Template
+from litestar.params import Body, FromPath
+from litestar.response import Redirect, Template
 from litestar_htmx import HTMXRequest, HTMXTemplate
 
+from common.exception import SharlyChessException
 from common.i18n import _
 from common.logger import get_logger
 from data.access_levels.actions import AuthAction
@@ -17,7 +18,9 @@ from data.event import Event
 from data.tournament import Tournament
 from plugins.chess_results import PLUGIN_NAME
 from plugins.chess_results.chess_results_account import (
+    SCOPE,
     CRAccount,
+    CRKeyRefusedError,
     CROwner,
     CRRecordedTournament,
 )
@@ -25,13 +28,13 @@ from plugins.chess_results.chess_results_adoption import (
     AdoptionEvent,
     adopt,
     adoption_events,
+    record_waiting,
 )
 from plugins.chess_results.chess_results_background_uploader import (
     CRBackgroundUploader,
 )
 from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
-    OwnerRequiredFailureCRUploadStatus,
 )
 from plugins.chess_results.utils import (
     CHESS_RESULTS_UPLOAD_DELAY,
@@ -52,10 +55,11 @@ from web.controllers.base_controller import WebContext
 from web.guards import EventGuard, TournamentActionGuard, ActionGuard
 from web.messages import Message
 from web.urls import admin_event_url
+from web.controllers.sharly_chess_account_controller import start_sign_in
 from web.sharly_chess_account import (
     AccountRefusedError,
     AccountSiteUnreachableError,
-    is_signed_in,
+    HeldSignIns,
 )
 
 logger: Logger = get_logger()
@@ -257,76 +261,11 @@ class ChessResultsController(BaseEventAdminController):
     # ---------------------------------------------------------------------------------
 
     @staticmethod
-    def _account_context(
-        web_context: CRWebContext, choosing_owner: bool = False
-    ) -> dict[str, Any]:
-        """What the Chess-Results window says of the account and the owner.
-
-        The owners and the tournaments the account may upload are read from
-        the site each time the window opens, so that the owner and creator ID
-        of each tournament can be shown beside it.
-        """
+    def _return_url(web_context: CRWebContext) -> str:
+        """The event's page, with the Chess-Results window opened again."""
         event = web_context.get_admin_event()
-        event_plugin_data = CRUtils.get_event_plugin_data(event)
-        owner = event_plugin_data.owner
-        linked_slug = CRUtils.linked_organiser_slug(event)
-        signed_in = is_signed_in()
-        owners: list[CROwner] = []
-        site_error: str | None = None
-        adoption_offered: list[AdoptionEvent] = []
-        if signed_in:
-            config_plugin_data = plugin_manager.plugins_by_id[
-                PLUGIN_NAME
-            ].get_plugin_data()
-            assert isinstance(config_plugin_data, ChessResultsConfigPluginData)
-            if not config_plugin_data.adoption_dismissed:
-                adoption_offered = adoption_events()
-            try:
-                owners = CRAccount.owners()
-                CRAccount.tournaments(refresh=True)
-            except AccountSiteUnreachableError:
-                site_error = _('Sharly-Chess.com could not be reached.')
-            except AccountRefusedError as e:
-                logger.error('The owners could not be read: %s', e)
-                signed_in = is_signed_in()
-                site_error = _('Sharly-Chess.com refused the request.')
-
-        linked_organiser: CROwner | None = None
-        if linked_slug:
-            linked_organiser = next(
-                (o for o in owners if o.type == 'organizer' and o.slug == linked_slug),
-                None,
-            )
-            if linked_organiser and (
-                owner is None or owner.key != linked_organiser.key
-            ):
-                # The tournaments of an event on Sharly-Chess.com belong to its
-                # organiser: the event keeps it, for those of its tournaments
-                # that are not on the site.
-                event_plugin_data.set_owner(linked_organiser)
-                CRUtils.update_event_plugin_data(event, event_plugin_data)
-                owner = linked_organiser
-        elif owner:
-            owner = next((o for o in owners if o.key == owner.key), owner)
-
-        locked = CRUtils.owner_locked(event)
-        return web_context.template_context | {
-            'cr_signed_in': signed_in,
-            'cr_owner': owner,
-            'cr_owners': owners,
-            'cr_linked_slug': linked_slug,
-            'cr_linked_organiser': linked_organiser,
-            'cr_owner_locked': locked,
-            'cr_suggested_owner_key': ChessResultsController._suggested_owner_key(
-                event, owners
-            ),
-            'cr_choosing_owner': not linked_slug
-            and not locked
-            and (choosing_owner or owner is None),
-            'cr_site_error': site_error,
-            'cr_adoption_offered': adoption_offered,
-            # Back from Sharly-Chess.com, the Chess-Results window opens again.
-            'cr_account_return_url': admin_event_url(web_context.request, event.uniq_id)
+        return (
+            admin_event_url(web_context.request, event.uniq_id)
             + '?'
             + urlencode(
                 {
@@ -334,15 +273,89 @@ class ChessResultsController(BaseEventAdminController):
                         'chess-results-upload-modal', event_uniq_id=event.uniq_id
                     )
                 }
-            ),
+            )
+        )
+
+    @staticmethod
+    def _clear_account_failures(web_context: CRWebContext) -> None:
+        for tournament in web_context.allowed_tournaments:
+            plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+            if (
+                not plugin_data.tnr
+                and plugin_data.upload_failure_id
+                == AccountRequiredFailureCRUploadStatus.static_id()
+            ):
+                plugin_data.upload_failure_id = None
+                CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+
+    @classmethod
+    def _account_context(cls, web_context: CRWebContext) -> dict[str, Any]:
+        """What the Chess-Results window says of the event's connection to
+        Sharly-Chess.com.
+
+        An event linked to Sharly-Chess.com is connected through its link as
+        soon as the window opens. Any other is connected by someone signing in
+        and choosing the owner; while that sign-in is held, the other events
+        of the computer with tournaments in no owner's list are offered too.
+        """
+        event = web_context.get_admin_event()
+        site_error: str | None = None
+        if not CRUtils.get_event_plugin_data(event).upload_key and (
+            CRUtils.can_connect_linked(event)
+        ):
+            try:
+                CRUtils.connect_linked(event)
+                record_waiting(event)
+                cls._clear_account_failures(web_context)
+            except SharlyChessException as e:
+                logger.error('The event could not be connected: %s', e)
+                site_error = _('The event could not be connected to Sharly-Chess.com.')
+        event_plugin_data = CRUtils.get_event_plugin_data(event)
+        connected = bool(event_plugin_data.upload_key)
+
+        owners: list[CROwner] = []
+        adoption_offered: list[AdoptionEvent] = []
+        token = HeldSignIns.token(CRUtils.sign_in_name(event))
+        if token:
+            try:
+                owners = CRAccount.owners(token)
+            except AccountSiteUnreachableError:
+                site_error = _('Sharly-Chess.com could not be reached.')
+            except AccountRefusedError as e:
+                logger.error('The owners could not be read: %s', e)
+                HeldSignIns.release(CRUtils.sign_in_name(event))
+                token = None
+                site_error = _('Sharly-Chess.com refused the request.')
+            config_plugin_data = plugin_manager.plugins_by_id[
+                PLUGIN_NAME
+            ].get_plugin_data()
+            assert isinstance(config_plugin_data, ChessResultsConfigPluginData)
+            if owners and not config_plugin_data.adoption_dismissed:
+                adoption_offered = adoption_events(event.uniq_id)
+
+        return web_context.template_context | {
+            'cr_connected': connected,
+            'cr_owner': event_plugin_data.owner,
+            'cr_linked': CRUtils.can_connect_linked(event),
+            'cr_owner_locked': CRUtils.owner_locked(event),
+            'cr_signed_in': token is not None,
+            'cr_owners': owners,
+            'cr_suggested_owner_key': cls._suggested_owner_key(event, owners),
+            'cr_site_error': site_error,
+            'cr_adoption_offered': adoption_offered,
         }
 
     @staticmethod
     def _suggested_owner_key(event: Event, owners: list[CROwner]) -> str | None:
-        """The organiser of the event on Sharly-Chess.com when the person is a
-        member of it, the last owner chosen otherwise."""
+        """The owner the event was connected for before, else the organiser of
+        the event on Sharly-Chess.com when the person is a member of it, else
+        the last owner chosen."""
         if not owners:
             return None
+        keys = {owner.key for owner in owners}
+        previous = CRUtils.get_event_plugin_data(event).owner
+        if previous and previous.key in keys:
+            return previous.key
         sce_event_data = event.plugin_data.get('sce')
         organiser_slug = getattr(sce_event_data, 'organiser_slug', None)
         for owner in owners:
@@ -353,19 +366,15 @@ class ChessResultsController(BaseEventAdminController):
             ):
                 return owner.key
         last_key = CRUtils.last_owner_key()
-        if last_key and any(owner.key == last_key for owner in owners):
-            return last_key
-        return None
+        return last_key if last_key in keys else None
 
     @classmethod
-    def _render_account_panel(
-        cls, web_context: CRWebContext, choosing_owner: bool = False
-    ) -> Template:
-        # The upload buttons of the window depend on the owner chosen, so
-        # the tournaments are drawn again with the panel.
+    def _render_account_panel(cls, web_context: CRWebContext) -> Template:
+        # The upload buttons of the window depend on the connection, so the
+        # tournaments are drawn again with the panel.
         return HTMXTemplate(
             template_name='/chess_results_account_panel.html',
-            context=cls._account_context(web_context, choosing_owner),
+            context=cls._account_context(web_context),
             re_swap='outerHTML',
             re_target='#cr-account-panel',
             trigger_event='cr-account-changed',
@@ -376,28 +385,27 @@ class ChessResultsController(BaseEventAdminController):
         path='/chess-results/account-panel/{event_uniq_id:str}',
         name='chess-results-account-panel',
     )
-    async def htmx_chess_results_account_panel(
-        self,
-        request: HTMXRequest,
-        choose: Annotated[bool, QueryParameter(name='choose')] = False,
-    ) -> Template:
-        return self._render_account_panel(CRWebContext(request), choose)
+    async def htmx_chess_results_account_panel(self, request: HTMXRequest) -> Template:
+        return self._render_account_panel(CRWebContext(request))
 
-    @staticmethod
-    def _owner_from_form(data: dict[str, str]) -> CROwner | None:
-        owner_key = WebContext.form_data_to_str(data, 'owner')
-        if not owner_key:
-            return None
-        for owner in CRAccount.owners():
-            if owner.key == owner_key:
-                return owner
-        return None
+    @get(
+        path='/chess-results/sign-in/{event_uniq_id:str}',
+        name='chess-results-sign-in',
+    )
+    async def chess_results_sign_in(self, request: HTMXRequest) -> Redirect:
+        web_context = CRWebContext(request)
+        return start_sign_in(
+            request,
+            CRUtils.sign_in_name(web_context.get_admin_event()),
+            SCOPE,
+            self._return_url(web_context),
+        )
 
     @post(
-        path='/chess-results/owner/{event_uniq_id:str}',
-        name='chess-results-set-owner',
+        path='/chess-results/connect/{event_uniq_id:str}',
+        name='chess-results-connect',
     )
-    async def htmx_chess_results_set_owner(
+    async def htmx_chess_results_connect(
         self,
         request: HTMXRequest,
         data: Annotated[
@@ -407,34 +415,49 @@ class ChessResultsController(BaseEventAdminController):
     ) -> Template:
         web_context = CRWebContext(request)
         event = web_context.get_admin_event()
-        if CRUtils.linked_organiser_slug(event) or CRUtils.owner_locked(event):
+        token = HeldSignIns.token(CRUtils.sign_in_name(event))
+        if token is None:
+            Message.error(request, _('The sign-in has lapsed, please sign in again.'))
             return self._render_account_panel(web_context)
+        owner_key = WebContext.form_data_to_str(data, 'owner')
+        if CRUtils.owner_locked(event):
+            # Its tournaments are on Chess-Results.com under the creator ID
+            # of the owner it was connected for: it can only be connected for
+            # that owner again.
+            locked_owner = CRUtils.get_event_plugin_data(event).owner
+            owner_key = locked_owner.key if locked_owner else owner_key
         try:
-            owner = self._owner_from_form(data)
+            owner = next(
+                (o for o in CRAccount.owners(token) if o.key == owner_key), None
+            )
             if owner is None:
                 Message.error(
                     request, _('Choose who the tournaments are uploaded for.')
                 )
-                return self._render_account_panel(web_context, True)
+                return self._render_account_panel(web_context)
+            CRUtils.store_connection(event, CRAccount.connect(token, owner, event.name))
+            CRUtils.set_last_owner_key(owner.key)
+            record_waiting(event)
         except AccountSiteUnreachableError:
             Message.error(request, _('Sharly-Chess.com could not be reached.'))
-            return self._render_account_panel(web_context, True)
+            return self._render_account_panel(web_context)
         except AccountRefusedError as e:
-            logger.error('The owner could not be set: %s', e)
+            logger.error('The event could not be connected: %s', e)
             Message.error(request, _('Sharly-Chess.com refused the request.'))
-            return self._render_account_panel(web_context, True)
-        event_plugin_data = CRUtils.get_event_plugin_data(event)
-        event_plugin_data.set_owner(owner)
-        CRUtils.update_event_plugin_data(event, event_plugin_data)
-        CRUtils.set_last_owner_key(owner.key)
-        for tournament in web_context.allowed_tournaments:
-            plugin_data = CRUtils.get_tournament_plugin_data(tournament)
-            if not plugin_data.tnr and plugin_data.upload_failure_id in (
-                AccountRequiredFailureCRUploadStatus.static_id(),
-                OwnerRequiredFailureCRUploadStatus.static_id(),
-            ):
-                plugin_data.upload_failure_id = None
-                CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+            return self._render_account_panel(web_context)
+        self._clear_account_failures(web_context)
+        Message.success(request, _('The event is connected to Sharly-Chess.com.'))
+        return self._render_account_panel(CRWebContext(request, reload_event=True))
+
+    @post(
+        path='/chess-results/disconnect/{event_uniq_id:str}',
+        name='chess-results-disconnect',
+    )
+    async def htmx_chess_results_disconnect(self, request: HTMXRequest) -> Template:
+        web_context = CRWebContext(request)
+        event = web_context.get_admin_event()
+        if not CRUtils.can_connect_linked(event):
+            CRUtils.disconnect(event)
         return self._render_account_panel(CRWebContext(request, reload_event=True))
 
     @post(
@@ -449,11 +472,17 @@ class ChessResultsController(BaseEventAdminController):
             Body(media_type=RequestEncodingType.URL_ENCODED),
         ],
     ) -> Template:
+        web_context = CRWebContext(request)
+        event = web_context.get_admin_event()
+        token = HeldSignIns.token(CRUtils.sign_in_name(event))
+        if token is None:
+            Message.error(request, _('The sign-in has lapsed, please sign in again.'))
+            return self._render_account_panel(web_context)
         try:
-            owners_by_key = {owner.key: owner for owner in CRAccount.owners()}
+            owners_by_key = {owner.key: owner for owner in CRAccount.owners(token)}
             owner_by_event = {
                 adoption_event.uniq_id: owners_by_key[key]
-                for adoption_event in adoption_events()
+                for adoption_event in adoption_events(event.uniq_id)
                 if (
                     key := WebContext.form_data_to_str(
                         data, f'owner_{adoption_event.uniq_id}'
@@ -461,7 +490,7 @@ class ChessResultsController(BaseEventAdminController):
                 )
                 in owners_by_key
             }
-            added = adopt(owner_by_event)
+            added = adopt(token, owner_by_event, event.uniq_id)
             Message.success(
                 request,
                 _('{count} tournament(s) added to Sharly-Chess.com.').format(
@@ -521,22 +550,27 @@ class ChessResultsController(BaseEventAdminController):
     def _attachable(
         web_context: CRWebContext,
     ) -> list[tuple[CRRecordedTournament, str | None]]:
-        """The tournaments of the account's lists that no tournament of the
+        """The tournaments of the event's owner that no tournament of the
         event is attached to yet, each with the other event of this computer
-        it is already attached to, if any; none when not signed in or offline.
+        it is already attached to, if any; none when the event is not
+        connected or the site cannot be reached.
 
         One attached elsewhere is still offered, since a restored copy of an
         event is attached to the same tournaments as the event it was copied
         from, but it says so, so that two events are not attached by mistake.
         """
-        if not is_signed_in():
+        event = web_context.get_admin_event()
+        key = CRUtils.get_event_plugin_data(event).upload_key
+        if not key:
             return []
         try:
-            recorded = CRAccount.tournaments(refresh=True)
+            recorded = CRAccount.tournaments(key, refresh=True)
+        except CRKeyRefusedError:
+            CRUtils.key_refused(event)
+            return []
         except (AccountSiteUnreachableError, AccountRefusedError) as e:
             logger.info('The tournaments could not be read: %s', e)
             return []
-        event = web_context.get_admin_event()
         attached = {
             CRUtils.get_tournament_plugin_data(tournament).tnr
             for tournament in event.tournaments
@@ -599,13 +633,7 @@ class ChessResultsController(BaseEventAdminController):
                 'The number of the tournament on Chess-Results.com is a whole number.'
             )
         else:
-            try:
-                CRUtils.attach_tournament(tournament, str(int(tnr)))
-            except AccountRefusedError:
-                error = _(
-                    'This tournament belongs on Sharly-Chess.com to an owner your '
-                    'account may not upload for.'
-                )
+            CRUtils.attach_tournament(tournament, str(int(tnr)))
         if error:
             return HTMXTemplate(
                 template_name='/chess_results_attach_tournament_modal.html',

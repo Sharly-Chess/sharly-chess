@@ -1,11 +1,12 @@
-"""Adding the tournaments uploaded from this computer to an account.
+"""Adding the tournaments uploaded from this computer to an owner's list.
 
-Tournaments uploaded before uploads were tied to a Sharly-Chess.com account
-carry on uploading as they are. Once someone signs in, they are offered to be
-added to the list of a person or an organiser on the site, event by event,
-since an arbiter may have uploaded for several organisers from the same
-computer. Each tournament keeps the creator ID it was uploaded with, so that it
-can still be reached when the event or the computer is gone.
+Tournaments uploaded before uploads were tied to Sharly-Chess.com carry on
+uploading as they are. While someone is signed in to connect an event, the
+other events of the computer with such tournaments are offered to be connected
+too, each for the person or the organiser chosen for it, since an arbiter may
+have uploaded for several organisers from the same computer. Each tournament
+keeps the creator ID it was uploaded with, so that it can still be reached when
+the event or the computer is gone.
 """
 
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from common.logger import get_logger
 from data.loader import EventLoader
 from database.sqlite.event.event_database import EventDatabase
 from plugins.chess_results import PLUGIN_NAME
+from data.event import Event
 from plugins.chess_results.chess_results_account import CRAccount, CROwner
 from plugins.chess_results.utils import (
     ChessResultsEventPluginData,
@@ -27,7 +29,8 @@ logger: Logger = get_logger()
 
 @dataclass(frozen=True)
 class AdoptionEvent:
-    """An event of this computer with tournaments in no account's list yet."""
+    """An event of this computer, not connected yet, with tournaments in no
+    owner's list."""
 
     uniq_id: str
     name: str
@@ -39,7 +42,8 @@ class AdoptionEvent:
 
     def default_owner_key(self, owners: list[CROwner]) -> str | None:
         """The owner offered first: the event's organiser on Sharly-Chess.com,
-        else the owner chosen on the event, else the person signed in."""
+        else the owner the event was last connected for, else the person
+        signed in."""
         if self.linked_slug:
             for owner in owners:
                 if owner.type == 'organizer' and owner.slug == self.linked_slug:
@@ -65,9 +69,11 @@ def _waiting_tournament_ids(stored_tournaments: list) -> tuple[int, ...]:
     return tuple(waiting)
 
 
-def adoption_events() -> list[AdoptionEvent]:
+def adoption_events(except_event_uniq_id: str) -> list[AdoptionEvent]:
     events: list[AdoptionEvent] = []
     for event_uniq_id in EventLoader().event_uniq_ids:
+        if event_uniq_id == except_event_uniq_id:
+            continue
         try:
             with EventDatabase(event_uniq_id) as database:
                 stored_event = database.load_stored_event()
@@ -78,9 +84,12 @@ def adoption_events() -> list[AdoptionEvent]:
         if not tournament_ids:
             continue
         sce_data = stored_event.plugin_data.get('sce') or {}
-        owner = ChessResultsEventPluginData.from_stored_value(
+        event_plugin_data = ChessResultsEventPluginData.from_stored_value(
             stored_event.plugin_data.get(PLUGIN_NAME) or {}
-        ).owner
+        )
+        if event_plugin_data.upload_key:
+            continue
+        owner = event_plugin_data.owner
         events.append(
             AdoptionEvent(
                 uniq_id=event_uniq_id,
@@ -95,47 +104,58 @@ def adoption_events() -> list[AdoptionEvent]:
     return events
 
 
-def adoption_count() -> int:
-    """The number of tournaments uploaded from this computer that are in no
-    account's list yet."""
-    return sum(len(event.tournament_ids) for event in adoption_events())
+def record_waiting(event: Event) -> int:
+    """Adds the tournaments of a connected event uploaded before it was
+    connected to its owner's list, and returns how many were added."""
+    key = CRUtils.get_event_plugin_data(event).upload_key
+    if not key:
+        return 0
+    tournaments = [
+        tournament
+        for tournament in event.tournaments
+        if (plugin_data := CRUtils.get_tournament_plugin_data(tournament)).tnr
+        and plugin_data.creator_id
+        and not plugin_data.account_recorded
+    ]
+    if not tournaments:
+        return 0
+    skipped = CRAccount.record(
+        key, [CRUtils.tournament_record(tournament) for tournament in tournaments]
+    )
+    added = 0
+    for tournament in tournaments:
+        plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+        if plugin_data.tnr in skipped:
+            logger.warning(
+                'Tournament %s belongs on Sharly-Chess.com to another owner than '
+                'the event: it is not added to its list.',
+                plugin_data.tnr,
+            )
+            continue
+        plugin_data.account_recorded = True
+        CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+        added += 1
+    return added
 
 
-def adopt(owner_by_event: dict[str, CROwner]) -> int:
-    """Adds the tournaments of each event to the list of the owner chosen for
-    it, and returns how many were added.
+def adopt(
+    access_token: str, owner_by_event: dict[str, CROwner], except_event_uniq_id: str
+) -> int:
+    """Connects each event for the owner chosen for it, adds its tournaments
+    to that owner's list, and returns how many were added.
 
     Each event is sent on its own, so that what was added is marked as such
     even when the site stops answering part of the way through.
     """
     added = 0
     loader = EventLoader()
-    for adoption_event in adoption_events():
+    for adoption_event in adoption_events(except_event_uniq_id):
         owner = owner_by_event.get(adoption_event.uniq_id)
         if owner is None:
             continue
         event = loader.load_event(adoption_event.uniq_id)
-        tournaments = [
-            event.tournaments_by_id[tournament_id]
-            for tournament_id in adoption_event.tournament_ids
-            if tournament_id in event.tournaments_by_id
-        ]
-        if not tournaments:
-            continue
-        skipped = CRAccount.record(
-            owner, [CRUtils.tournament_record(tournament) for tournament in tournaments]
+        CRUtils.store_connection(
+            event, CRAccount.connect(access_token, owner, event.name)
         )
-        for tournament in tournaments:
-            plugin_data = CRUtils.get_tournament_plugin_data(tournament)
-            if plugin_data.tnr in skipped:
-                logger.warning(
-                    'Tournament %s belongs on Sharly-Chess.com to an owner this '
-                    'account may not act for: it is not added to %s.',
-                    plugin_data.tnr,
-                    owner.name,
-                )
-                continue
-            plugin_data.account_recorded = True
-            CRUtils.update_tournament_plugin_data(tournament, plugin_data)
-            added += 1
+        added += record_waiting(event)
     return added

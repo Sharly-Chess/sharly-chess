@@ -1,6 +1,6 @@
-"""New tournaments are uploaded to Chess-Results for the owner chosen on the
-event, through the Sharly-Chess.com account the computer is signed in to;
-tournaments already uploaded keep uploading as they are."""
+"""New tournaments are uploaded to Chess-Results for the owner an event was
+connected for, with the key Sharly-Chess.com gave the event; tournaments
+already uploaded keep uploading as they are."""
 
 import contextlib
 import json
@@ -22,16 +22,19 @@ from plugins.chess_results.chess_results_upload_status import (
     AttachMismatchFailureCRUploadStatus,
     ClaimConflictFailureCRUploadStatus,
     NotAllowedFailureCRUploadStatus,
-    OwnerRequiredFailureCRUploadStatus,
 )
-from plugins.chess_results.chess_results_account import CRAccount, CROwner
+from plugins.chess_results.chess_results_account import (
+    CRAccount,
+    CRConnection,
+    CROwner,
+)
 from plugins.chess_results.utils import ChessResultsEventPluginData, CRUtils
 from tests.test_config import TestUtils
-from web.sharly_chess_account import AccountTokens, sign_out, store_tokens
 
 EVENT_ID = 'test-chess-results-account'
 TOURNAMENT_NAME = 'open'
 OWNER = CROwner(type='organizer', id='org1', name='Club', creator_id='4242')
+KEY = 'crk_test'
 
 CREDENTIALS = {
     'CHESS_RESULTS_AES_KEY': '00' * 32,
@@ -107,13 +110,25 @@ class _Site:
         self.known_creator_ids = known_creator_ids or {}
         self.recorded: list[dict[str, Any]] = []
         self.deleted: list[int] = []
+        self.revoked = False
+        self.bearers: set[str] = set()
 
-    def request(self, method: str, url: str, json: Any = None, **_: Any) -> Any:
+    def request(
+        self,
+        method: str,
+        url: str,
+        json: Any = None,
+        headers: dict[str, str] | None = None,
+        **_: Any,
+    ) -> Any:
+        self.bearers.add((headers or {}).get('Authorization', ''))
+        if self.revoked:
+            return _Response(401, payload={'error': 'invalid_key'})
         if url.endswith('/chess-results/tournaments') and method == 'GET':
             if self.listed is None:
                 return _Response(404, payload={'error': 'not_found'})
             return _Response(200, payload={'data': self.listed})
-        if url.endswith('/chess-results/tournaments/claim'):
+        if url.endswith('/api/chess-results/claim'):
             status, payload = self.claim
             return _Response(status, payload=payload)
         if url.endswith('/chess-results/tournaments'):
@@ -147,7 +162,8 @@ class ChessResultsAccountTestCase(TestCase):
         TestUtils.create_tournament(EVENT_ID, TOURNAMENT_NAME)
 
     def tearDown(self) -> None:
-        sign_out()
+        CRAccount._tournaments_cache.clear()
+        CRAccount._tournaments_asked_at.clear()
         TestUtils.delete_event(EVENT_ID)
 
     def _load(self) -> Tournament:
@@ -157,21 +173,9 @@ class ChessResultsAccountTestCase(TestCase):
         self._event = EventLoader().load_event(EVENT_ID)
         return self._event.tournaments_by_name[TOURNAMENT_NAME]
 
-    @staticmethod
-    def _sign_in() -> None:
-        store_tokens(
-            AccountTokens(
-                access_token='access',
-                refresh_token='refresh',
-                expires_at=datetime.now() + timedelta(hours=1),
-            )
-        )
-
-    def _set_owner(self) -> None:
+    def _connect(self) -> None:
         tournament = self._load()
-        event_plugin_data = CRUtils.get_event_plugin_data(tournament.event)
-        event_plugin_data.set_owner(OWNER)
-        CRUtils.update_event_plugin_data(tournament.event, event_plugin_data)
+        CRUtils.store_connection(tournament.event, CRConnection(KEY, OWNER))
 
     def _set_tnr(self, tnr: str, creator_id: str) -> None:
         tournament = self._load()
@@ -194,20 +198,25 @@ class ChessResultsAccountTestCase(TestCase):
         ):
             return ChessResultsSession(tournament).upload()
 
-    def test_a_new_tournament_needs_a_sign_in(self) -> None:
+    def test_a_new_tournament_needs_the_event_connected(self) -> None:
         chess_results = _ChessResults()
         status = self._upload(self._load(), chess_results)
         self.assertIsInstance(status, AccountRequiredFailureCRUploadStatus)
         self.assertEqual(chess_results.getkey_calls, 0)
 
-    def test_a_new_tournament_needs_an_owner(self) -> None:
-        self._sign_in()
+    def test_a_revoked_key_asks_for_the_event_to_be_connected_again(self) -> None:
+        self._connect()
         chess_results = _ChessResults()
-        status = self._upload(self._load(), chess_results)
-        self.assertIsInstance(status, OwnerRequiredFailureCRUploadStatus)
+        site = _Site(claim=(200, {}))
+        site.revoked = True
+        status = self._upload(self._load(), chess_results, site)
+        self.assertIsInstance(status, AccountRequiredFailureCRUploadStatus)
         self.assertEqual(chess_results.getkey_calls, 0)
+        event_plugin_data = CRUtils.get_event_plugin_data(self._load().event)
+        self.assertIsNone(event_plugin_data.upload_key)
+        self.assertEqual(event_plugin_data.owner, OWNER)
 
-    def test_a_tournament_already_uploaded_needs_no_sign_in(self) -> None:
+    def test_a_tournament_already_uploaded_needs_no_connection(self) -> None:
         self._set_tnr('555', '31337')
         chess_results = _ChessResults()
         status = self._upload(self._load(), chess_results)
@@ -216,8 +225,7 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertEqual(chess_results.getkey_calls, 0)
 
     def test_a_tournament_uploaded_from_another_computer_is_reused(self) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         chess_results = _ChessResults()
         site = _Site(claim=(200, {'data': {'tnr': 888, 'creator_id': 4242}}))
         status = self._upload(self._load(), chess_results, site)
@@ -228,12 +236,12 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertEqual((plugin_data.tnr, plugin_data.creator_id), ('888', '4242'))
 
     def test_a_new_tournament_is_created_under_the_owner_and_recorded(self) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         chess_results = _ChessResults()
         site = _Site(claim=(200, {'data': {'reservation': 'r1', 'creator_id': 4242}}))
         status = self._upload(self._load(), chess_results, site)
         self.assertIsNone(status)
+        self.assertEqual(site.bearers, {f'Bearer {KEY}'})
         self.assertEqual(chess_results.getkey_calls, 1)
         self.assertEqual(chess_results.uploaded_keys, ['777'])
         self.assertEqual(len(site.recorded), 1)
@@ -244,8 +252,7 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertTrue(plugin_data.account_recorded)
 
     def test_the_number_is_kept_when_the_site_cannot_record_it(self) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         chess_results = _ChessResults()
         site = _Site(
             claim=(200, {'data': {'reservation': 'r1', 'creator_id': 4242}}),
@@ -265,8 +272,7 @@ class ChessResultsAccountTestCase(TestCase):
         )
 
     def test_a_tournament_being_created_elsewhere_is_not_created_twice(self) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         chess_results = _ChessResults()
         site = _Site(claim=(409, {'error': 'conflict'}))
         status = self._upload(self._load(), chess_results, site)
@@ -276,8 +282,7 @@ class ChessResultsAccountTestCase(TestCase):
     def test_a_tournament_deleted_on_chess_results_is_uploaded_as_a_new_one(
         self,
     ) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         self._set_tnr('555', '4242')
         deleted_answer = (
             '<chessresults><result status="ERROR"/><messages>'
@@ -301,8 +306,7 @@ class ChessResultsAccountTestCase(TestCase):
     def test_a_tournament_attached_under_the_wrong_creator_is_not_recreated(
         self,
     ) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         refused = (
             '<chessresults><result status="ERROR"/><messages>'
             '<message Text="Source-ID (Swiss-Manager Tournaments) not valid"/>'
@@ -318,8 +322,7 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertEqual(CRUtils.get_tournament_plugin_data(self._load()).tnr, '555')
 
     def test_attaching_takes_the_creator_id_the_site_recorded(self) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         site = _Site(claim=(500, {}), known_creator_ids={555: 1234})
         with patch('web.sharly_chess_account.requests.request', site.request):
             CRUtils.attach_tournament(self._load(), '555')
@@ -329,8 +332,7 @@ class ChessResultsAccountTestCase(TestCase):
     def test_a_tournament_the_site_leaves_out_is_not_taken_for_recorded(
         self,
     ) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         self._set_tnr('555', '31337')
         site = _Site(claim=(500, {}), skipped_tnrs=[555])
         self.assertIsNone(self._upload(self._load(), _ChessResults(), site))
@@ -338,9 +340,8 @@ class ChessResultsAccountTestCase(TestCase):
             CRUtils.get_tournament_plugin_data(self._load()).account_recorded
         )
 
-    def test_an_owner_the_account_may_not_act_for_is_reported(self) -> None:
-        self._sign_in()
-        self._set_owner()
+    def test_a_tournament_of_another_owner_is_reported(self) -> None:
+        self._connect()
         chess_results = _ChessResults()
         site = _Site(claim=(403, {'error': 'not_allowed'}))
         status = self._upload(self._load(), chess_results, site)
@@ -348,8 +349,7 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertEqual(chess_results.getkey_calls, 0)
 
     def test_the_owner_of_a_new_tournament_is_shown_at_once(self) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         listed = [
             {
                 'tnr': 777,
@@ -368,41 +368,35 @@ class ChessResultsAccountTestCase(TestCase):
     def test_nothing_is_said_of_the_owner_when_the_site_cannot_be_read(
         self,
     ) -> None:
-        self._sign_in()
-        self._set_owner()
+        self._connect()
         site = _Site(claim=(200, {'data': {'reservation': 'r1', 'creator_id': 4242}}))
         self.assertIsNone(self._upload(self._load(), _ChessResults(), site))
         self.assertEqual(CRUtils.tournament_owner(self._load()), (None, '4242', False))
 
-    def test_the_owner_survives_saving_the_event_form(self) -> None:
-        previous = ChessResultsEventPluginData(source_uniq_id='abc')
+    def test_the_connection_survives_saving_the_event_form(self) -> None:
+        previous = ChessResultsEventPluginData(source_uniq_id='abc', upload_key=KEY)
         previous.set_owner(OWNER)
         saved = ChessResultsEventPluginData.from_form_data(
             {'chess_results_remark': 'r'}, previous_object=previous, action='update'
         )
         self.assertEqual(saved.owner, OWNER)
+        self.assertEqual(saved.upload_key, KEY)
         self.assertEqual(saved.source_uniq_id, 'abc')
         cloned = ChessResultsEventPluginData.from_form_data(
             {}, previous_object=previous, action='clone'
         )
         self.assertIsNone(cloned.owner)
+        self.assertIsNone(cloned.upload_key)
         self.assertIsNone(cloned.source_uniq_id)
 
 
 @pytest.mark.unit
 class ChessResultsOwnersRefreshTestCase(TestCase):
     def tearDown(self) -> None:
-        sign_out()
-        CRAccount._tournaments_asked_at = None
+        CRAccount._tournaments_cache.clear()
+        CRAccount._tournaments_asked_at.clear()
 
     def test_a_stale_list_is_read_again_in_the_background(self) -> None:
-        store_tokens(
-            AccountTokens(
-                access_token='access',
-                refresh_token='refresh',
-                expires_at=datetime.now() + timedelta(hours=1),
-            )
-        )
         listed = [
             {
                 'tnr': 888,
@@ -413,23 +407,16 @@ class ChessResultsOwnersRefreshTestCase(TestCase):
         ]
         site = _Site(claim=(500, {}), listed=listed)
         refreshed = Event()
-        CRAccount._tournaments_asked_at = datetime.now() - timedelta(minutes=5)
+        CRAccount._tournaments_asked_at[KEY] = datetime.now() - timedelta(minutes=5)
         with patch('web.sharly_chess_account.requests.request', site.request):
-            CRAccount.refresh_tournaments_if_stale(refreshed.set)
+            CRAccount.refresh_tournaments_if_stale(KEY, refreshed.set)
             self.assertTrue(refreshed.wait(5))
-        by_tnr = CRAccount.cached_tournaments_by_tnr()
+        by_tnr = CRAccount.cached_tournaments_by_tnr(KEY)
         assert by_tnr is not None
         self.assertEqual(by_tnr['888'].owner_name, 'Club')
 
     def test_a_fresh_list_is_not_read_again(self) -> None:
-        store_tokens(
-            AccountTokens(
-                access_token='access',
-                refresh_token='refresh',
-                expires_at=datetime.now() + timedelta(hours=1),
-            )
-        )
         refreshed = Event()
-        CRAccount._tournaments_asked_at = datetime.now()
-        CRAccount.refresh_tournaments_if_stale(refreshed.set)
+        CRAccount._tournaments_asked_at[KEY] = datetime.now()
+        CRAccount.refresh_tournaments_if_stale(KEY, refreshed.set)
         self.assertFalse(refreshed.wait(0.5))

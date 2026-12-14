@@ -171,21 +171,8 @@ class AccountRequiredFailureCRUploadStatus(FailureCRUploadStatus):
     @property
     def details(self) -> str:
         return _(
-            'sign in to Sharly-Chess.com in the Chess-Results.com window '
-            'to upload a new tournament'
-        )
-
-
-class OwnerRequiredFailureCRUploadStatus(FailureCRUploadStatus):
-    @staticmethod
-    def static_id() -> str:
-        return 'OWNER_REQUIRED'
-
-    @property
-    def details(self) -> str:
-        return _(
-            'choose who the tournaments are uploaded for in the '
-            'Chess-Results.com window'
+            'connect this event to Sharly-Chess.com in the Chess-Results.com '
+            'window to upload a new tournament'
         )
 
 

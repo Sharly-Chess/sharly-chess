@@ -10824,12 +10824,6 @@ msgstr ""
 msgid "Signature"
 msgstr ""
 
-msgid "Signed in to Sharly-Chess.com."
-msgstr ""
-
-msgid "Signed out of Sharly-Chess.com."
-msgstr ""
-
 msgid "Signee"
 msgstr ""
 

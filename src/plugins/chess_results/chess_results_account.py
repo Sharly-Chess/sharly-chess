@@ -4,6 +4,11 @@ The site hands out the creator IDs, so that no two owners share one, and keeps
 the list of the tournaments each owner has uploaded, so that they can still be
 reached after the event or the computer is gone. The tournaments themselves
 are uploaded from here, as before.
+
+An event is connected once, for an owner (the person who connects it, or one of
+their organisers), and keeps the key the site gives back. The key acts for that
+owner only, and only to upload: it is all the event needs afterwards, and no
+account's sign-in is kept on the computer.
 """
 
 from dataclasses import dataclass
@@ -16,16 +21,13 @@ from common.logger import get_logger
 from web.sharly_chess_account import (
     AccountRefusedError,
     AccountSiteUnreachableError,
-    is_signed_in,
-    api_request,
-    register_scope,
+    site_request,
 )
 
 logger = get_logger()
 
+#: What a sign-in is asked for to connect an event.
 SCOPE: str = 'chess-results:write'
-
-register_scope(SCOPE)
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,23 @@ class CROwner:
             name=data['name'],
             creator_id=str(creator_id) if creator_id else None,
             slug=data.get('slug'),
+        )
+
+
+@dataclass(frozen=True)
+class CRConnection:
+    """What the site gives back when an event is connected."""
+
+    key: str
+    owner: CROwner
+
+    @classmethod
+    def from_api(cls, data: dict[str, Any]) -> CRConnection:
+        return cls(
+            key=data['key'],
+            owner=CROwner.from_api(
+                data['owner'] | {'creator_id': data.get('creator_id')}
+            ),
         )
 
 
@@ -94,7 +113,7 @@ class CRClaim:
 
 @dataclass(frozen=True)
 class CRRecordedTournament:
-    """A tournament the site has recorded, as the account may see it."""
+    """A tournament of the event's owner, as the site recorded it."""
 
     tnr: str
     creator_id: str
@@ -120,36 +139,74 @@ class CRClaimConflictError(Exception):
     """Another computer is creating the same tournament on Chess-Results."""
 
 
-def _owner_fields(owner: CROwner | None) -> dict[str, str]:
-    """The owner chosen on the computer. None for an event on Sharly-Chess.com,
-    whose tournaments the site gives to the event's organiser."""
-    return {'owner_type': owner.type, 'owner_id': owner.id} if owner else {}
+class CRKeyRefusedError(AccountRefusedError):
+    """The event's key is unknown to the site, or was revoked there: the event
+    has to be connected again."""
 
 
-#: How long the list of the account's tournaments is shown before it is asked
+#: How long the list of the owner's tournaments is shown before it is asked
 #: for again.
 _TOURNAMENTS_CACHE_TTL = timedelta(minutes=2)
 
 
+def _key_request(
+    key: str, method: str, path: str, json: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    try:
+        return site_request(method, '/api/chess-results' + path, key, json)
+    except AccountRefusedError as e:
+        if e.status_code == 401:
+            raise CRKeyRefusedError(str(e), e.status_code, e.data) from e
+        raise
+
+
 class CRAccount:
-    _tournaments_cache: ClassVar[tuple[datetime, list[CRRecordedTournament]] | None] = (
-        None
-    )
-    #: When the list was last asked for, whether the site answered or not, so
+    """The calls an event makes to the site, with its key or, to connect, with
+    a sign-in held for the moment."""
+
+    #: The tournaments of each key's owner, with when they were read.
+    _tournaments_cache: ClassVar[
+        dict[str, tuple[datetime, list[CRRecordedTournament]]]
+    ] = {}
+    #: When each list was last asked for, whether the site answered or not, so
     #: that a site that cannot be reached is not asked again at every page.
-    _tournaments_asked_at: ClassVar[datetime | None] = None
+    _tournaments_asked_at: ClassVar[dict[str, datetime]] = {}
     _refresh_lock: ClassVar[Lock] = Lock()
-    _refreshing: ClassVar[bool] = False
+    _refreshing: ClassVar[set[str]] = set()
+
+    # -----------------------------------------------------------------------------
+    # Connecting, with a sign-in
+    # -----------------------------------------------------------------------------
 
     @staticmethod
-    def owners() -> list[CROwner]:
+    def owners(access_token: str) -> list[CROwner]:
         """The person signed in, and the organisers they may upload for."""
-        data = api_request('GET', '/chess-results/owners')
+        data = site_request('GET', '/api/v1/chess-results/owners', access_token)
         return [CROwner.from_api(item) for item in data['data']]
 
     @staticmethod
+    def connect(access_token: str, owner: CROwner, event_name: str) -> CRConnection:
+        """Connects an event for an owner the person signed in may upload for."""
+        data = site_request(
+            'POST',
+            '/api/v1/chess-results/connections',
+            access_token,
+            {
+                'owner_type': owner.type,
+                'owner_id': owner.id,
+                'event_name': event_name[:160],
+            },
+        )
+        return CRConnection.from_api(data['data'])
+
+    # -----------------------------------------------------------------------------
+    # Uploading, with the event's key
+    # -----------------------------------------------------------------------------
+
+    @classmethod
     def claim(
-        owner: CROwner | None,
+        cls,
+        key: str,
         source_key: str,
         name: str,
         legacy_creator_id: str | None,
@@ -160,84 +217,83 @@ class CRAccount:
         offered, and is kept as the owner's when nobody has claimed it yet, so
         that their earlier tournaments stay under one ID.
         """
-        body: dict[str, Any] = _owner_fields(owner) | {
-            'source_key': source_key,
-            'name': name[:160],
-        }
+        body: dict[str, Any] = {'source_key': source_key, 'name': name[:160]}
         if legacy_creator_id and legacy_creator_id.isdigit():
             body['legacy_creator_id'] = int(legacy_creator_id)
         try:
-            data = api_request('POST', '/chess-results/tournaments/claim', body)['data']
+            data = _key_request(key, 'POST', '/claim', body)['data']
         except AccountRefusedError as e:
             if e.status_code == 409:
                 raise CRClaimConflictError(str(e)) from e
             raise
-        CRAccount.refresh_tournaments()
+        cls.refresh_tournaments(key)
         return CRClaim(
             tnr=str(data['tnr']) if data.get('tnr') else None,
             creator_id=str(data['creator_id']) if data.get('creator_id') else None,
             reservation=data.get('reservation'),
         )
 
-    @staticmethod
+    @classmethod
     def record(
-        owner: CROwner | None,
+        cls,
+        key: str,
         tournaments: list[CRTournamentRecord],
         reservation: str | None = None,
     ) -> set[str]:
-        """Adds the tournaments to their owner's list, and returns the numbers
-        left out because they belong to an owner the account may not act for."""
-        body: dict[str, Any] = _owner_fields(owner) | {
+        """Adds the tournaments to the owner's list, and returns the numbers
+        left out because they belong to another owner."""
+        body: dict[str, Any] = {
             'tournaments': [record.to_api() for record in tournaments],
         }
         if reservation:
             body['reservation'] = reservation
-        result = api_request('POST', '/chess-results/tournaments', body)['data']
-        CRAccount.refresh_tournaments()
+        result = _key_request(key, 'POST', '/tournaments', body)['data']
+        cls.refresh_tournaments(key)
         return {str(tnr) for tnr in result.get('skippedTnrs', [])}
 
     @staticmethod
-    def lookup(tnr: str) -> CRRecordedTournament | None:
-        """The tournament the site recorded under this number, if it knows it.
-
-        Raises `AccountRefusedError` (403) when it belongs to an owner the
-        account may not act for.
-        """
-        data = api_request(
-            'POST', '/chess-results/tournaments/lookup', {'tnr': int(tnr)}
-        )['data']
+    def lookup(key: str, tnr: str) -> CRRecordedTournament | None:
+        """The owner's tournament under this number, if the site knows it."""
+        data = _key_request(key, 'POST', '/tournaments/lookup', {'tnr': int(tnr)})[
+            'data'
+        ]
         return CRRecordedTournament.from_api(data) if data else None
 
     @classmethod
-    def tournaments(cls, refresh: bool = False) -> list[CRRecordedTournament]:
-        """The tournaments the account may upload, its own and its organisers'.
+    def tournaments(cls, key: str, refresh: bool = False) -> list[CRRecordedTournament]:
+        """The tournaments of the key's owner.
 
         Kept for a couple of minutes, so that the pages showing who each
         tournament belongs to do not ask the site every time they are drawn.
         """
-        cached = cls._tournaments_cache
+        cached = cls._tournaments_cache.get(key)
         if (
             not refresh
             and cached
             and datetime.now() - cached[0] < _TOURNAMENTS_CACHE_TTL
         ):
             return cached[1]
-        cls._tournaments_asked_at = datetime.now()
-        data = api_request('GET', '/chess-results/tournaments')['data']
+        cls._tournaments_asked_at[key] = datetime.now()
+        data = _key_request(key, 'GET', '/tournaments')['data']
         tournaments = [CRRecordedTournament.from_api(item) for item in data]
-        cls._tournaments_cache = (datetime.now(), tournaments)
+        cls._tournaments_cache[key] = (datetime.now(), tournaments)
         return tournaments
 
     @classmethod
-    def cached_tournaments_by_tnr(cls) -> dict[str, CRRecordedTournament] | None:
+    def cached_tournaments_by_tnr(
+        cls, key: str
+    ) -> dict[str, CRRecordedTournament] | None:
         """The tournaments last read from the site, without asking it again;
         None when they have not been read."""
-        if cls._tournaments_cache is None:
+        cached = cls._tournaments_cache.get(key)
+        if cached is None:
             return None
-        return {tournament.tnr: tournament for tournament in cls._tournaments_cache[1]}
+        return {tournament.tnr: tournament for tournament in cached[1]}
 
     @classmethod
-    def refresh_tournaments_if_stale(cls, on_refreshed: Callable[[], None]) -> None:
+    def refresh_tournaments_if_stale(
+        cls, key: str, on_refreshed: Callable[[], None]
+    ) -> None:
         """Reads the list again in the background once it is a couple of
         minutes old, so that a tournament recorded meanwhile from another
         computer shows its owner without the page waiting for the site.
@@ -245,38 +301,36 @@ class CRAccount:
         `on_refreshed` is called once the list has been read, to draw the page
         again.
         """
-        asked_at = cls._tournaments_asked_at
+        asked_at = cls._tournaments_asked_at.get(key)
         if asked_at and datetime.now() - asked_at < _TOURNAMENTS_CACHE_TTL:
             return
-        if not is_signed_in():
-            return
         with cls._refresh_lock:
-            if cls._refreshing:
+            if key in cls._refreshing:
                 return
-            cls._refreshing = True
-            cls._tournaments_asked_at = datetime.now()
+            cls._refreshing.add(key)
+            cls._tournaments_asked_at[key] = datetime.now()
 
         def _refresh() -> None:
             try:
-                cls.refresh_tournaments()
+                cls.refresh_tournaments(key)
                 on_refreshed()
             finally:
-                cls._refreshing = False
+                cls._refreshing.discard(key)
 
         Thread(target=_refresh, daemon=True).start()
 
     @classmethod
-    def refresh_tournaments(cls) -> None:
+    def refresh_tournaments(cls, key: str) -> None:
         """Reads the list again after it changed on the site, so that the pages
         drawn next show the change; forgets it when the site cannot be asked,
         so that nothing out of date is shown."""
         try:
-            cls.tournaments(refresh=True)
+            cls.tournaments(key, refresh=True)
         except (AccountSiteUnreachableError, AccountRefusedError) as e:
             logger.info('The tournaments could not be read again: %s', e)
-            cls._tournaments_cache = None
+            cls._tournaments_cache.pop(key, None)
 
-    @staticmethod
-    def mark_deleted(tnr: str) -> None:
-        api_request('POST', '/chess-results/tournaments/deleted', {'tnr': int(tnr)})
-        CRAccount.refresh_tournaments()
+    @classmethod
+    def mark_deleted(cls, key: str, tnr: str) -> None:
+        _key_request(key, 'POST', '/tournaments/deleted', {'tnr': int(tnr)})
+        cls.refresh_tournaments(key)
