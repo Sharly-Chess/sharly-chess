@@ -3,6 +3,7 @@ uploaded to Chess-Results for, and connecting a tournament to one on
 Chess-Results by hand, over HTTP."""
 
 import json
+import os
 from collections.abc import Iterator
 from typing import Any
 from unittest.mock import patch
@@ -93,7 +94,11 @@ TOURNAMENTS = [
 @pytest.fixture
 def tournament() -> Iterator[Tournament]:
     EVENT.create()
-    yield EVENT.tournament()
+    with patch.dict(
+        os.environ,
+        {'CHESS_RESULTS_AES_KEY': '00' * 32, 'CHESS_RESULTS_AES_IV': '00' * 16},
+    ):
+        yield EVENT.tournament()
     HeldSignIns.release(CRUtils.sign_in_name(EVENT.load()))
     CRAccount._tournaments_cache.clear()
     CRAccount._tournaments_asked_at.clear()
