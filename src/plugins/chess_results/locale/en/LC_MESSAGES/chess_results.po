@@ -218,6 +218,14 @@ msgstr ""
 msgid "The tournaments of this event are uploaded as {name}."
 msgstr ""
 
+#, python-format
+msgid "This event uploads as %(name)s. Sign in to Sharly-Chess.com with an account that can upload as %(name)s to upload a new tournament."
+msgstr ""
+
+#, python-brace-format
+msgid "This event uploads as {name}: sign in with an account that can upload as {name}."
+msgstr ""
+
 msgid "Tournament"
 msgstr ""
 

@@ -328,6 +328,38 @@ class ChessResultsController(BaseEventAdminController):
                 HeldSignIns.release(CRUtils.sign_in_name(event))
                 token = None
                 site_error = _('Sharly-Chess.com refused the request.')
+            locked_owner = event_plugin_data.owner
+            if (
+                token
+                and owners
+                and not connected
+                and locked_owner
+                and CRUtils.owner_locked(event)
+            ):
+                # Its tournaments are on Chess-Results.com under this
+                # creator ID: there is nothing to choose, only a key to get.
+                owner = next((o for o in owners if o.key == locked_owner.key), None)
+                if owner is None:
+                    site_error = _(
+                        'This event uploads as {name}: sign in with an account '
+                        'that can upload as {name}.'
+                    ).format(name=locked_owner.name)
+                    HeldSignIns.release(CRUtils.sign_in_name(event))
+                    token = None
+                else:
+                    try:
+                        CRUtils.store_connection(
+                            event, CRAccount.connect(token, owner, event.name)
+                        )
+                        record_waiting(event)
+                        cls._clear_account_failures(web_context)
+                        event_plugin_data = CRUtils.get_event_plugin_data(event)
+                        connected = True
+                    except AccountSiteUnreachableError:
+                        site_error = _('Sharly-Chess.com could not be reached.')
+                    except AccountRefusedError as e:
+                        logger.error('The event could not be connected: %s', e)
+                        site_error = _('Sharly-Chess.com refused the request.')
             config_plugin_data = plugin_manager.plugins_by_id[
                 PLUGIN_NAME
             ].get_plugin_data()

@@ -157,6 +157,28 @@ def test_the_event_is_connected_for_the_owner_chosen(
     assert 'Ada Arbiter' in response.text
 
 
+def test_an_event_with_tournaments_online_gets_a_new_key_on_signing_in(
+    http: TestClient, tournament: Tournament
+) -> None:
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.tnr = '777'
+    plugin_data.creator_id = '4242'
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+    _connect()
+    CRUtils.key_refused(EVENT.load())
+
+    panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
+    assert 'This event uploads as Chess Club.' in panel.text
+
+    _sign_in()
+    CONNECTED.clear()
+    with patch('web.sharly_chess_account.requests.request', _site):
+        panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
+    assert 'name="owner"' not in panel.text
+    assert CONNECTED[0]['owner_id'] == 'o1'
+    assert CRUtils.get_event_plugin_data(EVENT.load()).upload_key == 'crk_o1'
+
+
 def test_a_linked_event_is_connected_through_its_link(
     http: TestClient, tournament: Tournament
 ) -> None:

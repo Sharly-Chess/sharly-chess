@@ -221,6 +221,14 @@ msgstr "Le tournoi sera mis en ligne sur Chess-Results.com comme un nouveau tour
 msgid "The tournaments of this event are uploaded as {name}."
 msgstr "Les tournois de cet évènement sont mis en ligne au nom de {name}."
 
+#, python-format
+msgid "This event uploads as %(name)s. Sign in to Sharly-Chess.com with an account that can upload as %(name)s to upload a new tournament."
+msgstr "Cet évènement est mis en ligne au nom de %(name)s. Connectez-vous à Sharly-Chess.com avec un compte qui peut mettre en ligne au nom de %(name)s pour mettre en ligne un nouveau tournoi."
+
+#, python-brace-format
+msgid "This event uploads as {name}: sign in with an account that can upload as {name}."
+msgstr "Cet évènement est mis en ligne au nom de {name} : connectez-vous avec un compte qui peut mettre en ligne au nom de {name}."
+
 msgid "Tournament"
 msgstr "Tournoi"
 

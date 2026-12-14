@@ -63,7 +63,7 @@
                 'hx-swap': 'outerHTML',
             },
         ) }}
-    {% elif cr_signed_in and cr_owners %}
+    {% elif cr_signed_in and cr_owners and not cr_owner_locked %}
         <form
             class="d-flex flex-wrap align-items-center gap-2"
             hx-post="{{ url_for('chess-results-connect', event_uniq_id=admin_event.uniq_id) }}"
@@ -72,12 +72,7 @@
             hx-disabled-elt="find button"
         >
             <label class="form-label mb-0">{{ _('Upload this event as:') }}</label>
-            {% if cr_owner_locked and cr_owner %}
-                <strong>{{ cr_owner.name }}</strong>
-                <input type="hidden" name="owner" value="{{ cr_owner.key }}">
-            {% else %}
-                {{ owner_select('owner', cr_suggested_owner_key) }}
-            {% endif %}
+            {{ owner_select('owner', cr_suggested_owner_key) }}
             {{ components.button(_('Save'), kind='primary', icon='bi-check-lg', size='sm', type='submit') }}
         </form>
         <div class="form-text">
@@ -86,11 +81,19 @@
     {% else %}
         {% call components.note('info') %}
             <p class="mb-2">
-                {{ _(
-                    'New tournaments are uploaded to Chess-Results.com as you or one of '
-                    'your organisations, so that they can still be found on '
-                    'Sharly-Chess.com if this computer or the event is lost.'
-                ) }}
+                {% if cr_owner_locked and cr_owner %}
+                    {{ _(
+                        'This event uploads as %(name)s. Sign in to Sharly-Chess.com with an '
+                        'account that can upload as %(name)s to upload a new tournament.',
+                        name=cr_owner.name,
+                    ) }}
+                {% else %}
+                    {{ _(
+                        'New tournaments are uploaded to Chess-Results.com as you or one of '
+                        'your organisations, so that they can still be found on '
+                        'Sharly-Chess.com if this computer or the event is lost.'
+                    ) }}
+                {% endif %}
             </p>
             {{ components.button(
                 _('Sign in to Sharly-Chess.com'),
