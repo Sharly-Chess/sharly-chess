@@ -7,7 +7,7 @@ import json
 import os
 from datetime import datetime, timedelta
 from threading import Event
-from typing import Any
+from typing import Any, cast
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -16,6 +16,8 @@ import requests
 
 from data.loader import EventLoader
 from data.tournament import Tournament
+from database.sqlite.event.event_database import EventDatabase
+from plugins.chess_results.chess_results import ChessResultsPlugin
 from plugins.chess_results.chess_results_session import ChessResultsSession
 from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
@@ -372,6 +374,20 @@ class ChessResultsAccountTestCase(TestCase):
         site = _Site(claim=(200, {'data': {'reservation': 'r1', 'creator_id': 4242}}))
         self.assertIsNone(self._upload(self._load(), _ChessResults(), site))
         self.assertEqual(CRUtils.tournament_owner(self._load()), (None, '4242', False))
+
+    def test_a_duplicated_event_chooses_again_who_it_uploads_as(self) -> None:
+        self._connect()
+        self._set_tnr('555', '4242')
+        with EventDatabase(EVENT_ID, write=True) as database:
+            ChessResultsPlugin.on_event_duplicated(
+                cast(ChessResultsPlugin, None), database
+            )
+        tournament = self._load()
+        event_plugin_data = CRUtils.get_event_plugin_data(tournament.event)
+        self.assertIsNone(event_plugin_data.upload_key)
+        self.assertIsNone(event_plugin_data.owner)
+        self.assertIsNone(event_plugin_data.source_uniq_id)
+        self.assertIsNone(CRUtils.get_tournament_plugin_data(tournament).tnr)
 
     def test_the_connection_survives_saving_the_event_form(self) -> None:
         previous = ChessResultsEventPluginData(source_uniq_id='abc', upload_key=KEY)

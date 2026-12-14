@@ -152,10 +152,21 @@ class ChessResultsPlugin(Plugin[ChessResultsConfigPluginData]):
             )
             event_database.update_stored_tournament(stored_tournament)
         # The copy is a new event: its tournaments are not those of the
-        # original on Sharly-Chess.com.
+        # original on Sharly-Chess.com, and who it uploads as is chosen
+        # again, with a key of its own.
+        paths = ', '.join(
+            f"'$.{PLUGIN_NAME}.{name}'"
+            for name in (
+                'source_uniq_id',
+                'upload_key',
+                'owner_type',
+                'owner_id',
+                'owner_name',
+                'owner_creator_id',
+            )
+        )
         event_database.execute(
-            'UPDATE info SET plugin_data = '
-            f"json_remove(plugin_data, '$.{PLUGIN_NAME}.source_uniq_id')"
+            f'UPDATE info SET plugin_data = json_remove(plugin_data, {paths})'
         )
 
     @hookimpl
