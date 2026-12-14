@@ -171,8 +171,8 @@ class AccountRequiredFailureCRUploadStatus(FailureCRUploadStatus):
     @property
     def details(self) -> str:
         return _(
-            'connect this event to Sharly-Chess.com in the Chess-Results.com '
-            'window to upload a new tournament'
+            'sign in to Sharly-Chess.com in the Chess-Results.com window to '
+            'upload a new tournament'
         )
 
 

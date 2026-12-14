@@ -29,7 +29,7 @@
     {% if cr_connected %}
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span>
-                {{ _('The tournaments of this event are uploaded for:') }}
+                {{ _('Uploaded as:') }}
                 <strong>{{ cr_owner.name }}</strong>
                 ({{ creator_id_text(cr_owner) }})
             </span>
@@ -65,32 +65,30 @@
             hx-swap="outerHTML"
             hx-disabled-elt="find button"
         >
-            <label class="form-label mb-0">{{ _('The tournaments of this event are uploaded for:') }}</label>
+            <label class="form-label mb-0">{{ _('Upload this event as:') }}</label>
             {% if cr_owner_locked and cr_owner %}
                 <strong>{{ cr_owner.name }}</strong>
                 <input type="hidden" name="owner" value="{{ cr_owner.key }}">
             {% else %}
                 {{ owner_select('owner', cr_suggested_owner_key) }}
             {% endif %}
-            {{ components.button(_('Connect'), kind='primary', icon='bi-link-45deg', size='sm', type='submit') }}
+            {{ components.button(_('Save'), kind='primary', icon='bi-check-lg', size='sm', type='submit') }}
         </form>
         <div class="form-text">
-            {{ _('Each tournament is created on Chess-Results.com under the creator ID of its owner, which cannot be changed afterwards.') }}
+            {{ _('Each tournament is created on Chess-Results.com under the creator ID of the person or organisation it is uploaded as, which cannot be changed afterwards.') }}
         </div>
     {% else %}
         {% call components.note('info') %}
             <p class="mb-2">
                 {{ _(
-                    'To upload a new tournament, connect this event to Sharly-Chess.com '
-                    'and choose who its tournaments are uploaded for: you, or one of '
-                    'your organisations. They are then kept in that owner’s list on '
-                    'Sharly-Chess.com, so that they can still be reached if this '
-                    'computer or the event is lost. The tournaments already on '
-                    'Chess-Results.com keep uploading without connecting.'
+                    'New tournaments are uploaded to Chess-Results.com as you or one of '
+                    'your organisations, so that they can still be found on '
+                    'Sharly-Chess.com if this computer or the event is lost. The '
+                    'tournaments already on Chess-Results.com keep uploading as they are.'
                 ) }}
             </p>
             {{ components.button(
-                _('Connect this event to Sharly-Chess.com'),
+                _('Sign in to Sharly-Chess.com'),
                 kind='primary',
                 icon='bi-box-arrow-in-right',
                 size='sm',
@@ -103,10 +101,10 @@
         {% call components.note('info', class='mt-3') %}
             <p class="mb-2">
                 {{ _(
-                    'Other events of this computer have tournaments on Chess-Results.com that are '
-                    'in no list on Sharly-Chess.com yet. Choose who each event was uploaded for to '
-                    'connect it: its tournaments keep the creator ID they were created under, and '
-                    'are added to that owner’s list.'
+                    'Other events of this computer have tournaments on Chess-Results.com that '
+                    'cannot be found on Sharly-Chess.com yet. Choose who each event was uploaded '
+                    'as: its tournaments keep the creator ID they were created under, and are '
+                    'listed on Sharly-Chess.com for that person or organisation.'
                 ) }}
             </p>
             <form

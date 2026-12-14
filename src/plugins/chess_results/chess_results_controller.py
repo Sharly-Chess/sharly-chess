@@ -309,7 +309,9 @@ class ChessResultsController(BaseEventAdminController):
                 cls._clear_account_failures(web_context)
             except SharlyChessException as e:
                 logger.error('The event could not be connected: %s', e)
-                site_error = _('The event could not be connected to Sharly-Chess.com.')
+                site_error = _(
+                    'Sharly-Chess.com could not be asked who this event uploads as.'
+                )
         event_plugin_data = CRUtils.get_event_plugin_data(event)
         connected = bool(event_plugin_data.upload_key)
 
@@ -431,9 +433,7 @@ class ChessResultsController(BaseEventAdminController):
                 (o for o in CRAccount.owners(token) if o.key == owner_key), None
             )
             if owner is None:
-                Message.error(
-                    request, _('Choose who the tournaments are uploaded for.')
-                )
+                Message.error(request, _('Choose who this event uploads as.'))
                 return self._render_account_panel(web_context)
             CRUtils.store_connection(event, CRAccount.connect(token, owner, event.name))
             CRUtils.set_last_owner_key(owner.key)
@@ -446,7 +446,12 @@ class ChessResultsController(BaseEventAdminController):
             Message.error(request, _('Sharly-Chess.com refused the request.'))
             return self._render_account_panel(web_context)
         self._clear_account_failures(web_context)
-        Message.success(request, _('The event is connected to Sharly-Chess.com.'))
+        Message.success(
+            request,
+            _('The tournaments of this event are uploaded as {name}.').format(
+                name=CRUtils.get_event_plugin_data(event).owner_name
+            ),
+        )
         return self._render_account_panel(CRWebContext(request, reload_event=True))
 
     @post(

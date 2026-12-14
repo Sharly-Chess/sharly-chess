@@ -343,8 +343,8 @@ class CRUtils:
         if cls.get_event_plugin_data(event).upload_key or cls.can_connect_linked(event):
             return None
         return _(
-            'Connect this event to Sharly-Chess.com in the Chess-Results.com '
-            'window to upload a new tournament.'
+            'Sign in to Sharly-Chess.com in the Chess-Results.com window to '
+            'upload a new tournament.'
         )
 
     # -----------------------------------------------------------------------------

@@ -58,22 +58,13 @@ msgstr ""
 msgid "Choose the tournament on Chess-Results.com the uploads of %(tournament)s update instead of creating a new one."
 msgstr ""
 
-msgid "Choose who the tournaments are uploaded for."
+msgid "Choose who this event uploads as."
 msgstr ""
 
 msgid "Close"
 msgstr ""
 
 msgid "Configuration page of the tournament."
-msgstr ""
-
-msgid "Connect"
-msgstr ""
-
-msgid "Connect this event to Sharly-Chess.com"
-msgstr ""
-
-msgid "Connect this event to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament."
 msgstr ""
 
 #, python-format
@@ -87,7 +78,7 @@ msgstr ""
 msgid "E.g.: €1000 in prizes, FIDE rated, 2 byes 1/2 possible."
 msgstr ""
 
-msgid "Each tournament is created on Chess-Results.com under the creator ID of its owner, which cannot be changed afterwards."
+msgid "Each tournament is created on Chess-Results.com under the creator ID of the person or organisation it is uploaded as, which cannot be changed afterwards."
 msgstr ""
 
 msgid "Failure"
@@ -118,6 +109,9 @@ msgid "Modified"
 msgstr ""
 
 msgid "Never uploaded"
+msgstr ""
+
+msgid "New tournaments are uploaded to Chess-Results.com as you or one of your organisations, so that they can still be found on Sharly-Chess.com if this computer or the event is lost. The tournaments already on Chess-Results.com keep uploading as they are."
 msgstr ""
 
 #, python-brace-format
@@ -162,7 +156,7 @@ msgstr ""
 msgid "Or give the number of another tournament, the one in its address (chess-results.com/tnr123456.aspx):"
 msgstr ""
 
-msgid "Other events of this computer have tournaments on Chess-Results.com that are in no list on Sharly-Chess.com yet. Choose who each event was uploaded for to connect it: its tournaments keep the creator ID they were created under, and are added to that owner’s list."
+msgid "Other events of this computer have tournaments on Chess-Results.com that cannot be found on Sharly-Chess.com yet. Choose who each event was uploaded as: its tournaments keep the creator ID they were created under, and are listed on Sharly-Chess.com for that person or organisation."
 msgstr ""
 
 msgid "Owner"
@@ -177,7 +171,13 @@ msgstr ""
 msgid "Remark:"
 msgstr ""
 
+msgid "Save"
+msgstr ""
+
 msgid "Scan to access the tournament on Chess-Results.com."
+msgstr ""
+
+msgid "Sharly-Chess.com could not be asked who this event uploads as."
 msgstr ""
 
 msgid "Sharly-Chess.com could not be reached, it will be tried again"
@@ -189,16 +189,16 @@ msgstr ""
 msgid "Sharly-Chess.com refused the request."
 msgstr ""
 
+msgid "Sign in to Sharly-Chess.com"
+msgstr ""
+
+msgid "Sign in to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament."
+msgstr ""
+
 msgid "State:"
 msgstr ""
 
 msgid "Statuses"
-msgstr ""
-
-msgid "The event could not be connected to Sharly-Chess.com."
-msgstr ""
-
-msgid "The event is connected to Sharly-Chess.com."
 msgstr ""
 
 msgid "The number of the tournament on Chess-Results.com is a whole number."
@@ -214,10 +214,8 @@ msgstr ""
 msgid "The tournament will be uploaded to Chess-Results.com as a new tournament."
 msgstr ""
 
-msgid "The tournaments of this event are uploaded for:"
-msgstr ""
-
-msgid "To upload a new tournament, connect this event to Sharly-Chess.com and choose who its tournaments are uploaded for: you, or one of your organisations. They are then kept in that owner’s list on Sharly-Chess.com, so that they can still be reached if this computer or the event is lost. The tournaments already on Chess-Results.com keep uploading without connecting."
+#, python-brace-format
+msgid "The tournaments of this event are uploaded as {name}."
 msgstr ""
 
 msgid "Tournament"
@@ -263,7 +261,13 @@ msgstr ""
 msgid "Upload automatically every %(delay)d minutes."
 msgstr ""
 
+msgid "Upload this event as:"
+msgstr ""
+
 msgid "Upload to Chess-Results.com"
+msgstr ""
+
+msgid "Uploaded as:"
 msgstr ""
 
 msgid "Uploading of tournaments to Chess-Results.com."
@@ -273,9 +277,6 @@ msgid "You are not allowed to publish results."
 msgstr ""
 
 msgid "another computer is creating this tournament on Chess-Results.com, it will be tried again"
-msgstr ""
-
-msgid "connect this event to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament"
 msgstr ""
 
 msgid "consult the logs"
@@ -289,6 +290,9 @@ msgid "creator ID given with the first tournament"
 msgstr ""
 
 msgid "no internet connection"
+msgstr ""
+
+msgid "sign in to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament"
 msgstr ""
 
 msgid "the tournament belongs on Sharly-Chess.com to an owner your account may not upload for"
