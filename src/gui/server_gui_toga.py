@@ -30,7 +30,7 @@ from packaging.version import Version
 from toga import TextInput
 from toga.sources import ListSource
 from toga.style import Pack
-from travertino.constants import COLUMN, ROW
+from travertino.constants import COLUMN, ROW, TRANSPARENT
 import qrcode
 
 import web
@@ -475,6 +475,7 @@ class SharlyChessServerToga(toga.App):
 
         # Setup content, displayed while the settings have not been set
         self.federation_field: toga.Widget | None = None
+        self.federation_frame: toga.Box | None = None
         self.setup_start_button: toga.Button | None = None
         self.settings_labels: list[toga.Label] = []
         self.settings_fields: list[toga.Widget] = []
@@ -516,6 +517,10 @@ class SharlyChessServerToga(toga.App):
     setup_logo_width = 96
     #: The number of federations the list of the selection displays.
     federation_visible_items = 12
+    #: The colour of the frame of a field that must be set before starting.
+    required_field_color = '#e53935'
+    #: The width of that frame.
+    required_field_frame_width = 2
 
     @property
     def base_compact_view_width(self) -> int:
@@ -1152,9 +1157,7 @@ class SharlyChessServerToga(toga.App):
             self._settings_row(_('Language:'), self._build_locale_select()),
             self._settings_row(
                 _('{string}:').format(string=_('Federation')),
-                self._build_federation_select(
-                    none_text=_('Please choose a federation')
-                ),
+                self._build_federation_frame(),
             ),
             self._settings_row(_('Date format:'), self._build_date_formatter_select()),
             self._settings_row(_('Name format:'), self._build_name_formatter_select()),
@@ -1165,6 +1168,29 @@ class SharlyChessServerToga(toga.App):
         self.main_window.content = self.main_box
         self._align_settings_labels()
         self._request_window_size(self.compact_size)
+
+    def _build_federation_frame(self) -> toga.Box:
+        """The selection of the federation, in a frame that is red while no
+        federation is chosen: the application can not start without one. The
+        native selections do not all let their own colours be changed."""
+        select = self._build_federation_select(
+            none_text=_('Please choose a federation')
+        )
+        select.style.flex = 1
+        select.style.margin = self.required_field_frame_width
+        self.federation_frame = toga.Box(children=[select])
+        self._update_federation_frame()
+        return self.federation_frame
+
+    def _update_federation_frame(self) -> None:
+        """Displays the frame of the federation in red while none is chosen."""
+        if self.federation_frame is None:
+            return
+        self.federation_frame.style.background_color = (
+            TRANSPARENT
+            if SharlyChessConfig().stored_config.federation
+            else self.required_field_color
+        )
 
     def _rebuild_content(self) -> None:
         """Builds the content again, so that it is displayed in the language
@@ -1199,6 +1225,7 @@ class SharlyChessServerToga(toga.App):
         self._update_config('federation', federation)
         if self.setup_start_button is not None:
             self.setup_start_button.enabled = federation is not None
+        self._update_federation_frame()
 
     def _on_date_formatter_change(self, widget: toga.Selection, **kwargs: Any) -> None:
         self._update_config('date_formatter', getattr(widget.value, 'date_formatter'))  # noqa: B009
@@ -1231,6 +1258,7 @@ class SharlyChessServerToga(toga.App):
             return
         self._update_config('force_edit', False)
         self.setup_start_button = None
+        self.federation_frame = None
         self.active_view_name = None
         self._build_content()
         self.active_view_name = 'home'
@@ -1940,6 +1968,9 @@ class SharlyChessServerToga(toga.App):
         if SharlyChessConfig().force_edit:
             # The application only starts once its settings have been set, so
             # that it is never reachable half configured (see _on_setup_done()).
+            logger.info(
+                'Waiting for the federation to be set in the Sharly Chess console before starting the server…'
+            )
             return
         self._start()
 
