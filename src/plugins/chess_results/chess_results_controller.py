@@ -493,7 +493,7 @@ class ChessResultsController(BaseEventAdminController):
     async def htmx_chess_results_disconnect(self, request: HTMXRequest) -> Template:
         web_context = CRWebContext(request)
         event = web_context.get_admin_event()
-        if not CRUtils.can_connect_linked(event):
+        if not CRUtils.can_connect_linked(event) and not CRUtils.owner_locked(event):
             CRUtils.disconnect(event)
         return self._render_account_panel(CRWebContext(request, reload_event=True))
 
@@ -557,6 +557,24 @@ class ChessResultsController(BaseEventAdminController):
     # ---------------------------------------------------------------------------------
     # The tournament on Chess-Results.com
     # ---------------------------------------------------------------------------------
+
+    @get(
+        path='/chess-results/forget-tournament-modal/{event_uniq_id:str}/{tournament_id:int}',
+        name='chess-results-forget-tournament-modal',
+        guards=[ActionGuard(AuthAction.VIEW_TOURNAMENTS_TAB)],
+    )
+    async def htmx_chess_results_forget_tournament_modal(
+        self,
+        request: HTMXRequest,
+        tournament_id: FromPath[int],
+    ) -> Template:
+        return HTMXTemplate(
+            template_name='/chess_results_forget_tournament_modal.html',
+            re_target='#modal-wrapper',
+            trigger_event='modal_opened',
+            after='settle',
+            context=CRWebContext(request, tournament_id).template_context,
+        )
 
     @post(
         path='/chess-results/forget-tournament/{event_uniq_id:str}/{tournament_id:int}',
