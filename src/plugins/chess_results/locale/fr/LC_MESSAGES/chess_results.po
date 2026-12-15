@@ -90,6 +90,12 @@ msgstr "Échec"
 msgid "For a tournament deleted on Chess-Results.com: the next upload creates a new one."
 msgstr "Pour un tournoi supprimé sur Chess-Results.com : la prochaine mise en ligne en crée un nouveau."
 
+msgid "Forget"
+msgstr "Oublier"
+
+msgid "Forget the Chess-Results.com tournament"
+msgstr "Oublier le tournoi Chess-Results.com"
+
 #, python-format
 msgid "Forget tournament %(tnr)s on Chess-Results.com? The next upload creates a new tournament with a new address. Delete the old one on Chess-Results.com if it is still there."
 msgstr "Oublier le tournoi %(tnr)s sur Chess-Results.com ? La prochaine mise en ligne crée un nouveau tournoi, à une nouvelle adresse. Supprimez l'ancien sur Chess-Results.com s'il y est encore."
@@ -264,9 +270,6 @@ msgstr "Mettre en ligne"
 
 msgid "Upload all tournaments"
 msgstr "Mettre en ligne tous les tournois"
-
-msgid "Upload as a new tournament"
-msgstr "Mettre en ligne comme un nouveau tournoi"
 
 #, python-format
 msgid "Upload automatically every %(delay)d minutes."

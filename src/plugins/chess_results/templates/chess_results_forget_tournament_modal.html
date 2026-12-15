@@ -1,8 +1,7 @@
 {% extends '/admin/components/modal.html' %}
-{% set modal_size = 'fit' %}
 {% set chess_results_tnr = cr_utils.get_tournament_plugin_data(tournament).tnr %}
 
-{% block title %}{{ _('Upload as a new tournament') }}{% endblock %}
+{% block title %}{{ _('Forget the Chess-Results.com tournament') }}{% endblock %}
 
 {% block subtitle %}{{ tournament.name }}{% endblock %}
 
@@ -32,7 +31,7 @@
 {% block footer %}
     {{ components.cancel_button() }}
     {{ components.button(
-        _('Upload as a new tournament'),
+        _('Forget'),
         kind='primary',
         icon='bi-arrow-counterclockwise',
         type='submit',

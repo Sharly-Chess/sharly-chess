@@ -87,6 +87,12 @@ msgstr ""
 msgid "For a tournament deleted on Chess-Results.com: the next upload creates a new one."
 msgstr ""
 
+msgid "Forget"
+msgstr ""
+
+msgid "Forget the Chess-Results.com tournament"
+msgstr ""
+
 #, python-format
 msgid "Forget tournament %(tnr)s on Chess-Results.com? The next upload creates a new tournament with a new address. Delete the old one on Chess-Results.com if it is still there."
 msgstr ""
@@ -260,9 +266,6 @@ msgid "Upload"
 msgstr ""
 
 msgid "Upload all tournaments"
-msgstr ""
-
-msgid "Upload as a new tournament"
 msgstr ""
 
 #, python-format
