@@ -162,7 +162,7 @@ msgid "No. %(tnr)s"
 msgstr ""
 
 #, python-format
-msgid "No. %(tnr)s was deleted on Chess-Results.com: the next upload creates a new tournament."
+msgid "No. %(tnr)s was deleted on Chess-Results.com. Upload the tournament to create a new one: until then, it is not uploaded automatically."
 msgstr ""
 
 #, python-format
@@ -376,6 +376,9 @@ msgid "sign in to Sharly-Chess.com in the Chess-Results.com window to upload a n
 msgstr ""
 
 msgid "the tournament belongs on Sharly-Chess.com to an owner your account may not upload for"
+msgstr ""
+
+msgid "the tournament was deleted on Chess-Results.com, upload it by hand to create a new one"
 msgstr ""
 
 msgid "tournament finished, upload no longer possible"

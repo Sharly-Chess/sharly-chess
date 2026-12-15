@@ -224,3 +224,16 @@ class AttachMismatchFailureCRUploadStatus(FailureCRUploadStatus):
             'under another creator ID. Choose the owner it was uploaded for, then '
             'attach it again'
         )
+
+
+class DeletedFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'DELETED'
+
+    @property
+    def details(self) -> str:
+        return _(
+            'the tournament was deleted on Chess-Results.com, upload it by hand '
+            'to create a new one'
+        )

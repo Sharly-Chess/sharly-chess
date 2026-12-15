@@ -29,6 +29,7 @@ from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
     AttachMismatchFailureCRUploadStatus,
     ClaimConflictFailureCRUploadStatus,
+    DeletedFailureCRUploadStatus,
     NotAllowedFailureCRUploadStatus,
     FailureCRUploadStatus,
     FinishedFailureCRUploadStatus,
@@ -908,13 +909,14 @@ class ChessResultsSession(Session):
                 if tournament_plugin_data.attached_unconfirmed:
                     logger.error(error_text)
                     return AttachMismatchFailureCRUploadStatus()
-                # The tournament has been deleted on Chess-Results.com: it is
-                # uploaded again as a new tournament.
+                # The tournament has been deleted on Chess-Results.com: only an
+                # upload by hand creates it again.
                 logger.warning(
-                    'Invalid Source-ID detected, retrying without tnr/creator_id...'
+                    'Tournament %s was deleted on Chess-Results.com.',
+                    tournament_plugin_data.tnr,
                 )
-                CRUtils.forget_tournament(self.tournament)
-                return self.upload()
+                CRUtils.forget_tournament(self.tournament, deleted=True)
+                return DeletedFailureCRUploadStatus()
 
             logger.error(error_text)
         else:

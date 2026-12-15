@@ -3,7 +3,7 @@ the Chess-Results.com window opens and before acting on them.
 
 A tournament found deleted, or whose number Chess-Results.com gave to someone
 else's tournament, is forgotten at once, so that its links no longer lead
-there and its next upload creates a new tournament. The other states are kept
+there and an upload by hand creates a new tournament. The other states are kept
 in memory for a while, for the window to show.
 """
 

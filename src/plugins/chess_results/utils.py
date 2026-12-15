@@ -38,6 +38,7 @@ from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
     AccountFailureCRUploadStatus,
     ClaimConflictFailureCRUploadStatus,
+    DeletedFailureCRUploadStatus,
     NotAllowedFailureCRUploadStatus,
     AttachMismatchFailureCRUploadStatus,
     FinishedFailureCRUploadStatus,
@@ -634,6 +635,7 @@ class CRUploadFailureStatusManager(EntityManager[FailureCRUploadStatus]):
             ClaimConflictFailureCRUploadStatus,
             NotAllowedFailureCRUploadStatus,
             AttachMismatchFailureCRUploadStatus,
+            DeletedFailureCRUploadStatus,
         ]
 
 

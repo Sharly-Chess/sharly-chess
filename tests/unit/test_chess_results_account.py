@@ -18,11 +18,15 @@ from data.loader import EventLoader
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
 from plugins.chess_results.chess_results import ChessResultsPlugin
+from plugins.chess_results.chess_results_background_uploader import (
+    CRBackgroundUploader,
+)
 from plugins.chess_results.chess_results_session import ChessResultsSession
 from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
     AttachMismatchFailureCRUploadStatus,
     ClaimConflictFailureCRUploadStatus,
+    DeletedFailureCRUploadStatus,
     NotAllowedFailureCRUploadStatus,
 )
 from plugins.chess_results.chess_results_account import (
@@ -281,11 +285,15 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertIsInstance(status, ClaimConflictFailureCRUploadStatus)
         self.assertEqual(chess_results.getkey_calls, 0)
 
-    def test_a_tournament_deleted_on_chess_results_is_uploaded_as_a_new_one(
+    def test_a_tournament_deleted_on_chess_results_waits_for_an_upload_by_hand(
         self,
     ) -> None:
         self._connect()
         self._set_tnr('555', '4242')
+        tournament = self._load()
+        plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+        plugin_data.auto_upload = True
+        CRUtils.update_tournament_plugin_data(tournament, plugin_data)
         deleted_answer = (
             '<chessresults><result status="ERROR"/><messages>'
             '<message Text="Source-ID (Swiss-Manager Tournaments) not valid"/>'
@@ -293,17 +301,37 @@ class ChessResultsAccountTestCase(TestCase):
         )
         chess_results = _ChessResults(upload_answer=deleted_answer)
         site = _Site(claim=(200, {'data': {'reservation': 'r1', 'creator_id': 4242}}))
-
-        def upload_answer_once(*args: Any, **kwargs: Any) -> Any:
-            response = _ChessResults.post(chess_results, *args, **kwargs)
-            chess_results.upload_answer = None
-            return response
-
-        with patch.object(chess_results, 'post', upload_answer_once):
-            self.assertIsNone(self._upload(self._load(), chess_results, site))
-        self.assertEqual(chess_results.uploaded_keys, ['555', '777'])
+        status = self._upload(self._load(), chess_results, site)
+        self.assertIsInstance(status, DeletedFailureCRUploadStatus)
+        self.assertEqual(chess_results.uploaded_keys, ['555'])
         self.assertEqual(site.deleted, [555])
-        self.assertEqual(CRUtils.get_tournament_plugin_data(self._load()).tnr, '777')
+        plugin_data = CRUtils.get_tournament_plugin_data(self._load())
+        self.assertEqual((plugin_data.tnr, plugin_data.deleted_tnr), (None, '555'))
+
+        chess_results.upload_answer = None
+        uploader = 'plugins.chess_results.chess_results_background_uploader'
+        with (
+            patch(f'{uploader}.NetworkMonitor.connected', return_value=True),
+            patch(f'{uploader}.ChessResultsSession') as session,
+            patch.object(CRBackgroundUploader, 'publish_upload_event'),
+            patch(f'{uploader}.time.sleep'),
+        ):
+            CRBackgroundUploader.upload_tournament(EVENT_ID, self._load().id, True)
+        session.assert_not_called()
+        with EventDatabase(EVENT_ID) as database:
+            stored_event = database.load_stored_event()
+            stored_tournament = database.get_stored_tournament(self._load().id)
+        assert stored_tournament is not None
+        self.assertFalse(
+            CRBackgroundUploader.should_schedule_tournament_upload(
+                stored_event, stored_tournament
+            )
+        )
+
+        self.assertIsNone(self._upload(self._load(), chess_results, site))
+        self.assertEqual(chess_results.uploaded_keys, ['555', '777'])
+        plugin_data = CRUtils.get_tournament_plugin_data(self._load())
+        self.assertEqual((plugin_data.tnr, plugin_data.deleted_tnr), ('777', None))
 
     def test_a_tournament_attached_under_the_wrong_creator_is_not_recreated(
         self,
