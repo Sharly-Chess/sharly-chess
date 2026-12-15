@@ -36,7 +36,7 @@ class _Response:
 
 
 @pytest.mark.parametrize(
-    ('page', 'state'),
+    ('saved_page', 'state'),
     [
         ('deletable', CRTournamentState.DELETABLE),
         ('finished', CRTournamentState.FINISHED),
@@ -45,9 +45,9 @@ class _Response:
     ],
 )
 def test_the_settings_page_tells_the_state_of_the_tournament(
-    page: str, state: CRTournamentState
+    saved_page: str, state: CRTournamentState
 ) -> None:
-    assert read_state(_page(page)) == state
+    assert read_state(_page(saved_page)) == state
 
 
 def test_an_unexpected_page_tells_nothing() -> None:
@@ -116,7 +116,7 @@ def test_a_tournament_is_deleted_with_the_button_of_its_settings_page() -> None:
 
 
 @pytest.mark.parametrize(
-    ('page', 'state'),
+    ('saved_page', 'state'),
     [
         ('finished', CRTournamentState.FINISHED),
         ('deleted', CRTournamentState.DELETED),
@@ -124,8 +124,8 @@ def test_a_tournament_is_deleted_with_the_button_of_its_settings_page() -> None:
     ],
 )
 def test_a_tournament_that_cannot_be_deleted_is_left_alone(
-    page: str, state: CRTournamentState
+    saved_page: str, state: CRTournamentState
 ) -> None:
-    result, session = _delete(page)
+    result, session = _delete(saved_page)
     assert result == state
     assert session.posts == []
