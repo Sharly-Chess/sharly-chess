@@ -322,7 +322,7 @@ def test_a_new_tournament_is_not_uploaded_before_connecting(
 ) -> None:
     page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
     assert ' disabled' in _upload_button(page)
-    assert 'Sign in to Sharly-Chess.com in the Chess-Results.com window' in page
+    assert 'Sign in to Sharly-Chess.com and set the creator' in page
 
     with patch(
         'plugins.chess_results.chess_results_controller.CRBackgroundUploader.schedule_upload'
