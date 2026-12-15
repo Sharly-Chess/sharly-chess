@@ -381,6 +381,8 @@ class ChessResultsController(BaseEventAdminController):
             'cr_suggested_owner_key': cls._suggested_owner_key(event, owners),
             'cr_site_error': site_error,
             'cr_adoption_offered': adoption_offered,
+            'cr_changing': None,
+            'cr_change_error': None,
         }
 
     @staticmethod
@@ -407,12 +409,14 @@ class ChessResultsController(BaseEventAdminController):
         return last_key if last_key in keys else None
 
     @classmethod
-    def _render_account_panel(cls, web_context: CRWebContext) -> Template:
+    def _render_account_panel(
+        cls, web_context: CRWebContext, extra: dict[str, Any] | None = None
+    ) -> Template:
         # The upload buttons of the window depend on the connection, so the
         # tournaments are drawn again with the panel.
         return HTMXTemplate(
             template_name='/chess_results_account_panel.html',
-            context=cls._account_context(web_context),
+            context=cls._account_context(web_context) | (extra or {}),
             re_swap='outerHTML',
             re_target='#cr-account-panel',
             trigger_event='cr-account-changed',
@@ -500,6 +504,98 @@ class ChessResultsController(BaseEventAdminController):
         if not CRUtils.can_connect_linked(event) and not CRUtils.owner_locked(event):
             CRUtils.disconnect(event)
         return self._render_account_panel(CRWebContext(request, reload_event=True))
+
+    @staticmethod
+    def _online_tournaments(
+        event: Event,
+    ) -> list[tuple[Tournament, CRTournamentState]]:
+        """The tournaments of the event still on Chess-Results.com, as
+        Chess-Results.com says of them now; those found gone are forgotten on
+        the way."""
+        found = []
+        for tournament in event.tournaments:
+            if not CRUtils.get_tournament_plugin_data(tournament).tnr:
+                continue
+            state = CRChecks.check(tournament)
+            if CRUtils.get_tournament_plugin_data(tournament).tnr:
+                found.append((tournament, state))
+        return found
+
+    def _render_change_owner(
+        self,
+        request: HTMXRequest,
+        online: list[tuple[Tournament, CRTournamentState]],
+        error: str | None = None,
+    ) -> Template:
+        web_context = CRWebContext(request, reload_event=True)
+        if not online:
+            # Nothing is left on Chess-Results.com under the creator ID: who
+            # the event uploads as can be chosen again.
+            CRUtils.disconnect(web_context.get_admin_event())
+            return self._render_account_panel(CRWebContext(request, reload_event=True))
+        return self._render_account_panel(
+            web_context, {'cr_changing': online, 'cr_change_error': error}
+        )
+
+    @get(
+        path='/chess-results/change-owner/{event_uniq_id:str}',
+        name='chess-results-change-owner',
+    )
+    async def htmx_chess_results_change_owner(self, request: HTMXRequest) -> Template:
+        """Asks Chess-Results.com about the tournaments of the event before
+        changing who it uploads as, since they keep the creator ID they were
+        created under."""
+        event = CRWebContext(request).get_admin_event()
+        if CRUtils.can_connect_linked(event):
+            return self._render_account_panel(CRWebContext(request))
+        return self._render_change_owner(request, self._online_tournaments(event))
+
+    @post(
+        path='/chess-results/change-owner/{event_uniq_id:str}',
+        name='chess-results-change-owner-confirm',
+    )
+    async def htmx_chess_results_change_owner_confirm(
+        self,
+        request: HTMXRequest,
+        data: Annotated[
+            dict[str, str],
+            Body(media_type=RequestEncodingType.URL_ENCODED),
+        ],
+    ) -> Template:
+        """Deletes the tournaments of the event from Chess-Results.com, and
+        forgets the finished ones when that was agreed to, before letting who
+        the event uploads as be chosen again."""
+        event = CRWebContext(request).get_admin_event()
+        if CRUtils.can_connect_linked(event):
+            return self._render_account_panel(CRWebContext(request))
+        keep_finished = WebContext.form_data_to_bool(data, 'keep_finished')
+        failed = False
+        for tournament, state in self._online_tournaments(event):
+            plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+            CRBackgroundUploader.remove_scheduled_upload(tournament)
+            if state == CRTournamentState.DELETABLE:
+                assert plugin_data.tnr and plugin_data.creator_id
+                plugin_data.auto_upload = False
+                CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+                state = delete(plugin_data.tnr, plugin_data.creator_id)
+                if state.gone:
+                    CRUtils.forget_tournament(tournament)
+                    continue
+            if state.gone or (state == CRTournamentState.FINISHED and keep_finished):
+                CRUtils.forget_tournament(tournament)
+                continue
+            failed = True
+        online = self._online_tournaments(event) if failed else []
+        return self._render_change_owner(
+            request,
+            online,
+            _(
+                'Some tournaments are still on Chess-Results.com: who this event '
+                'uploads as cannot be changed yet.'
+            )
+            if online
+            else None,
+        )
 
     @post(
         path='/chess-results/adopt/{event_uniq_id:str}',

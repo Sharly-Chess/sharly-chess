@@ -524,3 +524,61 @@ def test_a_tournament_that_could_not_be_deleted_is_kept(
     with patch(f'{CONTROLLER}.delete', return_value=CRTournamentState.UNKNOWN):
         http.post(DELETE.format(event=EVENT_ID, tournament=tournament.id))
     assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr == '1566767'
+
+
+CHANGE = '/chess-results/change-owner/{event}'
+
+
+def test_who_a_locked_event_uploads_as_is_changed_after_deleting_its_tournaments(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _connect()
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.check', return_value=CRTournamentState.DELETABLE):
+        panel = http.get(CHANGE.format(event=EVENT_ID)).text
+        assert 'deleted from Chess-Results.com' in panel
+        assert 'Delete and choose again' in panel
+        with patch(
+            f'{CONTROLLER}.delete', return_value=CRTournamentState.DELETED
+        ) as delete:
+            http.post(CHANGE.format(event=EVENT_ID))
+    delete.assert_called_once_with('1566767', '46706')
+    event_plugin_data = CRUtils.get_event_plugin_data(EVENT.load())
+    assert event_plugin_data.upload_key is None
+    assert event_plugin_data.owner is None
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr is None
+
+
+def test_a_finished_tournament_is_left_online_only_when_agreed(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _connect()
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.check', return_value=CRTournamentState.FINISHED):
+        panel = http.post(CHANGE.format(event=EVENT_ID)).text
+        assert 'Some tournaments are still on Chess-Results.com' in panel
+        assert CRUtils.get_event_plugin_data(EVENT.load()).upload_key == 'crk_o1'
+
+        http.post(CHANGE.format(event=EVENT_ID), data={'keep_finished': 'on'})
+    assert CRUtils.get_event_plugin_data(EVENT.load()).upload_key is None
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr is None
+
+
+def test_who_the_event_uploads_as_is_not_changed_when_chess_results_cannot_tell(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _connect()
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.check', return_value=CRTournamentState.UNKNOWN):
+        http.post(CHANGE.format(event=EVENT_ID), data={'keep_finished': 'on'})
+    assert CRUtils.get_event_plugin_data(EVENT.load()).upload_key == 'crk_o1'
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr == '1566767'
+
+
+def test_a_locked_event_offers_to_change(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _connect()
+    _uploaded(tournament)
+    panel = http.get(f'/chess-results/account-panel/{EVENT_ID}').text
+    assert 'chess-results/change-owner' in panel

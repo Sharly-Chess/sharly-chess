@@ -39,19 +39,94 @@
                 <strong>{{ cr_owner.name }}</strong>
                 ({{ creator_id_text(cr_owner) }})
             </span>
-            {% if not cr_linked and not cr_owner_locked %}
+            {% if not cr_linked and not cr_changing %}
                 {{ components.button(
                     _('Change'),
                     icon='bi-pencil-fill',
                     size='sm',
                     attrs={
-                        'hx-post': url_for('chess-results-disconnect', event_uniq_id=admin_event.uniq_id),
+                        ('hx-get' if cr_owner_locked else 'hx-post'): url_for(
+                            'chess-results-change-owner' if cr_owner_locked else 'chess-results-disconnect',
+                            event_uniq_id=admin_event.uniq_id,
+                        ),
                         'hx-target': '#cr-account-panel',
                         'hx-swap': 'outerHTML',
+                        'hx-indicator': '#please-wait',
                     },
                 ) }}
             {% endif %}
         </div>
+        {% if cr_changing %}
+            {% set finished = cr_changing | selectattr(1, 'equalto', 'finished') | list %}
+            {% set blocked = cr_changing | rejectattr(1, 'in', ['deletable', 'finished']) | list %}
+            {% call components.note('warning', class='mt-3') %}
+                {% if cr_change_error %}
+                    <p class="mb-2"><strong>{{ cr_change_error }}</strong></p>
+                {% endif %}
+                <p class="mb-2">
+                    {{ _(
+                        'These tournaments are on Chess-Results.com as %(name)s, under a creator ID '
+                        'they keep for good. To upload this event as someone else, they are deleted '
+                        'from Chess-Results.com, and their next upload creates new tournaments.',
+                        name=cr_owner.name,
+                    ) }}
+                </p>
+                <form
+                    hx-post="{{ url_for('chess-results-change-owner-confirm', event_uniq_id=admin_event.uniq_id) }}"
+                    hx-target="#cr-account-panel"
+                    hx-swap="outerHTML"
+                    hx-disabled-elt="find button"
+                    hx-indicator="#please-wait"
+                >
+                    <ul class="mb-2">
+                        {% for online_tournament, state in cr_changing %}
+                            {% set tnr = cr_utils.get_tournament_plugin_data(online_tournament).tnr %}
+                            <li>
+                                {{ online_tournament.name }}
+                                <span class="text-body-secondary">({{ _('No. %(tnr)s', tnr=tnr) }})</span>:
+                                {% if state == 'deletable' %}
+                                    {{ _('deleted from Chess-Results.com') }}
+                                {% elif state == 'finished' %}
+                                    {{ _('finished, it can no longer be deleted and stays on Chess-Results.com as %(name)s', name=cr_owner.name) }}
+                                {% else %}
+                                    {{ _('Chess-Results.com could not be asked about it') }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if finished %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="keep_finished" id="cr-keep-finished" value="on" required />
+                            <label class="form-check-label" for="cr-keep-finished">
+                                {{ _('Leave the finished tournaments on Chess-Results.com as %(name)s, and upload them again as new ones.', name=cr_owner.name) }}
+                            </label>
+                        </div>
+                    {% endif %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {{ components.button(
+                            _('Delete and choose again'),
+                            kind='danger',
+                            icon='delete',
+                            size='sm',
+                            type='submit',
+                            allowed=not blocked,
+                            reason=_('Chess-Results.com could not be asked about every tournament: try again later.'),
+                        ) }}
+                        {{ components.button(
+                            _('Cancel'),
+                            kind='secondary',
+                            icon='cancel',
+                            size='sm',
+                            attrs={
+                                'hx-get': url_for('chess-results-account-panel', event_uniq_id=admin_event.uniq_id),
+                                'hx-target': '#cr-account-panel',
+                                'hx-swap': 'outerHTML',
+                            },
+                        ) }}
+                    </div>
+                </form>
+            {% endcall %}
+        {% endif %}
     {% elif cr_linked %}
         {{ components.button(
             _('Try again'),

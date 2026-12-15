@@ -35,6 +35,9 @@ msgstr "Mise en ligne automatique désactivée"
 msgid "Auto-upload enabled"
 msgstr "Mise en ligne automatique activée"
 
+msgid "Cancel"
+msgstr "Annuler"
+
 msgid "Change"
 msgstr "Changer"
 
@@ -43,6 +46,12 @@ msgstr "Chess-Results"
 
 msgid "Chess-Results.com"
 msgstr "Chess-Results.com"
+
+msgid "Chess-Results.com could not be asked about every tournament: try again later."
+msgstr "Chess-Results.com n'a pas pu être interrogé sur chaque tournoi : réessayez plus tard."
+
+msgid "Chess-Results.com could not be asked about it"
+msgstr "Chess-Results.com n'a pas pu être interrogé"
 
 #, python-format
 msgid "Chess-Results.com could not tell whether tournament %(tnr)s can be deleted. Try again later, or delete it from its settings page on Chess-Results.com."
@@ -89,6 +98,9 @@ msgstr "Identifiant de créateur·ice %(id)s sur Chess-Results.com."
 msgid "Delete"
 msgstr "Supprimer"
 
+msgid "Delete and choose again"
+msgstr "Supprimer et choisir à nouveau"
+
 msgid "Delete from Chess-Results.com"
 msgstr "Supprimer de Chess-Results.com"
 
@@ -120,6 +132,10 @@ msgstr "Dernière mise en ligne"
 #, python-brace-format
 msgid "Last upload attempt failed on {last_attempt_date} at {last_attempt_time} (details: {details})."
 msgstr "La dernière tentative de mise en ligne a échoué le {last_attempt_date} à {last_attempt_time} (détails : {details})."
+
+#, python-format
+msgid "Leave the finished tournaments on Chess-Results.com as %(name)s, and upload them again as new ones."
+msgstr "Laisser les tournois terminés sur Chess-Results.com au nom de %(name)s, et les mettre en ligne à nouveau comme de nouveaux tournois."
 
 #, python-format
 msgid "Me (%(name)s)"
@@ -223,6 +239,9 @@ msgstr "Se connecter à Sharly-Chess.com"
 msgid "Sign in to Sharly-Chess.com and set the creator to upload this tournament."
 msgstr "Connectez-vous à Sharly-Chess.com et définissez le·la créateur·ice pour mettre en ligne ce tournoi."
 
+msgid "Some tournaments are still on Chess-Results.com: who this event uploads as cannot be changed yet."
+msgstr "Des tournois sont encore sur Chess-Results.com : le nom sous lequel cet évènement est mis en ligne ne peut pas encore être changé."
+
 msgid "State:"
 msgstr "État :"
 
@@ -245,6 +264,10 @@ msgstr "Le tournoi sera mis en ligne sur Chess-Results.com comme un nouveau tour
 #, python-brace-format
 msgid "The tournaments of this event are uploaded as {name}."
 msgstr "Les tournois de cet évènement sont mis en ligne au nom de {name}."
+
+#, python-format
+msgid "These tournaments are on Chess-Results.com as %(name)s, under a creator ID they keep for good. To upload this event as someone else, they are deleted from Chess-Results.com, and their next upload creates new tournaments."
+msgstr "Ces tournois sont sur Chess-Results.com au nom de %(name)s, sous un identifiant de créateur·ice qu'ils gardent définitivement. Pour mettre en ligne cet évènement au nom de quelqu'un d'autre, ils sont supprimés de Chess-Results.com, et leur prochaine mise en ligne crée de nouveaux tournois."
 
 #, python-format
 msgid "This event uploads as %(name)s. Sign in to Sharly-Chess.com with an account that can upload as %(name)s to upload a new tournament."
@@ -341,6 +364,13 @@ msgstr "identifiant de créateur·ice %(id)s"
 
 msgid "creator ID given with the first tournament"
 msgstr "identifiant de créateur·ice attribué avec le premier tournoi"
+
+msgid "deleted from Chess-Results.com"
+msgstr "supprimé de Chess-Results.com"
+
+#, python-format
+msgid "finished, it can no longer be deleted and stays on Chess-Results.com as %(name)s"
+msgstr "terminé, il ne peut plus être supprimé et reste sur Chess-Results.com au nom de %(name)s"
 
 msgid "no internet connection"
 msgstr "aucune connection à internet"

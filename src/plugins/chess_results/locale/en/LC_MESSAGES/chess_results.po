@@ -32,6 +32,9 @@ msgstr ""
 msgid "Auto-upload enabled"
 msgstr ""
 
+msgid "Cancel"
+msgstr ""
+
 msgid "Change"
 msgstr ""
 
@@ -39,6 +42,12 @@ msgid "Chess-Results"
 msgstr ""
 
 msgid "Chess-Results.com"
+msgstr ""
+
+msgid "Chess-Results.com could not be asked about every tournament: try again later."
+msgstr ""
+
+msgid "Chess-Results.com could not be asked about it"
 msgstr ""
 
 #, python-format
@@ -86,6 +95,9 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+msgid "Delete and choose again"
+msgstr ""
+
 msgid "Delete from Chess-Results.com"
 msgstr ""
 
@@ -116,6 +128,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Last upload attempt failed on {last_attempt_date} at {last_attempt_time} (details: {details})."
+msgstr ""
+
+#, python-format
+msgid "Leave the finished tournaments on Chess-Results.com as %(name)s, and upload them again as new ones."
 msgstr ""
 
 #, python-format
@@ -220,6 +236,9 @@ msgstr ""
 msgid "Sign in to Sharly-Chess.com and set the creator to upload this tournament."
 msgstr ""
 
+msgid "Some tournaments are still on Chess-Results.com: who this event uploads as cannot be changed yet."
+msgstr ""
+
 msgid "State:"
 msgstr ""
 
@@ -241,6 +260,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "The tournaments of this event are uploaded as {name}."
+msgstr ""
+
+#, python-format
+msgid "These tournaments are on Chess-Results.com as %(name)s, under a creator ID they keep for good. To upload this event as someone else, they are deleted from Chess-Results.com, and their next upload creates new tournaments."
 msgstr ""
 
 #, python-format
@@ -337,6 +360,13 @@ msgid "creator ID %(id)s"
 msgstr ""
 
 msgid "creator ID given with the first tournament"
+msgstr ""
+
+msgid "deleted from Chess-Results.com"
+msgstr ""
+
+#, python-format
+msgid "finished, it can no longer be deleted and stays on Chess-Results.com as %(name)s"
 msgstr ""
 
 msgid "no internet connection"
