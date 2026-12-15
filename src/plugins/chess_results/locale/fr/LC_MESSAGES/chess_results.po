@@ -195,8 +195,8 @@ msgstr "Sharly-Chess.com a refusé la demande."
 msgid "Sign in to Sharly-Chess.com"
 msgstr "Se connecter à Sharly-Chess.com"
 
-msgid "Sign in to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament."
-msgstr "Connectez-vous à Sharly-Chess.com dans la fenêtre Chess-Results.com pour mettre en ligne un nouveau tournoi."
+msgid "Sign in to Sharly-Chess.com and set the creator to upload this tournament."
+msgstr "Connectez-vous à Sharly-Chess.com et définissez le·la créateur·ice pour mettre en ligne ce tournoi."
 
 msgid "State:"
 msgstr "État :"

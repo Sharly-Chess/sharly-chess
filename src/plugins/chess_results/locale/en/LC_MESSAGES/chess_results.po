@@ -192,7 +192,7 @@ msgstr ""
 msgid "Sign in to Sharly-Chess.com"
 msgstr ""
 
-msgid "Sign in to Sharly-Chess.com in the Chess-Results.com window to upload a new tournament."
+msgid "Sign in to Sharly-Chess.com and set the creator to upload this tournament."
 msgstr ""
 
 msgid "State:"
