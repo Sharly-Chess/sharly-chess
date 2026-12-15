@@ -776,6 +776,7 @@ class ChessResultsSession(Session):
                 CRUtils.update_tournament_plugin_data(
                     self.tournament, tournament_plugin_data
                 )
+                CRUtils.account_changed()
                 return None
 
             # GETKEY must be called once only: the number is kept before the
@@ -790,6 +791,7 @@ class ChessResultsSession(Session):
             CRUtils.update_tournament_plugin_data(
                 self.tournament, tournament_plugin_data
             )
+            CRUtils.account_changed()
             CRAccount.record(
                 key,
                 [CRUtils.tournament_record(self.tournament)],

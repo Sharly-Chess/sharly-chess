@@ -376,12 +376,11 @@ class CRUtils:
 
     @classmethod
     def disconnect(cls, event: Event) -> None:
-        """Lets go of the event's key, to connect it again, for the same owner
-        or, before any of its tournaments is on Chess-Results.com, another."""
+        """Lets go of the event's key and of who it uploads as, to choose
+        again; only before any of its tournaments is on Chess-Results.com."""
         event_plugin_data = cls.get_event_plugin_data(event)
         event_plugin_data.upload_key = None
-        if not cls.owner_locked(event):
-            event_plugin_data.set_owner(None)
+        event_plugin_data.set_owner(None)
         cls.update_event_plugin_data(event, event_plugin_data)
 
     @classmethod
@@ -433,7 +432,14 @@ class CRUtils:
         event_plugin_data = cls.get_event_plugin_data(event)
         event_plugin_data.upload_key = None
         cls.update_event_plugin_data(event, event_plugin_data)
-        # The window, if open, offers to sign in again.
+        cls.account_changed()
+
+    @staticmethod
+    def account_changed() -> None:
+        """Redraws the account panel of the Chess-Results.com window, if
+        open: after the event's key is refused, or once whether one of its
+        tournaments is on Chess-Results.com, which locks who it uploads as,
+        may have changed."""
         from web.channels import channels_plugin
 
         if channels_plugin and channels_plugin._pub_queue is not None:
@@ -504,6 +510,7 @@ class CRUtils:
         plugin_data.last_upload_at = None
         plugin_data.upload_failure_id = None
         cls.update_tournament_plugin_data(tournament, plugin_data)
+        cls.account_changed()
 
     @classmethod
     def attach_tournament(cls, tournament: Tournament, tnr: str) -> None:
@@ -544,6 +551,7 @@ class CRUtils:
         plugin_data.last_upload_at = None
         plugin_data.upload_failure_id = None
         cls.update_tournament_plugin_data(tournament, plugin_data)
+        cls.account_changed()
 
     @staticmethod
     def events_attached_by_tnr(except_event_uniq_id: str) -> dict[str, str]:

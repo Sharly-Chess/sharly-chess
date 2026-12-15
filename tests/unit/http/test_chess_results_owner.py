@@ -241,9 +241,42 @@ def test_a_tournament_is_attached_by_its_number_and_let_go(
     assert plugin_data.tnr == '123456'
     assert plugin_data.creator_id
 
+    modal = http.get(
+        f'/chess-results/forget-tournament-modal/{EVENT_ID}/{tournament.id}'
+    )
+    assert modal.status_code == 200
+    assert 'Forget tournament 123456' in modal.text
+
     response = http.post(f'/chess-results/forget-tournament/{EVENT_ID}/{tournament.id}')
     assert response.status_code == 200
     assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr is None
+
+
+def test_who_the_event_uploads_as_stays_once_a_tournament_is_online(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _connect()
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.tnr = '777'
+    plugin_data.creator_id = '4242'
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+
+    panel = http.post(f'/chess-results/disconnect/{EVENT_ID}').text
+    assert 'Chess Club' in panel
+    assert 'chess-results/disconnect' not in panel
+    event_plugin_data = CRUtils.get_event_plugin_data(EVENT.load())
+    assert event_plugin_data.upload_key == 'crk_o1'
+    assert event_plugin_data.owner is not None
+
+
+def test_who_the_event_uploads_as_is_chosen_again_before_any_tournament_is_online(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _connect()
+    http.post(f'/chess-results/disconnect/{EVENT_ID}')
+    event_plugin_data = CRUtils.get_event_plugin_data(EVENT.load())
+    assert event_plugin_data.upload_key is None
+    assert event_plugin_data.owner is None
 
 
 def test_the_tournaments_of_the_owner_are_offered_to_attach(
