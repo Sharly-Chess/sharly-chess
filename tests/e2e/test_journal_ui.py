@@ -64,6 +64,31 @@ def test_a_note_is_added_and_the_entries_filtered(page: Page, event: str):
 
 
 @pytest.mark.e2e
+def test_a_note_is_deleted_once_confirmed(page: Page, event: str):
+    with EventDatabase(event, write=True):
+        journal.record(event, JournalAction.NOTE, text='Appeal on board 1')
+    page.goto(f'/event/{event}/journal')
+    entries = page.get_by_test_id('journal-entry')
+    modal = page.locator('#delete-modal')
+    expect(entries).to_have_count(3)
+    TestUtils.wait_for_htmx_idle(page)
+
+    page.get_by_test_id('journal-note-delete').click()
+    expect(modal).to_contain_text('Appeal on board 1')
+    TestUtils.wait_for_htmx_idle(page)
+    modal.get_by_role('button', name='Cancel').click()
+    expect(modal).to_be_hidden()
+    expect(entries).to_have_count(3)
+
+    page.get_by_test_id('journal-note-delete').click()
+    expect(modal).to_be_visible()
+    TestUtils.wait_for_htmx_idle(page)
+    modal.locator('#delete-button').click()
+    expect(entries).to_have_count(2)
+    expect(page.get_by_test_id('journal-note-delete')).to_have_count(0)
+
+
+@pytest.mark.e2e
 def test_an_entry_written_elsewhere_appears_on_top(page: Page, event: str):
     page.goto(f'/event/{event}/journal')
     entries = page.get_by_test_id('journal-entry')

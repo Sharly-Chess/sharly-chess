@@ -168,6 +168,9 @@ msgstr "Protocole"
 msgid "Publish the documents of an event on a website of your own, for instance the website of your club or of the tournament."
 msgstr "Publiez les documents d’un évènement sur un site web qui vous appartient, par exemple le site de votre club ou du tournoi."
 
+msgid "Remove"
+msgstr "Supprimer"
+
 msgid "Remove document"
 msgstr "Supprimer le document"
 

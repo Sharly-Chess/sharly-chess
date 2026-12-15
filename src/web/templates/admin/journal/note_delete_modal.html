@@ -1,0 +1,20 @@
+{% extends '/admin/common/modal/delete_modal.html' %}
+
+{% block modal_title %}
+    {{ _('Delete the note') }}
+{% endblock %}
+
+{% block object_name %}
+{% endblock %}
+
+{% block form_content %}
+    <p class="text-break mb-0" style="max-width: 30rem;">{{ journal_note.text }}</p>
+{% endblock %}
+
+{% block delete_url %}
+    {{- url_for(
+        'admin-journal-note-delete',
+        event_uniq_id=admin_event.uniq_id,
+        entry_id=journal_note.id,
+    ) -}}
+{% endblock %}

@@ -3478,9 +3478,6 @@ msgstr "Supprimer cette catégorie de Grand Prix ?"
 msgid "Delete this championship."
 msgstr "Supprimer ce Grand Prix."
 
-msgid "Delete this note?"
-msgstr "Supprimer cette remarque ?"
-
 msgid "Delete this rule."
 msgstr "Supprimer cette règle."
 

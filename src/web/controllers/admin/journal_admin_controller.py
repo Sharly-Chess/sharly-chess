@@ -409,6 +409,31 @@ class JournalAdminController(BaseEventAdminController):
         Message.success(request, _('The note has been added to the journal.'))
         return self._render(JournalAdminWebContext(request))
 
+    @staticmethod
+    def _load_note(web_context: JournalAdminWebContext, entry_id: int) -> JournalEntry:
+        entry = load_journal_entry(web_context.get_admin_event().uniq_id, entry_id)
+        if entry is None or not entry.is_note:
+            raise NotFoundException(f'Note [{entry_id}] not found.')
+        return entry
+
+    @get(
+        path='/event/{event_uniq_id:str}/journal/note-delete-modal/{entry_id:int}',
+        name='admin-journal-note-delete-modal',
+    )
+    async def htmx_admin_journal_note_delete_modal(
+        self,
+        request: HTMXRequest,
+        entry_id: FromPath[int],
+    ) -> Template:
+        web_context = JournalAdminWebContext(request)
+        return self._render(
+            web_context,
+            {
+                'modal': 'journal-note-delete',
+                'journal_note': self._load_note(web_context, entry_id),
+            },
+        )
+
     @delete(
         path='/event/{event_uniq_id:str}/journal/note/{entry_id:int}',
         name='admin-journal-note-delete',
@@ -420,9 +445,7 @@ class JournalAdminController(BaseEventAdminController):
         entry_id: FromPath[int],
     ) -> Template:
         web_context = JournalAdminWebContext(request)
-        entry = load_journal_entry(web_context.get_admin_event().uniq_id, entry_id)
-        if entry is None or not entry.is_note:
-            raise NotFoundException(f'Note [{entry_id}] not found.')
+        self._load_note(web_context, entry_id)
         with EventDatabase(web_context.get_admin_event().uniq_id, True) as database:
             database.delete_stored_journal_entry(entry_id)
         Message.success(request, _('The note has been deleted.'))

@@ -36,22 +36,18 @@
         </td>
         <td class="text-end">
             {% if entry.is_note %}
-                {{ components.button(
+                {{ components.modal_button(
+                    url_for(
+                        'admin-journal-note-delete-modal',
+                        event_uniq_id=admin_event.uniq_id,
+                        entry_id=entry.id,
+                    ),
                     _('Delete the note'),
                     kind='link',
                     icon='delete',
                     icon_only=true,
                     size='sm',
-                    attrs={
-                        'hx-delete': url_for(
-                            'admin-journal-note-delete',
-                            event_uniq_id=admin_event.uniq_id,
-                            entry_id=entry.id,
-                        ),
-                        'hx-target': 'body',
-                        'hx-confirm': _('Delete this note?'),
-                        'data-testid': 'journal-note-delete',
-                    },
+                    attrs={'data-testid': 'journal-note-delete'},
                 ) }}
             {% endif %}
         </td>

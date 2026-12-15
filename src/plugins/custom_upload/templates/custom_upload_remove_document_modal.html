@@ -1,0 +1,33 @@
+{% extends '/admin/common/modal/delete_modal.html' %}
+
+{% block modal_title %}
+    {{ _('Remove document') }}
+{% endblock %}
+
+{% block object_name %}
+    {{ _(custom_upload_utils.document_name(admin_event, document)) }}
+{% endblock %}
+
+{% block delete_warning %}{{ _('Remove this document from the upload list?') }}{% endblock %}
+
+{% block delete_url %}
+    {{- url_for(
+        'custom-upload-remove-document',
+        event_uniq_id=admin_event.uniq_id,
+        document_id=document.id,
+    ) -}}
+{% endblock %}
+
+{% block footer_start %}
+    {{ components.button(
+        _('Back'),
+        kind='secondary',
+        icon='back',
+        attrs={
+            'hx-get': url_for('custom-upload-modal', event_uniq_id=admin_event.uniq_id),
+            'hx-target': '#modal-wrapper',
+        },
+    ) }}
+{% endblock %}
+
+{% block delete_label %}{{ _('Remove') }}{% endblock %}

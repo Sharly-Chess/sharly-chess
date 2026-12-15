@@ -3478,9 +3478,6 @@ msgstr ""
 msgid "Delete this championship."
 msgstr ""
 
-msgid "Delete this note?"
-msgstr ""
-
 msgid "Delete this rule."
 msgstr ""
 
