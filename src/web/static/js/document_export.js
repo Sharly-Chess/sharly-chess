@@ -1050,6 +1050,8 @@
     // Post what ``content`` gives to ``url``, then download the file of
     // ``mediaType`` it answers.
     async function exportFile(button, url, content, extension, mediaType) {
+        const errorNote = document.querySelector('.document-export-error');
+        errorNote.hidden = true;
         button.disabled = true;
         try {
             const body = await content();
@@ -1073,7 +1075,8 @@
             link.remove();
             setTimeout(() => URL.revokeObjectURL(link.href), 10000);
         } catch (error) {
-            alert(`${button.dataset.errorMessage}\n${error.message}`);
+            errorNote.textContent = `${button.dataset.errorMessage} (${error.message})`;
+            errorNote.hidden = false;
         } finally {
             button.disabled = false;
         }

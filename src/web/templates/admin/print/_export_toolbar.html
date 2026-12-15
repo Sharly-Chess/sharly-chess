@@ -46,6 +46,14 @@
         line-height: 1.35;
         color: #495057;
     }
+    .document-export-toolbar .document-export-error {
+        margin-top: 2px;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        font-weight: bold;
+        line-height: 1.35;
+        color: #B02A37;
+    }
     .document-export-toolbar .document-export-buttons {
         display: flex;
         flex: 0 0 auto;
@@ -95,6 +103,7 @@
         {% if document_notes %}
             <div class="document-export-notes">{{ document_notes }}</div>
         {% endif %}
+        <div class="document-export-error" role="alert" hidden></div>
     </div>
     <div class="document-export-buttons">
         <button type="button" data-export="print" title="{{ _('Print the document') }}">

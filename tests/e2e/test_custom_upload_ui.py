@@ -23,8 +23,8 @@ def event() -> Iterator[str]:
     loaded = EventLoader().load_event(EVENT_ID)
     plugin_data = CustomUploadUtils.get_event_plugin_data(loaded)
     plugin_data.documents = [
-        ConfiguredDocument(document_id='players', target_filename='first.html'),
-        ConfiguredDocument(document_id='players', target_filename='second.html'),
+        ConfiguredDocument(document_id='player-list', target_filename='first.html'),
+        ConfiguredDocument(document_id='player-list', target_filename='second.html'),
     ]
     CustomUploadUtils.save_event_plugin_data(loaded, plugin_data)
     EventLoader.unload_event(EVENT_ID)
