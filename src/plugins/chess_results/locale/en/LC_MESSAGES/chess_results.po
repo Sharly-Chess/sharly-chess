@@ -84,6 +84,9 @@ msgstr ""
 msgid "Failure"
 msgstr ""
 
+msgid "Finished: it can no longer be changed nor deleted on Chess-Results.com."
+msgstr ""
+
 msgid "For a tournament deleted on Chess-Results.com: the next upload creates a new one."
 msgstr ""
 
@@ -132,6 +135,10 @@ msgstr ""
 
 #, python-format
 msgid "No. %(tnr)s"
+msgstr ""
+
+#, python-format
+msgid "No. %(tnr)s was deleted on Chess-Results.com: the next upload creates a new tournament."
 msgstr ""
 
 #, python-format

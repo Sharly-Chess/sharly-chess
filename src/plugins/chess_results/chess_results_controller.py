@@ -33,6 +33,7 @@ from plugins.chess_results.chess_results_adoption import (
 from plugins.chess_results.chess_results_background_uploader import (
     CRBackgroundUploader,
 )
+from plugins.chess_results.chess_results_checks import CRChecks
 from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
 )
@@ -97,6 +98,7 @@ class CRWebContext(AdminWebContext):
     def template_context(self) -> dict[str, Any]:
         return super().template_context | {
             'cr_utils': CRUtils,
+            'cr_checks': CRChecks,
             'tournament': self.tournament,
             'allowed_tournaments': self.allowed_tournaments,
             'CHESS_RESULTS_UPLOAD_DELAY': CHESS_RESULTS_UPLOAD_DELAY,
@@ -116,6 +118,7 @@ class ChessResultsController(BaseEventAdminController):
         self, request: HTMXRequest
     ) -> Template:
         web_context = CRWebContext(request)
+        CRChecks.check_event_in_background(web_context.get_admin_event())
 
         return HTMXTemplate(
             template_name='/chess_results_upload_modal.html',

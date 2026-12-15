@@ -478,9 +478,10 @@ class CRUtils:
         )
 
     @classmethod
-    def forget_tournament(cls, tournament: Tournament) -> None:
+    def forget_tournament(cls, tournament: Tournament, deleted: bool = False) -> None:
         """Lets go of the tournament on Chess-Results.com, so that the next
-        upload creates a new one.
+        upload creates a new one; `deleted` when it was found deleted there,
+        which the window says until then.
 
         The site is told the old one is gone, so that it leaves the owner's
         list rather than being offered again to the other computers holding
@@ -499,6 +500,7 @@ class CRUtils:
                 CRAccount.mark_deleted(key, plugin_data.tnr)
             except (AccountSiteUnreachableError, AccountRefusedError) as e:
                 logger.info('The site could not be told of the deletion: %s', e)
+        plugin_data.deleted_tnr = plugin_data.tnr if deleted else None
         plugin_data.tnr = None
         plugin_data.creator_id = None
         plugin_data.account_recorded = False
@@ -541,6 +543,7 @@ class CRUtils:
             ) or cls.install_creator_id(create=True)
         plugin_data = cls.get_tournament_plugin_data(tournament)
         plugin_data.tnr = tnr
+        plugin_data.deleted_tnr = None
         plugin_data.creator_id = creator_id
         plugin_data.account_recorded = recorded
         plugin_data.attached_unconfirmed = True
@@ -786,6 +789,9 @@ class ChessResultsTournamentPluginData(PluginData):
     #: Attached by hand to a tournament already on Chess-Results.com, and not
     #: uploaded since: a refusal then means a wrong creator ID, not a deletion.
     attached_unconfirmed: bool = False
+    #: The number of the tournament before it was found deleted on
+    #: Chess-Results.com, until a new one is created.
+    deleted_tnr: str | None = None
 
     @property
     def last_upload_at_str(self) -> str:
@@ -810,6 +816,7 @@ class ChessResultsTournamentPluginData(PluginData):
             upload_failure_id=stored_value.get('upload_failure_id'),
             account_recorded=stored_value.get('account_recorded', False),
             attached_unconfirmed=stored_value.get('attached_unconfirmed', False),
+            deleted_tnr=stored_value.get('deleted_tnr'),
         )
 
     def to_stored_value(self) -> dict[str, Any]:
@@ -828,6 +835,7 @@ class ChessResultsTournamentPluginData(PluginData):
             'upload_failure_id': self.upload_failure_id,
             'account_recorded': self.account_recorded,
             'attached_unconfirmed': self.attached_unconfirmed,
+            'deleted_tnr': self.deleted_tnr,
         }
 
     @classmethod
@@ -854,6 +862,7 @@ class ChessResultsTournamentPluginData(PluginData):
                 plugin_data.upload_failure_id = previous_object.upload_failure_id
                 plugin_data.account_recorded = previous_object.account_recorded
                 plugin_data.attached_unconfirmed = previous_object.attached_unconfirmed
+                plugin_data.deleted_tnr = previous_object.deleted_tnr
             plugin_data.auto_upload = previous_object.auto_upload
         return plugin_data
 

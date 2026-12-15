@@ -5,6 +5,7 @@ Chess-Results by hand, over HTTP."""
 import json
 import os
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
@@ -14,6 +15,8 @@ from litestar.testing import TestClient
 
 from data.tournament import Tournament
 from plugins.chess_results.chess_results_account import CRAccount, CRConnection, CROwner
+from plugins.chess_results.chess_results_check import CRTournamentState
+from plugins.chess_results.chess_results_checks import CRChecks
 from plugins.chess_results.utils import CRUtils
 from tests.unit.http.events import EventUnderTest
 from web.sharly_chess_account import HeldSignIns
@@ -22,6 +25,8 @@ EVENT_ID = 'test-chess-results-account-http'
 TOURNAMENT_NAME = 'open'
 
 EVENT = EventUnderTest(EVENT_ID, TOURNAMENT_NAME)
+
+CHECKS = 'plugins.chess_results.chess_results_checks'
 
 OWNERS: list[dict[str, Any]] = [
     {
@@ -386,3 +391,57 @@ def test_a_tournament_on_chess_results_is_uploaded_without_connecting(
     CRUtils.update_tournament_plugin_data(tournament, plugin_data)
     page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
     assert ' disabled' not in _upload_button(page)
+
+
+def _uploaded(tournament: Tournament, tnr: str = '1566767') -> None:
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.tnr = tnr
+    plugin_data.creator_id = '46706'
+    plugin_data.last_upload_at = datetime.now()
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+
+
+@pytest.mark.parametrize('state', [CRTournamentState.DELETED, CRTournamentState.TAKEN])
+def test_a_tournament_gone_from_chess_results_is_forgotten(
+    http: TestClient, tournament: Tournament, state: CRTournamentState
+) -> None:
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.check', return_value=state):
+        assert CRChecks.check(EVENT.tournament()) == state
+    plugin_data = CRUtils.get_tournament_plugin_data(EVENT.tournament())
+    assert plugin_data.tnr is None
+    assert plugin_data.deleted_tnr == '1566767'
+    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
+    assert 'No. 1566767 was deleted on Chess-Results.com' in page
+
+
+def test_a_finished_tournament_is_kept_and_shown_finished(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.check', return_value=CRTournamentState.FINISHED):
+        CRChecks.check(EVENT.tournament())
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr == '1566767'
+    page = http.get(f'/chess-results/chess-results-upload-results/{EVENT_ID}').text
+    assert 'Finished: it can no longer be changed' in page
+
+
+def test_a_tournament_attached_by_hand_is_not_forgotten_before_its_upload(
+    tournament: Tournament,
+) -> None:
+    _uploaded(tournament)
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.attached_unconfirmed = True
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+    with patch(f'{CHECKS}.check', return_value=CRTournamentState.TAKEN):
+        CRChecks.check(EVENT.tournament())
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr == '1566767'
+
+
+def test_the_tournaments_are_checked_when_the_window_opens(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.CRChecks.check_event_in_background') as check_event:
+        http.get(f'/chess-results/chess-results-upload-modal/{EVENT_ID}')
+    check_event.assert_called_once()

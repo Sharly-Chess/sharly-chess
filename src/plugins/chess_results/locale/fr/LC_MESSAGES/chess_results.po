@@ -87,6 +87,9 @@ msgstr "Chaque tournoi est créé sur Chess-Results.com sous l’identifiant de 
 msgid "Failure"
 msgstr "Échec"
 
+msgid "Finished: it can no longer be changed nor deleted on Chess-Results.com."
+msgstr "Terminé : il ne peut plus être modifié ni supprimé sur Chess-Results.com."
+
 msgid "For a tournament deleted on Chess-Results.com: the next upload creates a new one."
 msgstr "Pour un tournoi supprimé sur Chess-Results.com : la prochaine mise en ligne en crée un nouveau."
 
@@ -136,6 +139,10 @@ msgstr "Non merci"
 #, python-format
 msgid "No. %(tnr)s"
 msgstr "N° %(tnr)s"
+
+#, python-format
+msgid "No. %(tnr)s was deleted on Chess-Results.com: the next upload creates a new tournament."
+msgstr "Le n° %(tnr)s a été supprimé sur Chess-Results.com : la prochaine mise en ligne crée un nouveau tournoi."
 
 #, python-format
 msgid "No. %(tnr)s, creator ID %(id)s"

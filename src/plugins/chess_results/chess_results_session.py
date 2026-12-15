@@ -771,6 +771,7 @@ class ChessResultsSession(Session):
                     claim.tnr,
                 )
                 tournament_plugin_data.tnr = claim.tnr
+                tournament_plugin_data.deleted_tnr = None
                 tournament_plugin_data.creator_id = claim.creator_id
                 tournament_plugin_data.account_recorded = True
                 CRUtils.update_tournament_plugin_data(
@@ -787,6 +788,7 @@ class ChessResultsSession(Session):
                 CHESS_RESULTS_SOURCE, sid, claim.creator_id, self.tournament
             )
             tournament_plugin_data.tnr = tnr
+            tournament_plugin_data.deleted_tnr = None
             tournament_plugin_data.creator_id = claim.creator_id
             CRUtils.update_tournament_plugin_data(
                 self.tournament, tournament_plugin_data

@@ -8,7 +8,7 @@
 <div
     id="upload-results"
     hx-get="{{ url_for('chess-results-upload-results', event_uniq_id=admin_event.uniq_id) }}"
-    hx-trigger="ws:upload-event from:body,ws:upload-event-start from:body,cr-account-changed from:body"
+    hx-trigger="ws:upload-event from:body,ws:upload-event-start from:body,cr-account-changed from:body,ws:chess-results-checked from:body"
     hx-swap="outerHTML"
 >
 <div class="table-responsive">
@@ -95,6 +95,19 @@
                         {% elif owners_known %}
                             <div class="text-body-secondary">{{ _('Not in your Sharly-Chess.com accounts') }}</div>
                         {% endif %}
+                        {% if cr_checks.state(tournament) == 'finished' %}
+                            <div class="text-body-secondary">
+                                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                                {{ _('Finished: it can no longer be changed nor deleted on Chess-Results.com.') }}
+                            </div>
+                        {% endif %}
+                    {% elif plugin_data.deleted_tnr %}
+                        <span class="text-body-secondary">
+                            {{ _(
+                                'No. %(tnr)s was deleted on Chess-Results.com: the next upload creates a new tournament.',
+                                tnr=plugin_data.deleted_tnr,
+                            ) }}
+                        </span>
                     {% else %}
                         <span class="text-body-secondary">{{ _('Not uploaded yet') }}</span>
                     {% endif %}
