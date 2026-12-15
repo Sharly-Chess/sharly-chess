@@ -33,6 +33,7 @@ from plugins.chess_results.chess_results_adoption import (
 from plugins.chess_results.chess_results_background_uploader import (
     CRBackgroundUploader,
 )
+from plugins.chess_results.chess_results_check import CRTournamentState, delete
 from plugins.chess_results.chess_results_checks import CRChecks
 from plugins.chess_results.chess_results_upload_status import (
     AccountRequiredFailureCRUploadStatus,
@@ -562,21 +563,78 @@ class ChessResultsController(BaseEventAdminController):
     # ---------------------------------------------------------------------------------
 
     @get(
-        path='/chess-results/forget-tournament-modal/{event_uniq_id:str}/{tournament_id:int}',
-        name='chess-results-forget-tournament-modal',
+        path='/chess-results/delete-tournament-modal/{event_uniq_id:str}/{tournament_id:int}',
+        name='chess-results-delete-tournament-modal',
         guards=[ActionGuard(AuthAction.VIEW_TOURNAMENTS_TAB)],
     )
-    async def htmx_chess_results_forget_tournament_modal(
+    async def htmx_chess_results_delete_tournament_modal(
         self,
         request: HTMXRequest,
         tournament_id: FromPath[int],
     ) -> Template:
+        web_context = CRWebContext(request, tournament_id)
+        tournament = web_context.get_tournament()
+        tnr = CRUtils.get_tournament_plugin_data(tournament).tnr
+        state = CRChecks.check(tournament)
         return HTMXTemplate(
-            template_name='/chess_results_forget_tournament_modal.html',
+            template_name='/chess_results_delete_tournament_modal.html',
             re_target='#modal-wrapper',
             trigger_event='modal_opened',
             after='settle',
-            context=CRWebContext(request, tournament_id).template_context,
+            context=web_context.template_context
+            | {
+                'cr_tnr': tnr,
+                'cr_state': state,
+                'cr_forgotten': not CRUtils.get_tournament_plugin_data(tournament).tnr,
+            },
+        )
+
+    @post(
+        path='/chess-results/delete-tournament/{event_uniq_id:str}/{tournament_id:int}',
+        name='chess-results-delete-tournament',
+        guards=[ActionGuard(AuthAction.VIEW_TOURNAMENTS_TAB)],
+    )
+    async def htmx_chess_results_delete_tournament(
+        self,
+        request: HTMXRequest,
+        tournament_id: FromPath[int],
+    ) -> Template:
+        web_context = CRWebContext(request, tournament_id)
+        tournament = web_context.get_tournament()
+        CRBackgroundUploader.remove_scheduled_upload(tournament)
+        plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+        tnr = plugin_data.tnr
+        if tnr and plugin_data.creator_id:
+            plugin_data.auto_upload = False
+            CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+            state = delete(tnr, plugin_data.creator_id)
+            if state.gone:
+                CRUtils.forget_tournament(tournament)
+                Message.success(
+                    request,
+                    _(
+                        'Tournament {tnr} was deleted from Chess-Results.com: the '
+                        'next upload creates a new tournament.'
+                    ).format(tnr=tnr),
+                )
+            elif state == CRTournamentState.FINISHED:
+                Message.error(
+                    request,
+                    _(
+                        'Tournament {tnr} is finished: Chess-Results.com no longer '
+                        'lets it be deleted.'
+                    ).format(tnr=tnr),
+                )
+            else:
+                Message.error(
+                    request,
+                    _(
+                        'Tournament {tnr} could not be deleted from Chess-Results.com: '
+                        'try again later, or delete it from its settings page.'
+                    ).format(tnr=tnr),
+                )
+        return TournamentAdminController._admin_event_tournaments_render(
+            TournamentAdminWebContext(request)
         )
 
     @post(

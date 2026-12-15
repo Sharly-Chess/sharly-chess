@@ -44,6 +44,14 @@ msgstr "Chess-Results"
 msgid "Chess-Results.com"
 msgstr "Chess-Results.com"
 
+#, python-format
+msgid "Chess-Results.com could not tell whether tournament %(tnr)s can be deleted. Try again later, or delete it from its settings page on Chess-Results.com."
+msgstr "Chess-Results.com n'a pas pu dire si le tournoi %(tnr)s peut être supprimé. Réessayez plus tard, ou supprimez-le depuis sa page de configuration sur Chess-Results.com."
+
+#, python-format
+msgid "Chess-Results.com does not know tournament %(tnr)s under creator ID %(id)s. Forget it if it was attached to the wrong tournament: the next upload then creates a new one."
+msgstr "Chess-Results.com ne connaît pas le tournoi %(tnr)s sous l'identifiant de créateur·ice %(id)s. Oubliez-le s'il a été rattaché au mauvais tournoi : la prochaine mise en ligne en crée alors un nouveau."
+
 #, python-brace-format
 msgid "Chess-Results.com only displays {max} tie-breaks. However, the rankings remain the same as in Sharly Chess."
 msgstr "Chess-Results.com n'affiche que {max} départages. Cependant, le classement reste le même  que dans Sharly Chess."
@@ -78,6 +86,16 @@ msgstr "Identifiant de créateur·ice %(id)s"
 msgid "Creator ID %(id)s on Chess-Results.com."
 msgstr "Identifiant de créateur·ice %(id)s sur Chess-Results.com."
 
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete from Chess-Results.com"
+msgstr "Supprimer de Chess-Results.com"
+
+#, python-format
+msgid "Delete tournament %(tnr)s from Chess-Results.com? Its page disappears from Chess-Results.com, automatic upload is turned off, and the next upload creates a new tournament with a new address."
+msgstr "Supprimer le tournoi %(tnr)s de Chess-Results.com ? Sa page disparaît de Chess-Results.com, la mise en ligne automatique est désactivée, et la prochaine mise en ligne crée un nouveau tournoi, à une nouvelle adresse."
+
 msgid "E.g.: €1000 in prizes, FIDE rated, 2 byes 1/2 possible."
 msgstr "Exemple : 1000 € de prix, homologué FIDE, 2 exemptions à 0,5 point possibles."
 
@@ -90,18 +108,8 @@ msgstr "Échec"
 msgid "Finished: it can no longer be changed nor deleted on Chess-Results.com."
 msgstr "Terminé : il ne peut plus être modifié ni supprimé sur Chess-Results.com."
 
-msgid "For a tournament deleted on Chess-Results.com: the next upload creates a new one."
-msgstr "Pour un tournoi supprimé sur Chess-Results.com : la prochaine mise en ligne en crée un nouveau."
-
 msgid "Forget"
 msgstr "Oublier"
-
-msgid "Forget the Chess-Results.com tournament"
-msgstr "Oublier le tournoi Chess-Results.com"
-
-#, python-format
-msgid "Forget tournament %(tnr)s on Chess-Results.com? The next upload creates a new tournament with a new address. Delete the old one on Chess-Results.com if it is still there."
-msgstr "Oublier le tournoi %(tnr)s sur Chess-Results.com ? La prochaine mise en ligne crée un nouveau tournoi, à une nouvelle adresse. Supprimez l'ancien sur Chess-Results.com s'il y est encore."
 
 msgid "Give the number of the tournament, the one in its address (chess-results.com/tnr123456.aspx):"
 msgstr "Indiquez le numéro du tournoi, celui de son adresse (chess-results.com/tnr123456.aspx) :"
@@ -193,6 +201,10 @@ msgstr "Enregistrer"
 msgid "Scan to access the tournament on Chess-Results.com."
 msgstr "Scannez pour accéder au tournoi sur le site Chess-Results.com."
 
+#, python-format
+msgid "Settings page of tournament %(tnr)s"
+msgstr "Page de configuration du tournoi %(tnr)s"
+
 msgid "Sharly-Chess.com could not be asked who this event uploads as."
 msgstr "Sharly-Chess.com n’a pas pu indiquer au nom de qui cet évènement est mis en ligne."
 
@@ -245,6 +257,14 @@ msgstr "Cet évènement est mis en ligne au nom de {name} : connectez-vous avec
 msgid "Tournament"
 msgstr "Tournoi"
 
+#, python-format
+msgid "Tournament %(tnr)s is finished: Chess-Results.com no longer lets it be changed nor deleted. You can forget it: it stays on Chess-Results.com as it is, and the next upload creates a new tournament."
+msgstr "Le tournoi %(tnr)s est terminé : Chess-Results.com ne permet plus de le modifier ni de le supprimer. Vous pouvez l'oublier : il reste tel quel sur Chess-Results.com, et la prochaine mise en ligne crée un nouveau tournoi."
+
+#, python-format
+msgid "Tournament %(tnr)s is no longer on Chess-Results.com: it has been forgotten, and the next upload creates a new tournament."
+msgstr "Le tournoi %(tnr)s n'est plus sur Chess-Results.com : il a été oublié, et la prochaine mise en ligne crée un nouveau tournoi."
+
 msgid "Tournament has been modified since the last upload."
 msgstr "Le tournoi a été modifié depuis la dernière mise en ligne."
 
@@ -262,6 +282,18 @@ msgstr "La mise en ligne du tournoi a échoué, consultez Menu > Transfert de do
 
 msgid "Tournament upload has been planned."
 msgstr "La mise en ligne du tournoi a été planifiée."
+
+#, python-brace-format
+msgid "Tournament {tnr} could not be deleted from Chess-Results.com: try again later, or delete it from its settings page."
+msgstr "Le tournoi {tnr} n'a pas pu être supprimé de Chess-Results.com : réessayez plus tard, ou supprimez-le depuis sa page de configuration."
+
+#, python-brace-format
+msgid "Tournament {tnr} is finished: Chess-Results.com no longer lets it be deleted."
+msgstr "Le tournoi {tnr} est terminé : Chess-Results.com ne permet plus de le supprimer."
+
+#, python-brace-format
+msgid "Tournament {tnr} was deleted from Chess-Results.com: the next upload creates a new tournament."
+msgstr "Le tournoi {tnr} a été supprimé de Chess-Results.com : la prochaine mise en ligne crée un nouveau tournoi."
 
 msgid "Transfer"
 msgstr "Transfert"

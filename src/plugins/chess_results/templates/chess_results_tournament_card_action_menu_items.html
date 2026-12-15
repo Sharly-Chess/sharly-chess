@@ -32,13 +32,12 @@
         ) }}
         {% if chess_results_tnr %}
             {{ components.menu_item(
-                _('Forget the Chess-Results.com tournament'),
-                icon='bi-arrow-counterclockwise',
+                _('Delete from Chess-Results.com'),
+                icon='delete',
                 allowed=client.can_publish_results,
                 reason=_('You are not allowed to publish results.'),
-                tooltip=_('For a tournament deleted on Chess-Results.com: the next upload creates a new one.'),
                 url=url_for(
-                    'chess-results-forget-tournament-modal',
+                    'chess-results-delete-tournament-modal',
                     event_uniq_id=admin_event.uniq_id,
                     tournament_id=tournament.id
                 ),

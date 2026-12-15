@@ -246,11 +246,13 @@ def test_a_tournament_is_attached_by_its_number_and_let_go(
     assert plugin_data.tnr == '123456'
     assert plugin_data.creator_id
 
-    modal = http.get(
-        f'/chess-results/forget-tournament-modal/{EVENT_ID}/{tournament.id}'
-    )
+    with patch(f'{CHECKS}.check', return_value=CRTournamentState.TAKEN):
+        modal = http.get(
+            f'/chess-results/delete-tournament-modal/{EVENT_ID}/{tournament.id}'
+        )
     assert modal.status_code == 200
-    assert 'Forget tournament 123456' in modal.text
+    assert 'Chess-Results.com does not know tournament 123456' in modal.text
+    assert 'chess-results/forget-tournament' in modal.text
 
     response = http.post(f'/chess-results/forget-tournament/{EVENT_ID}/{tournament.id}')
     assert response.status_code == 200
@@ -445,3 +447,80 @@ def test_the_tournaments_are_checked_when_the_window_opens(
     with patch(f'{CHECKS}.CRChecks.check_event_in_background') as check_event:
         http.get(f'/chess-results/chess-results-upload-modal/{EVENT_ID}')
     check_event.assert_called_once()
+
+
+DELETE_MODAL = '/chess-results/delete-tournament-modal/{event}/{tournament}'
+DELETE = '/chess-results/delete-tournament/{event}/{tournament}'
+CONTROLLER = 'plugins.chess_results.chess_results_controller'
+
+
+@pytest.mark.parametrize(
+    ('state', 'text', 'action'),
+    [
+        (
+            CRTournamentState.DELETABLE,
+            'Delete tournament 1566767',
+            'delete-tournament/',
+        ),
+        (
+            CRTournamentState.FINISHED,
+            'Tournament 1566767 is finished',
+            'forget-tournament/',
+        ),
+        (
+            CRTournamentState.UNKNOWN,
+            'could not tell whether tournament 1566767',
+            'forget-tournament/',
+        ),
+        (
+            CRTournamentState.DELETED,
+            'Tournament 1566767 is no longer on Chess-Results.com',
+            None,
+        ),
+    ],
+)
+def test_the_delete_modal_follows_what_chess_results_says(
+    http: TestClient,
+    tournament: Tournament,
+    state: CRTournamentState,
+    text: str,
+    action: str | None,
+) -> None:
+    _uploaded(tournament)
+    with patch(f'{CHECKS}.check', return_value=state):
+        page = http.get(
+            DELETE_MODAL.format(event=EVENT_ID, tournament=tournament.id)
+        ).text
+    assert text in page
+    if action:
+        assert f'chess-results/{action}' in page
+    else:
+        assert 'hx-post' not in page
+
+
+def test_a_tournament_is_deleted_from_chess_results_and_forgotten(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _uploaded(tournament)
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.auto_upload = True
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+    with patch(
+        f'{CONTROLLER}.delete', return_value=CRTournamentState.DELETED
+    ) as delete:
+        response = http.post(DELETE.format(event=EVENT_ID, tournament=tournament.id))
+    assert response.status_code == 200
+    delete.assert_called_once_with('1566767', '46706')
+    plugin_data = CRUtils.get_tournament_plugin_data(EVENT.tournament())
+    assert plugin_data.tnr is None
+    assert plugin_data.deleted_tnr is None
+    assert not plugin_data.auto_upload
+
+
+def test_a_tournament_that_could_not_be_deleted_is_kept(
+    http: TestClient, tournament: Tournament
+) -> None:
+    _uploaded(tournament)
+    with patch(f'{CONTROLLER}.delete', return_value=CRTournamentState.UNKNOWN):
+        http.post(DELETE.format(event=EVENT_ID, tournament=tournament.id))
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr == '1566767'
