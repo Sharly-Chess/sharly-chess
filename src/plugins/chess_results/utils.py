@@ -197,14 +197,10 @@ class CRUtils:
 
     @classmethod
     def tournament_private_url(cls, tournament: Tournament) -> str:
+        from plugins.chess_results.chess_results_check import settings_url
+
         plugin_data = cls.get_tournament_plugin_data(tournament)
-        tnr = plugin_data.tnr
-        tnr_sec = cls.encrypt(str(tnr))
-        creator_id_sec = cls.encrypt(plugin_data.creator_id or '')
-        return (
-            f'https://chess-results.com/Stammdaten.aspx?&art=1&lan=1&tabkey=26&'
-            f'key1={tnr}&luser_sec={creator_id_sec}&tnr_sec={tnr_sec}'
-        )
+        return settings_url(str(plugin_data.tnr), plugin_data.creator_id or '')
 
     @staticmethod
     def update_tournament_plugin_data(
