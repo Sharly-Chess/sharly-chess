@@ -842,25 +842,31 @@ def generate_tournament_file(
     was built from, so the same tournament can be asked for again."""
     from data.input_output.tournament_exporters import Trf26TournamentExporter
     from data.loader import EventLoader
+    from data.snapshot_worker import SnapshotScheduler, suppress_snapshots
 
     generator = RandomTournamentGenerator(seed)
     uniq_id = EventLoader().get_unused_event_uniq_id('generator')
     EventDatabase(uniq_id).create()
+    # The event is a scratch file deleted below: an automatic snapshot of it
+    # would be of no use, and on Windows the worker copying it while it is
+    # deleted makes the deletion fail.
     try:
-        if settings.team_event or settings.teams or settings.players_per_team:
-            with EventDatabase(uniq_id, write=True) as database:
-                stored_event = database.load_stored_event()
-                stored_event.event_type = EventType.TEAM
-                database.update_stored_event(stored_event)
+        with suppress_snapshots(uniq_id):
+            if settings.team_event or settings.teams or settings.players_per_team:
+                with EventDatabase(uniq_id, write=True) as database:
+                    stored_event = database.load_stored_event()
+                    stored_event.event_type = EventType.TEAM
+                    database.update_stored_event(stored_event)
+                EventLoader.unload_event(uniq_id)
+            tournament_id = generator.generate(settings, uniq_id)
             EventLoader.unload_event(uniq_id)
-        tournament_id = generator.generate(settings, uniq_id)
-        EventLoader.unload_event(uniq_id)
-        event = EventLoader().load_event(uniq_id)
-        tournament = event.tournaments_by_id[tournament_id]
-        exporter = Trf26TournamentExporter()
-        output_file.parent.mkdir(parents=True, exist_ok=True)
-        with open(output_file, 'w', encoding=exporter.file_encoding) as file:
-            exporter.dump_to_file(file, tournament)
+            event = EventLoader().load_event(uniq_id)
+            tournament = event.tournaments_by_id[tournament_id]
+            exporter = Trf26TournamentExporter()
+            output_file.parent.mkdir(parents=True, exist_ok=True)
+            with open(output_file, 'w', encoding=exporter.file_encoding) as file:
+                exporter.dump_to_file(file, tournament)
     finally:
+        SnapshotScheduler.forget(uniq_id)
         EventDatabase(uniq_id).file.unlink(missing_ok=True)
     return generator.seed
