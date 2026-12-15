@@ -131,6 +131,22 @@ def test_connecting_asks_the_site_for_the_chess_results_scope(
     assert urlparse(query['redirect_uri'][0]).path == '/account/callback'
 
 
+def test_the_window_opens_again_back_from_signing_in(
+    http: TestClient, tournament: Tournament
+) -> None:
+    modal_url = f'/chess-results/chess-results-upload-modal/{EVENT_ID}'
+    event_url = f'/event/{EVENT_ID}'
+    # The event page sends the browser on to one of its tabs: the window to
+    # open goes with it.
+    response = http.get(
+        event_url, params={'open_modal': modal_url}, follow_redirects=False
+    )
+    assert response.status_code in (302, 303, 307)
+    location = urlparse(response.headers['location'])
+    assert location.path != event_url
+    assert parse_qs(location.query)['open_modal'] == [modal_url]
+
+
 def test_the_window_offers_to_connect_the_event(
     http: TestClient, tournament: Tournament
 ) -> None:
