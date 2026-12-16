@@ -1412,7 +1412,7 @@ class PlayerAdminController(BaseEventAdminController):
     @get(
         path='/player-delete-modal/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-delete-modal',
-        guards=[PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.DELETE_PLAYERS)],
     )
     async def htmx_admin_player_delete_modal(
         self,
