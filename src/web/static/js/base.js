@@ -811,6 +811,14 @@ htmx.onLoad(initInlineSelect2);
 // the page is never drawn without them.
 document.addEventListener('htmx:afterSwap', () => initInlineSelect2(document.body));
 
+// Show an error among the messages of the page, as those of the server are.
+function showErrorMessage(text) {
+    const template = document.getElementById('error-message-template');
+    const message = template.content.cloneNode(true);
+    message.querySelector('.error-message-text').textContent = text;
+    document.getElementById('messages').prepend(message);
+}
+
 async function downloadFile(el, formId) {
     const url = new URL(el.dataset.exportUrl, window.location.origin);
 
@@ -858,7 +866,8 @@ async function downloadFile(el, formId) {
         htmx.swap(target, html, { swapStyle });
     } catch (err) {
         console.error('Export failed', err);
-        alert('Export failed: ' + err.message);
+        const { downloadError } = document.getElementById('error-message-template').dataset;
+        showErrorMessage(`${downloadError} (${err.message})`);
     }
 }
 

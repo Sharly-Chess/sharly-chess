@@ -3478,9 +3478,6 @@ msgstr ""
 msgid "Delete this championship."
 msgstr ""
 
-msgid "Delete this note?"
-msgstr ""
-
 msgid "Delete this rule."
 msgstr ""
 
@@ -11638,6 +11635,9 @@ msgid "The event will be replaced by this backup."
 msgstr ""
 
 msgid "The features your federation, your software or your events need can be added to Sharly Chess as a plugin."
+msgstr ""
+
+msgid "The file could not be downloaded."
 msgstr ""
 
 msgid "The file had to be completed to be imported, and the pairing engine paired the rounds with what was filled in. A wrong assumption can make a round differ:"

@@ -1,10 +1,11 @@
 import asyncio
 from typing import Annotated, Any
 
-from litestar import get, patch, post
+from litestar import delete, get, patch, post
 from litestar.enums import RequestEncodingType
 from litestar.params import Body, FromPath
 from litestar.response import Template
+from litestar.status_codes import HTTP_200_OK
 from litestar_htmx import HTMXRequest, HTMXTemplate
 
 from common.i18n import _
@@ -348,10 +349,36 @@ class CustomUploadAdminEventController(BaseEventAdminController):
         reloaded_web_context = BaseEventAdminWebContext(request, reload_event=True)
         return self._render_upload_modal(reloaded_web_context)
 
-    @post(
+    @get(
+        path='/custom-upload/remove-document-modal/{event_uniq_id:str}/{document_id:str}',
+        name='custom-upload-remove-document-modal',
+        guards=[EventGuard(), ActionGuard(AuthAction.PUBLISH_RESULTS)],
+    )
+    async def htmx_admin_custom_upload_remove_document_modal(
+        self,
+        request: HTMXRequest,
+        document_id: FromPath[str],
+    ) -> Template:
+        web_context = BaseEventAdminWebContext(request)
+        document = CustomUploadUtils.get_document(
+            web_context.get_admin_event(), document_id
+        )
+        if not document:
+            return self._render_upload_modal(web_context)
+        return HTMXTemplate(
+            template_name='custom_upload_remove_document_modal.html',
+            context=web_context.template_context | {'document': document},
+            re_target='#modal-wrapper',
+            re_swap='innerHTML',
+            trigger_event='modal_opened',
+            after='settle',
+        )
+
+    @delete(
         path='/custom-upload/remove-document/{event_uniq_id:str}/{document_id:str}',
         name='custom-upload-remove-document',
         guards=[EventGuard(), ActionGuard(AuthAction.PUBLISH_RESULTS)],
+        status_code=HTTP_200_OK,
     )
     async def htmx_admin_custom_upload_remove_document(
         self,
@@ -367,7 +394,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
         CustomUploadUtils.save_event_plugin_data(event, plugin_data)
 
         reloaded_web_context = BaseEventAdminWebContext(request, reload_event=True)
-        return self._render_upload_results(reloaded_web_context)
+        return self._render_upload_modal(reloaded_web_context)
 
     # ---------------------------------------------------------------------------------
     # Upload
