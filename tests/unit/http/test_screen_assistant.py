@@ -331,6 +331,7 @@ def test_the_assistant_creates_a_screen_per_tournament(
     event = reload_event()
     screens = event.sorted_basic_screens_by_screen_type[screen_type.value]
     assert len(screens) == 2
+    assert tournament.id is not None and other.id is not None
     assert sorted(
         screen_set.tournament.id
         for screen in screens
@@ -455,6 +456,7 @@ def test_the_assistant_creates_one_screen_per_tournament_behind_a_menu(
         screen.stored_screen is not None and screen.stored_screen.accepts_input
         for screen in screens
     )
+    assert tournament.id is not None and other.id is not None
     assert sorted(
         screen_set.tournament.id
         for screen in screens
