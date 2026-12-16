@@ -165,3 +165,16 @@ class TestImageScreenFormBackground:
             expect(alert).to_be_visible()
             alert.locator('.btn-close').click()
             expect(alert).to_be_hidden()
+
+    def test_a_colour_that_cannot_be_read_is_said_under_the_field(self, page: Page):
+        """The error is shown under the colour, and goes once another image
+        is given."""
+        page.route('**/screen-image-color/**', lambda route: route.fulfill(body=''))
+        modal = self._open_creation_form(page)
+        modal.locator('[name="background_image"]').fill(IMAGE_URL)
+        error = modal.locator('.background-color-from-image-error')
+        expect(error).to_be_hidden()
+        modal.locator('#background-color-from-image').click()
+        expect(error).to_be_visible()
+        modal.locator('[name="background_image"]').fill(f'{IMAGE_URL}?other')
+        expect(error).to_be_hidden()

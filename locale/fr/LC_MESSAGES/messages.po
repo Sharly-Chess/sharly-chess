@@ -3523,9 +3523,6 @@ msgstr "Supprimer cette catégorie de Grand Prix ?"
 msgid "Delete this championship."
 msgstr "Supprimer ce Grand Prix."
 
-msgid "Delete this note?"
-msgstr "Supprimer cette remarque ?"
-
 msgid "Delete this rule."
 msgstr "Supprimer cette règle."
 
@@ -11746,6 +11743,9 @@ msgstr "L'évènement va être remplacé par cette sauvegarde."
 
 msgid "The features your federation, your software or your events need can be added to Sharly Chess as a plugin."
 msgstr "Les fonctionnalités dont votre fédération, votre logiciel ou vos évènements ont besoin peuvent être ajoutées à Sharly Chess sous forme de plugin."
+
+msgid "The file could not be downloaded."
+msgstr "Le fichier n'a pas pu être téléchargé."
 
 msgid "The file had to be completed to be imported, and the pairing engine paired the rounds with what was filled in. A wrong assumption can make a round differ:"
 msgstr "Le fichier a dû être complété pour être importé, et le moteur d'appariement a apparié les rondes avec ce qui a été ajouté. Une hypothèse erronée peut expliquer qu'une ronde diffère :"

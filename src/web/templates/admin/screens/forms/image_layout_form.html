@@ -32,6 +32,9 @@
             append=from_image_button,
             data=data, errors=errors
         ) }}
+        <div class="background-color-from-image-error form-text invalid-feedback" role="alert">
+            {{ _('The background colour cannot be set from this image.') }}
+        </div>
     </div>
 </div>
 <script>
@@ -45,6 +48,7 @@
         const useDefault = fields.querySelector('[name="background_color_checkbox"]');
         const color = fields.querySelector('[name="background_color"]');
         const fromImage = fields.querySelector('#background-color-from-image');
+        const fromImageError = fields.querySelector('.background-color-from-image-error');
         const preview = form.querySelector('#background-image-preview');
         const urlInput = form.querySelector('[name="background_image"]');
         const upload = form.querySelector('[name="background_image_upload"]');
@@ -56,6 +60,7 @@
         // A blurred background makes no use of a colour: nothing to choose,
         // nothing to read from the image, and nothing to lay the preview on.
         const apply = () => {
+            fromImageError.classList.remove('d-block');
             const image = given();
             blurred.disabled = !image;
             useDefault.disabled = !image || blurred.checked;
@@ -90,6 +95,7 @@
             if (blurred.checked || !(uploaded || url)) {
                 return;
             }
+            fromImageError.classList.remove('d-block');
             const response = await fetch(fromImage.dataset.url, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -100,7 +106,7 @@
             });
             const read = response.ok ? (await response.text()).trim() : '';
             if (!read) {
-                alert({{ _('The background colour cannot be set from this image.') | tojson }});
+                fromImageError.classList.add('d-block');
                 return;
             }
             useDefault.checked = false;

@@ -125,10 +125,9 @@
                             size='sm',
                             icon_only=true,
                             attrs={
-                                'hx-post': url_for('custom-upload-remove-document', event_uniq_id=admin_event.uniq_id, document_id=document.id),
-                                'hx-target': '#upload-results',
-                                'hx-swap': 'outerHTML',
-                                'hx-confirm': _('Remove this document from the upload list?'),
+                                'hx-get': url_for('custom-upload-remove-document-modal', event_uniq_id=admin_event.uniq_id, document_id=document.id),
+                                'hx-target': '#modal-wrapper',
+                                'hx-indicator': '#please-wait',
                             },
                         ) }}
                         {{ components.button(

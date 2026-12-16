@@ -164,6 +164,9 @@ msgstr ""
 msgid "Publish the documents of an event on a website of your own, for instance the website of your club or of the tournament."
 msgstr ""
 
+msgid "Remove"
+msgstr ""
+
 msgid "Remove document"
 msgstr ""
 

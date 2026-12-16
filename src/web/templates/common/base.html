@@ -99,6 +99,13 @@
                         </div>
                     {% endif %}
 
+                    {# The message shown by showErrorMessage(). #}
+                    <template id="error-message-template" data-download-error="{{ _('The file could not be downloaded.') }}">
+                        {% with message='<span class="error-message-text"></span>', type='error', auto_remove=false %}
+                            {% include '/common/alert.html' %}
+                        {% endwith %}
+                    </template>
+
                     <div id="backup-message"></div>
 
                     <div id="refresh-message"></div>
