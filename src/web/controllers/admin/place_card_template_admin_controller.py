@@ -27,7 +27,12 @@ from data.print_documents.place_cards.content import (
     parse_content,
     serialize_content,
 )
+from data.print_documents.place_cards.items import (
+    COLOUR_SQUARE_SIZES,
+    PlaceCardColourSquare,
+)
 from data.print_documents.place_cards.template import PlaceCardTemplate
+from data.print_documents.place_cards.wording import colour_letters
 from utils.file import image_file_inline_url
 from utils.fonts import system_font_families
 from web.controllers.admin.base_admin_controller import (
@@ -274,8 +279,15 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 group(
                     _('Board'),
                     [
-                        (_('Board number'), '{{ board.number }}'),
-                        (_('Table'), '{{ board.table }}'),
+                        (
+                            _('Board number (3.1 in a team match)'),
+                            '{{ board.full_number }}',
+                        ),
+                        (
+                            _('Board number without the table'),
+                            '{{ board.number }}',
+                        ),
+                        (_('Table of the team match'), '{{ board.table }}'),
                     ],
                 )
             )
@@ -284,7 +296,15 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 group(
                     _('Pairing'),
                     [
-                        (_('Board number'), '{{ pairing.number }}'),
+                        (
+                            _('Board number (3.1 in a team match)'),
+                            '{{ pairing.full_number }}',
+                        ),
+                        (
+                            _('Board number without the table'),
+                            '{{ pairing.number }}',
+                        ),
+                        (_('Table of the team match'), '{{ pairing.table }}'),
                         (_('Round'), '{{ pairing.round }}'),
                         (_('Round date'), '{{ pairing.round_date }}'),
                         (_('Round time'), '{{ pairing.round_time }}'),
@@ -336,6 +356,11 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 ]
         return []
 
+    @staticmethod
+    def _has_colour_squares(type_id: str) -> bool:
+        """Whether the cards stand for the two players of a board."""
+        return type_id in ('board', 'pairing')
+
     @classmethod
     def _props_context(
         cls, template_id: str, section: str, mode: str | None = None
@@ -349,6 +374,7 @@ class PlaceCardTemplateAdminController(BaseAdminController):
             'kind': data['kind'],
             'field_tokens': cls._field_tokens(template.type.static_id()),
             'gender_subjects': cls._gender_subjects(template.type.static_id()),
+            'square_letters': colour_letters(template.language),
             'plural_categories': [
                 {'key': key, 'example': example}
                 for key, example in plural_categories(template.language)
@@ -445,6 +471,9 @@ class PlaceCardTemplateAdminController(BaseAdminController):
             | {
                 'field_tokens': self._field_tokens(template.type.static_id()),
                 'examples': examples,
+                'has_colour_squares': self._has_colour_squares(
+                    template.type.static_id()
+                ),
                 'template_name': template.name,
                 'admin_tab': PLACE_CARD_ADMIN_TAB,
             }
@@ -496,6 +525,21 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 updates['width'] = width if width is None or width > 0 else None
             # Height is always derived from the width and the image's aspect ratio.
             updates['height'] = None
+        elif kind == 'square':
+            square = WebContext.form_data_to_str(data, 'square')
+            updates['square'] = 'second' if square == 'second' else 'first'
+            size = num('size')
+            if size is not _SKIP and (size is None or size > 0):
+                updates['size'] = size
+            no_text = WebContext.form_data_to_bool(data, 'no_text')
+            updates['no_text'] = True if no_text else None
+            if not no_text:
+                for field in ('white_text', 'black_text'):
+                    updates[field] = WebContext.form_data_to_str(data, field) or None
+            updates['bold'] = WebContext.form_data_to_bool(data, 'bold')
+            updates['font_family'] = (
+                WebContext.form_data_to_str(data, 'font_family') or None
+            )
         else:
             # The content builder posts its parts as a JSON array; serialise them
             # back to the Jinja string stored on the item.
@@ -580,6 +624,12 @@ class PlaceCardTemplateAdminController(BaseAdminController):
             'border_color': (item.border_color if item else '') or '',
             'border_width': cls._fmt(item.border_width) if item else '',
             'image': raw.get('image', ''),
+            'square': raw.get('square', ''),
+            'size': raw.get('size', ''),
+            'default_size': cls._fmt(COLOUR_SQUARE_SIZES[template.unit]),
+            'white_text': raw.get('white_text', ''),
+            'black_text': raw.get('black_text', ''),
+            'no_text': isinstance(item, PlaceCardColourSquare) and item.no_text,
             # A legacy max_width shows in the single width control (it becomes a
             # fixed width on the next save).
             'width': raw.get('width', '') or raw.get('max_width', ''),
@@ -883,11 +933,13 @@ class PlaceCardTemplateAdminController(BaseAdminController):
         ],
     ) -> Template:
         template_id = template_id.strip('/')
-        kind = (
-            'image' if WebContext.form_data_to_str(data, 'kind') == 'image' else 'text'
-        )
+        kind = WebContext.form_data_to_str(data, 'kind')
         side = WebContext.form_data_to_str(data, 'side')
-        section = PlaceCardTemplateEditor.add_default_item(template_id, kind, side=side)
+        section = PlaceCardTemplateEditor.add_default_item(
+            template_id,
+            kind if kind in ('image', 'square') else 'text',
+            side=side,
+        )
         return self._render_canvas(template_id, data, select_section=section)
 
     @post(path='/place-card-undo/{template_id:path}', name='place-card-undo')

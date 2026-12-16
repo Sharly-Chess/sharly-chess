@@ -851,6 +851,9 @@ msgstr ""
 msgid "A value is expected."
 msgstr ""
 
+msgid "A white or black square with the letter of the colour of one of the two players"
+msgstr ""
+
 msgid "A whole percentage between 0 and 100 is expected."
 msgstr ""
 
@@ -1973,6 +1976,12 @@ msgstr ""
 msgid "Board number"
 msgstr ""
 
+msgid "Board number (3.1 in a team match)"
+msgstr ""
+
+msgid "Board number without the table"
+msgstr ""
+
 msgid "Board numbers:"
 msgstr ""
 
@@ -2668,6 +2677,9 @@ msgstr ""
 msgid "Colour rule"
 msgstr ""
 
+msgid "Colour square"
+msgstr ""
+
 msgid "Colours"
 msgstr ""
 
@@ -3301,6 +3313,9 @@ msgstr ""
 msgid "Default sets can't be deleted."
 msgstr ""
 
+msgid "Default size"
+msgstr ""
+
 msgid "Default timer settings"
 msgstr ""
 
@@ -3774,10 +3789,10 @@ msgstr ""
 msgid "Drag to reorder the rule."
 msgstr ""
 
-msgid "Drag to set the manual order."
+msgid "Drag to resize"
 msgstr ""
 
-msgid "Drag to set width"
+msgid "Drag to set the manual order."
 msgstr ""
 
 msgid "Draw"
@@ -4711,6 +4726,9 @@ msgid "First name"
 msgstr ""
 
 msgid "First pairing:"
+msgstr ""
+
+msgid "First player"
 msgstr ""
 
 msgid "First player:"
@@ -7195,6 +7213,9 @@ msgstr ""
 msgid "No teams in this tournament."
 msgstr ""
 
+msgid "No text"
+msgstr ""
+
 msgid "No tie-break decides this drawn game. Add the \"Manual\" tie-break to hold a play-off."
 msgstr ""
 
@@ -7494,6 +7515,9 @@ msgid "Number (2-sided, tournament on back)"
 msgstr ""
 
 msgid "Number (tournament on front)"
+msgstr ""
+
+msgid "Number and colours"
 msgstr ""
 
 msgid "Number of W/M per team:"
@@ -10323,6 +10347,9 @@ msgstr ""
 msgid "Searching…"
 msgstr ""
 
+msgid "Second player"
+msgstr ""
+
 msgid "Second team"
 msgstr ""
 
@@ -11153,6 +11180,9 @@ msgstr ""
 msgid "Table numbers:"
 msgstr ""
 
+msgid "Table of the team match"
+msgstr ""
+
 msgid "Tablets menu"
 msgstr ""
 
@@ -11408,6 +11438,12 @@ msgstr ""
 msgid "Text colour"
 msgstr ""
 
+msgid "Text if black"
+msgstr ""
+
+msgid "Text if white"
+msgstr ""
+
 msgctxt "thursday"
 msgid "Th"
 msgstr ""
@@ -11656,6 +11692,9 @@ msgid "The final report of the tournament, with the games corrected for the rati
 msgstr ""
 
 msgid "The finishing position counted (e.g. 1 counts first places)."
+msgstr ""
+
+msgid "The first player is White, or the player of the first team in a team match."
 msgstr ""
 
 #, python-brace-format

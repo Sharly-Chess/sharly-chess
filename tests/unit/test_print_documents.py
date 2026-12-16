@@ -2,6 +2,7 @@
 
 import inspect
 import math
+import re
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from typing import Any
@@ -18,6 +19,7 @@ from data.columns.column import ColumnUsage
 from data.event import Event
 from data.loader import EventLoader
 from data.pairings.molter import StandardMolterVariation
+from data.pairings.scheveningen import ScheveningenPairingSystem
 from data.pairings.variations import BergerTeamRoundRobinVariation
 from data.print_documents import documents
 from data.print_documents.documents import PrintDocument
@@ -28,9 +30,11 @@ from data.print_documents.managers import (
 from data.print_documents import options
 from data.print_documents.options import ArbiterNormForm, PrintOption
 from data.print_documents.page_layout import css_string, page_number_content
-from data.print_documents.place_cards.data import PlaceCardTournament
+from data.print_documents.place_cards.data import PlaceCardBoard, PlaceCardTournament
 from data.print_documents.place_cards.editor import PlaceCardTemplateEditor
-from data.print_documents.place_cards.types import PairingCardType
+from data.print_documents.place_cards.items import PlaceCardColourSquare
+from data.print_documents.place_cards.template import PlaceCardTemplate
+from data.print_documents.place_cards.types import BoardCardType, PairingCardType
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
 from plugins.custom_upload.custom_upload_uploader import CustomUploadUploader
@@ -44,7 +48,14 @@ from database.sqlite.event.event_store import (
 )
 from tests.test_config import TestUtils
 from utils.date_time import format_date, format_time
-from utils.enum import EventType, PlayerRatingType, PlayerTitle, Result, RoleType
+from utils.enum import (
+    BoardColor,
+    EventType,
+    PlayerRatingType,
+    PlayerTitle,
+    Result,
+    RoleType,
+)
 from web.controllers.admin.event_documents_controller import EventDocumentsController
 from web.controllers.base_controller import WebContext
 
@@ -852,3 +863,178 @@ def test_pages_have_a_footer_except_the_cards(event: Event):
 def test_css_strings_escape_quotes_and_backslashes():
     assert css_string('Open "A" \\ 2026') == '"Open \\000022A\\000022 \\00005c 2026"'
     assert page_number_content() == ('"Page " counter(page) " of " counter(pages)')
+
+
+def _board_colours(tournament: Tournament) -> list[tuple[int | str, int, str, str]]:
+    return [
+        (
+            board.table,
+            board.number,
+            board.first.color_background,
+            board.second.color_background,
+        )
+        for board in BoardCardType.boards(tournament)
+    ]
+
+
+@pytest.mark.unit
+def test_board_cards_of_an_individual_event_have_white_on_the_left(event: Event):
+    tournament = event.tournaments_by_name[TOURNAMENT_NAME]
+    sides = {(left, right) for _t, _n, left, right in _board_colours(tournament)}
+    assert sides == {('#fff', '#000')}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ('pattern', 'lefts'),
+    [
+        (None, ['#fff', '#000']),
+        ('BW', ['#000', '#fff']),
+        ('WW', ['#fff', '#fff']),
+    ],
+)
+def test_board_cards_of_a_team_event_follow_the_colour_pattern(
+    team_event: Event,
+    monkeypatch: pytest.MonkeyPatch,
+    pattern: str | None,
+    lefts: list[str],
+):
+    tournament = team_event.tournaments_by_name[TOURNAMENT_NAME]
+    monkeypatch.setattr(tournament.stored_tournament, 'color_pattern', pattern)
+    opposite = {'#fff': '#000', '#000': '#fff'}
+    assert _board_colours(tournament) == [
+        (table, index + 1, left, opposite[left])
+        for table in range(1, TEAM_COUNT // 2 + 1)
+        for index, left in enumerate(lefts)
+    ]
+
+
+@pytest.mark.unit
+def test_board_cards_show_no_colour_when_it_changes_between_rounds(
+    team_event: Event, monkeypatch: pytest.MonkeyPatch
+):
+    tournament = team_event.tournaments_by_name[TOURNAMENT_NAME]
+    monkeypatch.setattr(tournament, 'pairing_system', ScheveningenPairingSystem())
+    boards = BoardCardType.boards(tournament)
+    assert boards
+    assert {board.first.color + board.second.color for board in boards} == {''}
+
+
+@pytest.mark.unit
+def test_the_back_of_a_board_card_swaps_the_colours():
+    """The back of a folded card is read from across the table."""
+    template = PlaceCardTemplate.load('board_04_number_colours')
+    board = BoardCardType.preview_boards()[0]
+    items = {item.id: item for item in template.items}
+    back_item = items['first_colour'].mirror(template.type.mirror_rotate)
+    render_options: dict[str, Any] = {
+        'event': None,
+        'tournament': None,
+        'board': board,
+    }
+    front = items['first_colour'].render_html(**render_options)
+    back = back_item.render_html(**render_options)
+    assert 'background-color: #fff' in front and 'background-color: #000' not in front
+    assert 'background-color: #000' in back and 'background-color: #fff' not in back
+
+
+def _square(**settings: Any) -> PlaceCardColourSquare:
+    template_id = PlaceCardTemplateEditor.create('Square', 'board')
+    section = PlaceCardTemplateEditor.add_default_item(template_id, 'square')
+    PlaceCardTemplateEditor.patch_item(template_id, section, settings)
+    item = PlaceCardTemplate.load(template_id).items[0]
+    assert isinstance(item, PlaceCardColourSquare)
+    return item
+
+
+def _square_texts(item: PlaceCardColourSquare, board: PlaceCardBoard) -> list[str]:
+    """The text shown by a square, then the one it keeps room for."""
+    html = item.render_html(event=None, tournament=None, board=board)  # type: ignore[arg-type]
+    shown = re.findall(r'<span>(.*?)</span>', html)
+    hidden = re.findall(r'<span style="visibility: hidden;".*?>(.*?)</span>', html)
+    return shown + hidden
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ('settings', 'texts'),
+    [
+        ({}, ('W', 'B')),
+        ({'white_text': 'White'}, ('White', 'B')),
+        ({'white_text': '<b>', 'black_text': '&'}, ('&lt;b&gt;', '&amp;')),
+        ({'white_text': 'White', 'no_text': True}, ('', '')),
+    ],
+)
+def test_the_text_of_a_colour_square(settings: dict[str, Any], texts: tuple[str, str]):
+    white, black = texts
+    left, right = _square(**settings), _square(**settings, square='second')
+    board = PlaceCardBoard(1, first_colour=BoardColor.WHITE)
+    assert _square_texts(left, board) == [white, black]
+    assert _square_texts(right, board) == [black, white]
+
+
+@pytest.mark.unit
+def test_a_colour_square_put_on_the_back_keeps_its_player():
+    board = PlaceCardBoard(1, first_colour=BoardColor.WHITE)
+    assert _square_texts(_square(side='back'), board) == ['W', 'B']
+
+
+@pytest.mark.unit
+def test_a_colour_square_without_colour_is_left_out():
+    html = _square().render_html(
+        event=None,  # type: ignore[arg-type]
+        tournament=None,  # type: ignore[arg-type]
+        board=PlaceCardBoard(1),
+    )
+    assert 'background-color' not in html
+
+
+@pytest.mark.unit
+def test_cards_of_a_team_match_are_numbered_by_table_and_board(team_event: Event):
+    tournament = team_event.tournaments_by_name[TOURNAMENT_NAME]
+    expected = ['1.1', '1.2', '2.1', '2.2']
+    assert [b.full_number for b in BoardCardType.boards(tournament)] == expected
+    assert [p.full_number for p in PairingCardType.pairings(tournament, 1)] == expected
+
+
+@pytest.mark.unit
+def test_cards_of_an_individual_event_are_numbered_by_board(event: Event):
+    tournament = event.tournaments_by_name[TOURNAMENT_NAME]
+    boards = BoardCardType.boards(tournament)
+    pairings = PairingCardType.pairings(tournament, 1)
+    assert [b.full_number for b in boards] == [str(b.number) for b in boards]
+    assert [p.full_number for p in pairings] == [str(p.number) for p in pairings]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    'template_id', ['board_04_number_colours', 'pairing_01_standard']
+)
+def test_the_editor_examples_include_boards_of_a_team_match(template_id: str):
+    template = PlaceCardTemplate.load(template_id)
+    for example, number in enumerate(['1', '2', '3.1', '3.2']):
+        assert number in template.example_label(example)
+        assert f'>{number}</div>' in template.editor_card_html(example)
+
+
+@pytest.mark.unit
+def test_the_template_preview_follows_the_type_of_the_event():
+    template = PlaceCardTemplate.load('board_01_number')
+    assert '3.1' in template.preview(team_match=True)
+    assert '3.1' not in template.preview()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ('card_type', 'field'), [('board', 'board.table'), ('pairing', 'pairing.table')]
+)
+def test_the_editor_dims_the_table_on_an_individual_example(card_type: str, field: str):
+    template_id = PlaceCardTemplateEditor.create('Table', card_type)
+    section = PlaceCardTemplateEditor.add_default_item(template_id, 'text')
+    PlaceCardTemplateEditor.patch_item(
+        template_id, section, {'text': '{{ ' + field + ' }}'}
+    )
+    template = PlaceCardTemplate.load(template_id)
+    dimmed = '<span class="pc-empty-placeholder">3</span>'
+    assert dimmed in template.editor_card_html(0)
+    assert 'pc-empty-placeholder' not in template.editor_card_html(2)

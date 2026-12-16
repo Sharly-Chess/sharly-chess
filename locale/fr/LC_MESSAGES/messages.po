@@ -851,6 +851,9 @@ msgstr "Une valeur comprise entre 0 et {max} est attendue."
 msgid "A value is expected."
 msgstr "Une valeur est attendue."
 
+msgid "A white or black square with the letter of the colour of one of the two players"
+msgstr "Une case blanche ou noire avec la lettre de la couleur de l'un·e des deux joueur·euses"
+
 msgid "A whole percentage between 0 and 100 is expected."
 msgstr "Un pourcentage entier entre 0 et 100 est attendu."
 
@@ -1973,6 +1976,12 @@ msgstr "L'échiquier n'est pas le même que celui de l'adversaire."
 msgid "Board number"
 msgstr "Numéro d'échiquier"
 
+msgid "Board number (3.1 in a team match)"
+msgstr "Numéro d'échiquier (3.1 dans un match par équipes)"
+
+msgid "Board number without the table"
+msgstr "Numéro d'échiquier sans la table"
+
 msgid "Board numbers:"
 msgstr "Numéros des échiquiers :"
 
@@ -2668,6 +2677,9 @@ msgstr "Motif des couleurs :"
 msgid "Colour rule"
 msgstr "Règle des couleurs"
 
+msgid "Colour square"
+msgstr "Case de couleur"
+
 msgid "Colours"
 msgstr "Couleurs"
 
@@ -3301,6 +3313,9 @@ msgstr "Prix par défaut"
 msgid "Default sets can't be deleted."
 msgstr "Les ensembles par défaut ne peuvent être supprimés."
 
+msgid "Default size"
+msgstr "Taille par défaut"
+
 msgid "Default timer settings"
 msgstr "Paramètres par défaut des chronomètres"
 
@@ -3774,11 +3789,11 @@ msgstr "Glisser pour réordonner la catégorie."
 msgid "Drag to reorder the rule."
 msgstr "Glissez pour réordonner la règle."
 
+msgid "Drag to resize"
+msgstr "Faites glisser pour redimensionner"
+
 msgid "Drag to set the manual order."
 msgstr "Glissez pour définir l'ordre manuel."
-
-msgid "Drag to set width"
-msgstr "Faites glisser pour définir la largeur"
 
 msgid "Draw"
 msgstr "Nulle"
@@ -4712,6 +4727,9 @@ msgstr "Prénom"
 
 msgid "First pairing:"
 msgstr "Premier appariement :"
+
+msgid "First player"
+msgstr "Premier·e joueur·euse"
 
 msgid "First player:"
 msgstr "Premier·e joueur·euse :"
@@ -7195,6 +7213,9 @@ msgstr "Aucune équipe"
 msgid "No teams in this tournament."
 msgstr "Aucune équipe dans ce tournoi."
 
+msgid "No text"
+msgstr "Sans texte"
+
 msgid "No tie-break decides this drawn game. Add the \"Manual\" tie-break to hold a play-off."
 msgstr "Aucun départage ne tranche cette partie nulle. Ajoutez le départage « Manuel » pour organiser un barrage."
 
@@ -7495,6 +7516,9 @@ msgstr "Numéro (double-face, tournoi au dos)"
 
 msgid "Number (tournament on front)"
 msgstr "Numéro (tournoi devant)"
+
+msgid "Number and colours"
+msgstr "Numéro et couleurs"
 
 msgid "Number of W/M per team:"
 msgstr "Nombre de F/H par équipe :"
@@ -10325,6 +10349,9 @@ msgstr "Recherche de mises à jour…"
 msgid "Searching…"
 msgstr "Recherche en cours…"
 
+msgid "Second player"
+msgstr "Second·e joueur·euse"
+
 msgid "Second team"
 msgstr "Seconde équipe"
 
@@ -11155,6 +11182,9 @@ msgstr "Numéro de table"
 msgid "Table numbers:"
 msgstr "Numéros des tables :"
 
+msgid "Table of the team match"
+msgstr "Table du match par équipes"
+
 msgid "Tablets menu"
 msgstr "Menu des tablettes"
 
@@ -11410,6 +11440,12 @@ msgstr "Alignement du texte"
 msgid "Text colour"
 msgstr "Couleur du texte"
 
+msgid "Text if black"
+msgstr "Si noirs"
+
+msgid "Text if white"
+msgstr "Si blancs"
+
 msgctxt "thursday"
 msgid "Th"
 msgstr "Je"
@@ -11659,6 +11695,9 @@ msgstr "Le rapport final du tournoi, avec les parties corrigées pour le rapport
 
 msgid "The finishing position counted (e.g. 1 counts first places)."
 msgstr "La place à l'arrivée comptée (p. ex. 1 compte les premières places)."
+
+msgid "The first player is White, or the player of the first team in a team match."
+msgstr "Le·la premier·e joueur·euse a les Blancs, ou appartient à la première équipe dans un match par équipes."
 
 #, python-brace-format
 msgid "The first round is ignored."

@@ -7,6 +7,12 @@
             height: 100%;
             overflow: hidden;
             box-sizing: border-box;
+            background-color: white;
+        }
+        .cards-wrapper {
+            position: absolute;
+            top: {{ bleed }};
+            left: {{ bleed }};
         }
         .cards-wrapper {
             transform: scale(0.5);
@@ -41,5 +47,5 @@
 <iframe
     title="{{ _('Preview') }}"
     srcdoc="{{ pc | forceescape }}"
-    style="width: {{ card_width }}; max-width: 100%; height: auto; aspect-ratio: {{ card_width | replace(unit, '') }} / {{ card_height | replace(unit, '') }};"
+    style="display: block; width: {{ card_width }}; max-width: 100%; height: auto; aspect-ratio: {{ card_width | replace(unit, '') }} / {{ card_height | replace(unit, '') }};"
 ></iframe>

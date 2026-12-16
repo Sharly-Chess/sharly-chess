@@ -802,6 +802,7 @@
 
 .tooltip-inner.place-card-template {
     max-width: none;
+    padding: .5rem;
 }
 
 .focus-honey-pot {

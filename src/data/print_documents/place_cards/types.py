@@ -18,7 +18,7 @@ from data.print_documents.place_cards.data import (
 from data.tournament import Tournament
 from utils import Utils
 from utils.entity import IdentifiableEntity
-from utils.enum import PlayerRatingType, PlayerGender, PlayerTitle
+from utils.enum import BoardColor, PlayerRatingType, PlayerGender, PlayerTitle
 
 if TYPE_CHECKING:
     from data.print_documents import PrintOption
@@ -404,7 +404,7 @@ class BoardCardType(PlaceCardType):
     def get_random_board(
         cls,
     ) -> PlaceCardBoard:
-        return PlaceCardBoard(random.randint(1, 99))
+        return PlaceCardBoard(random.randint(1, 99), first_colour=BoardColor.WHITE)
 
     @classmethod
     def boards(
@@ -424,15 +424,26 @@ class BoardCardType(PlaceCardType):
             tables = (
                 sorted(board_numbers) if board_numbers else range(1, table_count + 1)
             )
+            # Team A sits on the left, as on the pairings and match sheets.
+            has_fixed_colours = tournament.pairing_system.uses_colour_pattern
             return [
-                PlaceCardBoard(board_number, table=table)
+                PlaceCardBoard(
+                    board_number,
+                    table=table,
+                    first_colour=tournament.team_a_colour(board_number - 1)
+                    if has_fixed_colours
+                    else None,
+                )
                 for table in tables
                 for board_number in range(1, boards_per_match + 1)
             ]
         if board_numbers:
-            return [PlaceCardBoard(board_number) for board_number in board_numbers]
+            return [
+                PlaceCardBoard(board_number, first_colour=BoardColor.WHITE)
+                for board_number in board_numbers
+            ]
         return [
-            PlaceCardBoard(board_number)
+            PlaceCardBoard(board_number, first_colour=BoardColor.WHITE)
             for board_number in sorted(
                 [
                     tournament.first_board_number + number

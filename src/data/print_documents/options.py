@@ -1236,7 +1236,9 @@ class PlaceCardTemplatePrintOption(PrintOption[str | None]):
                 {
                     'id': place_card_template.id,
                     'name': place_card_template.name,
-                    'tooltip': place_card_template.preview(),
+                    'tooltip': place_card_template.preview(
+                        team_match=bool(self.event and self.event.is_team_event)
+                    ),
                 }
                 for place_card_template in place_card_templates
             ]

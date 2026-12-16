@@ -1,0 +1,24 @@
+type = "board"
+name = "{{ _('Number and colours') }}"
+creator = "Sharly Chess <support@sharly-chess.com>"
+
+[number]
+text = "{{ board.full_number }}"
+font_size = 56.0
+bold = true
+h_align = "center"
+v_align = "middle"
+
+[first_colour]
+square = "first"
+size = 13.3
+bold = true
+h_align = "left"
+v_align = "middle"
+
+[second_colour]
+square = "second"
+size = 13.3
+bold = true
+h_align = "right"
+v_align = "middle"

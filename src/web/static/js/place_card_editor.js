@@ -115,7 +115,8 @@
 
     function observeHost() {
         const host = document.getElementById('pc-canvas-host');
-        if (!host || resizeObserver || typeof ResizeObserver === 'undefined') return;
+        if (resizeObserver) resizeObserver.disconnect();
+        if (!host || typeof ResizeObserver === 'undefined') return;
         resizeObserver = new ResizeObserver(function () { reflow(); });
         resizeObserver.observe(host);
         // The sidebar width changes when compact mode is toggled; the host is
@@ -663,15 +664,43 @@
         if (el) el.style.display = 'none';
     }
 
+    // Follow the pointer pressed on *element* until it is released. The press
+    // always ends, whatever takes the release away: a menu, another window, the
+    // element leaving the page.
+    const PRESS_ENDS = ['pointerup', 'pointercancel', 'lostpointercapture'];
+    function followPointer(element, event, onMove, onEnd) {
+        try { element.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+        function move(ev) {
+            if (ev.buttons === 0) end();
+            else onMove(ev);
+        }
+        function end() {
+            element.removeEventListener('pointermove', move);
+            PRESS_ENDS.forEach(function (name) { element.removeEventListener(name, end); });
+            onEnd();
+        }
+        element.addEventListener('pointermove', move);
+        PRESS_ENDS.forEach(function (name) { element.addEventListener(name, end); });
+    }
+    // A press of the main button, not one opening a menu.
+    function isMainPress(event) {
+        return event.button === 0 && !event.ctrlKey;
+    }
+
     // -------------------------------------------------------- width resize
 
-    // The selected item that carries a width (text and image), or null. The
-    // width resize knob attaches to these.
-    function selectedTextItem(canvas) {
+    // The field the resize knob fills: the width of a text or image, the size
+    // of a colour square.
+    function sizeInput() {
+        return document.querySelector('#pc-width, #pc-square-size');
+    }
+
+    // The selected item, or null.
+    function selectedItem(canvas) {
         const section = canvas && canvas.dataset.selected;
         if (!section) return null;
         const wrap = canvas.querySelector('.pc-edit-item[data-section="' + section + '"]');
-        if (!wrap || (wrap.dataset.kind !== 'text' && wrap.dataset.kind !== 'image')) return null;
+        if (!wrap) return null;
         return { wrap: wrap, item: wrap.querySelector('.card-item') };
     }
 
@@ -679,7 +708,7 @@
     function positionResizeHandle(canvas) {
         const handle = document.getElementById('pc-resize-handle');
         if (!handle) return;
-        const sel = canvas && selectedTextItem(canvas);
+        const sel = canvas && selectedItem(canvas);
         if (!sel || !sel.item || resizing) return;
         const rect = sel.item.getBoundingClientRect();
         const edgeX = sel.wrap.dataset.hAlign === 'right' ? rect.left : rect.right;
@@ -695,8 +724,9 @@
     }
 
     function startResize(event) {
+        if (!isMainPress(event)) return;
         const canvas = canvasEl();
-        const sel = canvas && selectedTextItem(canvas);
+        const sel = canvas && selectedItem(canvas);
         if (!sel || !sel.item) return;
         event.preventDefault();
         event.stopPropagation();
@@ -707,40 +737,46 @@
         const ppu = pxPerUnit(unit);
         const wrap = sel.wrap;
         const anchor = wrap.dataset.hAlign;
+        // The text of a colour square scales with it, and sizes it.
+        const square = wrap.dataset.kind === 'square';
+        const startFont = parseFloat(getComputedStyle(item).fontSize);
+        const startHeight = item.getBoundingClientRect().height / scale / ppu;
         const startWidth = item.getBoundingClientRect().width / scale / ppu;
         const startX = event.clientX;
-        const input = document.getElementById('pc-width');
+        const input = sizeInput();
+        const decimals = unit === 'in' ? 2 : 1;
         const handle = event.currentTarget;
-        try { handle.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+        let moved = false;
 
         function onMove(ev) {
             let delta = (ev.clientX - startX) / scale / ppu;
             if (anchor === 'right') delta = -delta;   // handle is on the left edge
             else if (anchor === 'center') delta *= 2; // grows symmetrically
-            const width = Math.max(1, startWidth + delta);
-            item.style.width = width.toFixed(1) + unit;
-            if (input) input.value = width.toFixed(1);
-            wrap.dataset.width = width.toFixed(1); // outline -> solid, live
+            moved = true;
+            const ratio = Math.max(0, startWidth + delta) / startWidth;
+            const size = Math.max(unit === 'in' ? 0.05 : 1,
+                (square ? startHeight : startWidth) * ratio).toFixed(decimals);
+            if (square) item.style.fontSize = (startFont * size / startHeight) + 'px';
+            else item.style.width = size + unit;
+            if (input) input.value = size;
+            wrap.dataset.width = size; // outline -> solid, live
             handle.classList.add('pc-set');
             handle.style.left = ev.clientX + 'px';
             const badge = document.getElementById('pc-drag-badge');
             if (badge) {
-                badge.textContent = '↔ ' + width.toFixed(1) + unit;
+                badge.textContent = '↔ ' + size + unit;
                 badge.style.left = (ev.clientX + 14) + 'px';
                 badge.style.top = (ev.clientY + 14) + 'px';
                 badge.style.display = 'block';
             }
         }
         function onUp() {
-            handle.removeEventListener('pointermove', onMove);
-            handle.removeEventListener('pointerup', onUp);
             resizing = false;
             hideBadge();
             const form = document.getElementById('pc-props-form');
-            if (form) onItemPatch(form); // persist width + re-render
+            if (form && moved) onItemPatch(form); // persist the size + re-render
         }
-        handle.addEventListener('pointermove', onMove);
-        handle.addEventListener('pointerup', onUp);
+        followPointer(handle, event, onMove, onUp);
     }
 
     // All the items overlapping the pointer, topmost first (the event only
@@ -753,6 +789,7 @@
     }
 
     function startDrag(event, canvas, item) {
+        if (!isMainPress(event)) return;
         if (event.button !== undefined && event.button !== 0) return;
         event.preventDefault();
         // Overlapping-item handling: if the already-selected item is under the
@@ -800,7 +837,6 @@
         const startX = event.clientX, startY = event.clientY;
         let dx = 0, dy = 0, moved = false;
         item.classList.add('pc-dragging');
-        try { item.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
 
         function liveOffset(a) {
             const hEl = document.getElementById('pc-h-pos');
@@ -830,8 +866,6 @@
             liveOffset(a);
         }
         function onUp() {
-            item.removeEventListener('pointermove', onMove);
-            item.removeEventListener('pointerup', onUp);
             item.classList.remove('pc-dragging');
             hideBadge();
             if (!moved) {
@@ -863,8 +897,7 @@
             postForm(canvas.dataset.moveUrl, params)
                 .then(function (h) { swapCanvas(h, true); });
         }
-        item.addEventListener('pointermove', onMove);
-        item.addEventListener('pointerup', onUp);
+        followPointer(item, event, onMove, onUp);
     }
 
     // --------------------------------------------------------------- canvas
@@ -948,12 +981,9 @@
 
     // ------------------------------------------------------------- controls
 
-    let boundControls = false;
-    function bindControls() {
-        if (boundControls) return;
-        boundControls = true;
-        observeHost();
-        window.addEventListener('resize', reflow);
+    // The listeners on the editor's own elements, which are new each time a
+    // template is opened without reloading the page.
+    function bindEditorElements() {
         const resizeHandle = document.getElementById('pc-resize-handle');
         if (resizeHandle) resizeHandle.addEventListener('pointerdown', startResize);
         // The handle is positioned in viewport coords, so it must follow scroll.
@@ -967,6 +997,14 @@
             host.addEventListener('gesturestart', onGestureStart);
             host.addEventListener('gesturechange', onGestureChange);
         }
+        observeHost();
+    }
+
+    let boundControls = false;
+    function bindControls() {
+        if (boundControls) return;
+        boundControls = true;
+        window.addEventListener('resize', reflow);
         document.addEventListener('click', function (event) {
             const zoom = event.target.closest('[data-pc-zoom]');
             if (zoom) { event.preventDefault(); onZoom(zoom.dataset.pcZoom); return; }
@@ -1015,10 +1053,10 @@
                 onReorder(reorderBtn.dataset.pcReorder);
                 return;
             }
-            const clearWidth = event.target.closest('[data-pc-clear-width]');
-            if (clearWidth) {
+            const clearSize = event.target.closest('[data-pc-clear-size]');
+            if (clearSize) {
                 event.preventDefault();
-                const input = document.getElementById('pc-width');
+                const input = sizeInput();
                 if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); }
                 return;
             }
@@ -1091,6 +1129,10 @@
                 if (t.closest('#pc-content')) collectContent();
                 if (t.matches('textarea.pc-code')) autosizeTextarea(t);
                 if (t.id === 'pc-bg-color') applyFillColor(t.value);
+                else if (t.name === 'no_text') {
+                    document.querySelectorAll('.pc-square-text').forEach(
+                        function (input) { input.disabled = t.checked; });
+                }
                 // Live-update a plain colour swatch (text, border) as it changes.
                 else if (t.matches('.pc-swatch input[type="color"]')) t.closest('.pc-swatch').style.background = t.value;
                 debouncedCall(onItemPatch, t.closest('#pc-props-form'));
@@ -1123,6 +1165,7 @@
         if (!canvas) return;
         bindControls();
         if (canvas.dataset.pcBound) return;
+        bindEditorElements();
         // Opening a template always starts at 100% (not the last/fitted zoom).
         lastScale = 1;
         try { sessionStorage.removeItem('pc-scale-' + canvas.dataset.templateId); } catch (e) { /* ignore */ }
