@@ -48,6 +48,13 @@ class EventAdminController(BaseEventAdminController):
         web_context = BaseEventAdminWebContext(request)
         if web_context.admin_event is None:
             raise RuntimeError('admin_event not defined')
+
+        def redirect(path: str) -> Redirect:
+            # The query is kept on the tab redirected to, such as
+            # ?open_modal= to open a window again once back on the event.
+            query = request.url.query
+            return Redirect(path=f'{path}?{query}' if query else path)
+
         if web_context.client.can_view_pairings_tab:
             started_tournaments: list[Tournament] = [
                 tournament
@@ -57,7 +64,7 @@ class EventAdminController(BaseEventAdminController):
                 if tournament.started
             ]
             if len(started_tournaments) > 0 and web_context:
-                return Redirect(
+                return redirect(
                     admin_event_pairings_url(
                         request,
                         web_context.admin_event.uniq_id,
@@ -68,17 +75,17 @@ class EventAdminController(BaseEventAdminController):
             web_context.admin_event.player_count
             and web_context.client.can_view_players_tab
         ):
-            return Redirect(
+            return redirect(
                 admin_event_players_url(request, web_context.admin_event.uniq_id)
             )
         if web_context.client.can_view_tournaments_tab:
-            return Redirect(
+            return redirect(
                 admin_event_tournaments_url(request, web_context.admin_event.uniq_id)
             )
 
         if web_context.client.can_view_public_screens:
-            return Redirect(
-                path=request.app.route_reverse(
+            return redirect(
+                request.app.route_reverse(
                     'admin-event-screens-tab'
                     if web_context.client.can_manage_screens
                     else 'admin-event-display-tab',

@@ -79,6 +79,9 @@ from web.controllers.admin.prize_config_admin_controller import (
     PrizeConfigAdminController,
 )
 from web.controllers.profile_controller import ProfileController
+from web.controllers.sharly_chess_account_controller import (
+    SharlyChessAccountController,
+)
 from web.controllers.admin.rotator_admin_controller import RotatorAdminController
 from web.controllers.admin.menu_admin_controller import MenuAdminController
 from web.controllers.admin.screen_config_admin_controller import (
@@ -153,6 +156,7 @@ _route_handlers: Sequence[ControllerRouterHandler] = [
     AccountAdminController,
     JournalAdminController,
     ProfileController,
+    SharlyChessAccountController,
     *([ComponentGalleryAdminController] if DEVEL_ENV else []),
     static_files_router,
     # Plugin controllers

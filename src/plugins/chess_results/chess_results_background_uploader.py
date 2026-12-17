@@ -107,8 +107,11 @@ class CRBackgroundUploader:
             )
 
     @classmethod
-    def upload_tournament(cls, event_uniq_id: str, tournament_id: int) -> None:
-        """Upload a tournament to Chess-Results.com."""
+    def upload_tournament(
+        cls, event_uniq_id: str, tournament_id: int, automatic: bool = False
+    ) -> None:
+        """Upload a tournament to Chess-Results.com. An automatic upload of a
+        tournament deleted there waits for one by hand."""
 
         # Set the locale (called in a new thread)
         set_locale(SharlyChessConfig().locale)
@@ -134,6 +137,10 @@ class CRBackgroundUploader:
             tournament = event.tournaments_by_id.get(tournament_id, None)
             if not tournament:
                 # The tournament has been deleted
+                return
+            if automatic and CRUtils.get_tournament_plugin_data(tournament).deleted_tnr:
+                # Its status is left as it is.
+                tournament = None
                 return
 
             if not NetworkMonitor.connected():
@@ -163,7 +170,10 @@ class CRBackgroundUploader:
         eligible = [
             tournament
             for tournament in tournaments
-            if CRUtils.get_tournament_plugin_data(tournament).tnr
+            if (
+                CRUtils.get_tournament_plugin_data(tournament).tnr
+                or CRUtils.get_tournament_plugin_data(tournament).deleted_tnr
+            )
             and cls.tournament_result_id(tournament) not in cls.ongoing_result_ids
         ]
         if not eligible:
@@ -189,7 +199,7 @@ class CRBackgroundUploader:
         tournament_plugin_data = ChessResultsTournamentPluginData.from_stored_value(
             stored_tournament.plugin_data.get(PLUGIN_NAME, {})
         )
-        if not tournament_plugin_data.auto_upload:
+        if not tournament_plugin_data.auto_upload or tournament_plugin_data.deleted_tnr:
             return False
 
         assert stored_tournament.id is not None
@@ -228,6 +238,7 @@ class CRBackgroundUploader:
             args=(
                 tournament.event.uniq_id,
                 tournament.id,
+                not force,
             ),
         )
         cls.timeout_threads[result_id] = timer

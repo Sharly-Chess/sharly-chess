@@ -8,12 +8,18 @@
         alt=""
     />
 {% endset %}
+{% set chess_results_tnr = cr_utils.get_tournament_plugin_data(tournament).tnr %}
+{% set chess_results_upload_unavailable_message = cr_utils.upload_unavailable_message(tournament) %}
 {% call components.submenu(_('Chess-Results.com'), leading=chess_results_logo) %}
         {{ components.menu_item(
             _('Upload to Chess-Results.com'),
             icon='bi-cloud-arrow-up-fill',
-            allowed=client.can_publish_results,
-            reason=_('You are not allowed to publish results.'),
+            allowed=client.can_publish_results and not chess_results_upload_unavailable_message,
+            reason=(
+                _('You are not allowed to publish results.')
+                if not client.can_publish_results else
+                chess_results_upload_unavailable_message
+            ),
             attrs={
                 'hx-post': url_for(
                     'chess-results-upload-tournament-from-card',
@@ -24,5 +30,32 @@
                 'hx-indicator': '#please-wait',
             },
         ) }}
+        {% if chess_results_tnr %}
+            {{ components.menu_item(
+                _('Delete from Chess-Results.com'),
+                icon='delete',
+                allowed=client.can_publish_results,
+                reason=_('You are not allowed to publish results.'),
+                url=url_for(
+                    'chess-results-delete-tournament-modal',
+                    event_uniq_id=admin_event.uniq_id,
+                    tournament_id=tournament.id
+                ),
+                modal=true,
+            ) }}
+        {% else %}
+            {{ components.menu_item(
+                _('Attach an existing tournament'),
+                icon='bi-link-45deg',
+                url=url_for(
+                    'chess-results-attach-tournament-modal',
+                    event_uniq_id=admin_event.uniq_id,
+                    tournament_id=tournament.id
+                ),
+                modal=true,
+                allowed=client.can_publish_results,
+                reason=_('You are not allowed to publish results.'),
+            ) }}
+        {% endif %}
 {% endcall %}
 {% endif %}

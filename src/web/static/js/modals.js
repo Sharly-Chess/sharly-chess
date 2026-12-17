@@ -204,3 +204,20 @@ function triggerModalInitEvent(selector, event='change', params=[]) {
     $(selector).trigger(event, params);
     setTimeout(() => $(selector).trigger(event, params), 100)
 }
+
+/* A page reached with ?open_modal=<path> opens that modal of the application
+   once loaded, for a page left from a modal (to sign in to a site, for
+   instance) and come back to. The parameter is taken out of the address, so
+   that reloading the page does not open the modal again. */
+window.addEventListener('DOMContentLoaded', () => {
+    const url = new URL(window.location.href);
+    const modalPath = url.searchParams.get('open_modal');
+    if (modalPath === null) {
+        return;
+    }
+    url.searchParams.delete('open_modal');
+    window.history.replaceState(window.history.state, '', url.toString());
+    if (modalPath.startsWith('/') && !modalPath.startsWith('//')) {
+        htmx.ajax('GET', modalPath, {target: 'body'});
+    }
+});
