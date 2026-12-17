@@ -7,7 +7,12 @@ from litestar.testing import TestClient
 
 from common.exception import InvalidFileNameException
 from database.sqlite.event.event_database import EventDatabase
+from data.access_levels.access_levels import (
+    AdministrationAccessLevel,
+    CheckInAccessLevel,
+)
 from tests.unit.http.access_level_fixtures import PRIVATE_EVENT_ID, PUBLIC_EVENT_ID
+from tests.unit.http.test_access_levels import sign_in
 
 
 def forbidden(response) -> None:
@@ -60,3 +65,17 @@ def test_an_event_is_not_looked_for_in_another_folder(http: TestClient, event_id
 def test_an_archive_is_not_looked_for_in_another_folder(http: TestClient):
     response = http.delete(r'/delete-archive/..%5Cevents%5Cx', follow_redirects=False)
     assert response.headers['location'].endswith('/error/404')
+
+
+@pytest.mark.unit
+def test_an_administration_permission_grants_nothing_to_another_account(
+    http: TestClient, lan: TestClient, events
+):
+    sign_in(http, lan, [CheckInAccessLevel])
+    with EventDatabase(PUBLIC_EVENT_ID, write=True) as database:
+        database.execute(
+            'UPDATE `account_permission` SET `access_level` = ? WHERE `access_level` = ?'
+            ' AND `account_id` > 2',
+            (AdministrationAccessLevel.static_id(), CheckInAccessLevel.static_id()),
+        )
+    forbidden(lan.get(f'/event-export/{PUBLIC_EVENT_ID}', follow_redirects=False))
