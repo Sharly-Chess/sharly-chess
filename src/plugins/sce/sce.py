@@ -293,7 +293,7 @@ class SCEPlugin(Plugin):
         event_database: EventDatabase,
         stored_objects: Iterable[Any],
         previous_stored_objects: Iterable[Any],
-        data_class: type[PluginData],
+        data_class: type[SCETournamentPluginData | SCEPlayerPluginData],
         update: Callable[[Any], Any],
     ) -> None:
         """Gives back to the restored records the identifiers Sharly-Chess.com
@@ -314,9 +314,9 @@ class SCEPlugin(Plugin):
             previous_data = data_class.from_stored_value(
                 previous.plugin_data.get(PLUGIN_NAME, {})
             )
-            if data.id or not previous_data.id:  # type: ignore[attr-defined]
+            if data.id or not previous_data.id:
                 continue
-            data.id = previous_data.id  # type: ignore[attr-defined]
+            data.id = previous_data.id
             stored_object.plugin_data[PLUGIN_NAME] = data.to_stored_value()
             update(stored_object)
 

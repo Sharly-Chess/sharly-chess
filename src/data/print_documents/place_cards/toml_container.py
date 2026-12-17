@@ -59,9 +59,10 @@ class TOMLContainer:
                 return default
         else:
             try:
-                if isinstance(self.data[prop], dict):
+                data = self.data[prop]
+                if isinstance(data, dict):
                     return default
-                value = self.data[prop]  # type: ignore[assignment]
+                value = data
             except KeyError:
                 return default
         if values and value not in values:
@@ -250,10 +251,9 @@ class TOMLContainer:
         section: str = '',
     ) -> None:
         if section:
-            if section not in self.data:
-                self.data[section] = {}
-            if isinstance(self.data[section], dict):
-                self.data[section][prop] = value  # type: ignore[index]
+            section_data = self.data.setdefault(section, {})
+            if isinstance(section_data, dict):
+                section_data[prop] = value
         else:
             self.data[prop] = value
 
@@ -264,12 +264,9 @@ class TOMLContainer:
     ) -> None:
         for prop in properties:
             with suppress(KeyError):
-                if (
-                    section
-                    and section in self.data
-                    and isinstance(self.data[section], dict)
-                ):
-                    del self.data[section][prop]  # type: ignore[union-attr]
+                section_data = self.data.get(section) if section else None
+                if isinstance(section_data, dict):
+                    del section_data[prop]
                 else:
                     del self.data[prop]
 

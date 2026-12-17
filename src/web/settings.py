@@ -6,7 +6,7 @@ import posixpath
 import sqlite3
 import typing as t
 from pathlib import Path, PurePosixPath
-from collections.abc import Sequence
+from collections.abc import Sequence, Callable
 
 import aiosqlite
 from aiosqlitepool import SQLiteConnectionPool
@@ -338,6 +338,9 @@ class SharlyChessEnvironment(Environment):
     - use a loader that accepts relative path with ..
     - load the gettext methods"""
 
+    # Added to the environment by the i18n extension.
+    install_gettext_callables: Callable[..., None]
+
     def __init__(
         self,
         directories: list[Path],
@@ -354,7 +357,7 @@ class SharlyChessEnvironment(Environment):
         self.context_class = ReleasableJinjaContext
         self.template_class = ProfiledJinjaTemplate
         self.add_extension('jinja2.ext.i18n')
-        self.install_gettext_callables(  # type: ignore[attr-defined]
+        self.install_gettext_callables(
             gettext=gettext,
             ngettext=ngettext,
             newstyle=True,

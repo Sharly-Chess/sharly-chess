@@ -60,6 +60,8 @@ class VerifiedFTP_TLS(ftplib.FTP_TLS):
     resumes the TLS session of the control connection on the data connections,
     which many servers require."""
 
+    _prot_p: bool
+
     def __init__(self) -> None:
         context = ssl.create_default_context()
         context.load_verify_locations(certifi.where())
@@ -69,7 +71,7 @@ class VerifiedFTP_TLS(ftplib.FTP_TLS):
         self, cmd: str, rest: int | str | None = None
     ) -> tuple[socket.socket, int | None]:
         conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
-        if self._prot_p:  # type: ignore[attr-defined]
+        if self._prot_p:
             assert isinstance(self.sock, ssl.SSLSocket)
             conn = self.context.wrap_socket(
                 conn, server_hostname=self.host, session=self.sock.session
