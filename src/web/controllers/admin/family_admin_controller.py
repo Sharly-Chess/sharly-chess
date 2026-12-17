@@ -161,21 +161,24 @@ class FamilyAdminController(BaseEventAdminController):
         public = WebContext.form_data_to_bool(data, 'public')
         match action:
             case 'create' | 'clone' | 'update' | 'convert':
-                field = 'tournament_id'
-                try:
-                    if len(event.tournaments_by_id) == 1:
-                        tournament_id = next(iter(event.tournaments_by_id.keys()))
-                        data[field] = WebContext.value_to_form_data(tournament_id)
-                    else:
-                        tournament_id = WebContext.form_data_to_int(data, field)
-                        if not tournament_id:
-                            errors[field] = _('Please choose the tournament.')
-                        elif tournament_id not in event.tournaments_by_id:
-                            errors[field] = _(
-                                'Tournament [{tournament_id}] not found.'
-                            ).format(tournament_id=tournament_id)
-                except ValueError:
-                    errors[field] = _('A positive integer is expected.')
+                family_type = web_context.family_type
+                assert family_type is not None
+                if family_type.has_screen_sets:
+                    field = 'tournament_id'
+                    try:
+                        if len(event.tournaments_by_id) == 1:
+                            tournament_id = next(iter(event.tournaments_by_id.keys()))
+                            data[field] = WebContext.value_to_form_data(tournament_id)
+                        else:
+                            tournament_id = WebContext.form_data_to_int(data, field)
+                            if not tournament_id:
+                                errors[field] = _('Please choose the tournament.')
+                            elif tournament_id not in event.tournaments_by_id:
+                                errors[field] = _(
+                                    'Tournament [{tournament_id}] not found.'
+                                ).format(tournament_id=tournament_id)
+                    except ValueError:
+                        errors[field] = _('A positive integer is expected.')
                 field = 'columns'
                 columns = WebContext.read_int_field(
                     data,
@@ -215,8 +218,6 @@ class FamilyAdminController(BaseEventAdminController):
                     ).format(first=first, last=last)
                     errors['first'] = error
                     errors['last'] = error
-                family_type = web_context.family_type
-                assert family_type is not None
                 type_values = family_type.read_form_data(data, errors, event)
                 field = 'parts'
                 parts = WebContext.read_int_field(data, field, errors, minimum=1)
@@ -285,7 +286,6 @@ class FamilyAdminController(BaseEventAdminController):
             case _:
                 raise ValueError(f'action=[{action}]')
 
-        assert tournament_id is not None
         assert uniq_id is not None
 
         family_id: int | None = None
@@ -363,7 +363,7 @@ class FamilyAdminController(BaseEventAdminController):
             'tournament_id': (
                 stored_screen_set.tournament_id
                 if stored_screen_set
-                else next(iter(event.tournaments_by_id.keys()))
+                else next(iter(event.tournaments_by_id), None)
             ),
             'first': stored_screen_set.first if stored_screen_set else None,
             'last': stored_screen_set.last if stored_screen_set else None,
@@ -435,7 +435,7 @@ class FamilyAdminController(BaseEventAdminController):
                             form_values = {
                                 'public': True,
                                 'tournament_id': next(
-                                    iter(event.tournaments_by_id.keys())
+                                    iter(event.tournaments_by_id), None
                                 ),
                                 'columns': type_values.pop('columns', None),
                                 'message_text_checkbox': True,

@@ -3368,7 +3368,7 @@ class Tournament:
         return [
             family
             for family in self.event.families_by_id.values()
-            if family.tournament.id == self.id
+            if family.tournament_id == self.id
         ]
 
     @property

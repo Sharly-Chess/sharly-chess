@@ -33,14 +33,14 @@
                 attrs={'data-testid': 'guide-create-channel'},
             ) }}
             {% call components.menu_button(_('Create a screen'), icon='bi-window', size='sm', toggle_attrs={'data-testid': 'guide-create-screen'}) %}
-                {% for screen_type, creatable in guide_screen_types %}
+                {% for screen_type, obstacle in guide_screen_types %}
                     {{ components.menu_item(
                         screen_type.name,
                         icon=screen_type.icon_str,
                         url=url_for('admin-screen-create-modal', event_uniq_id=admin_event.uniq_id, screen_type=screen_type.id),
                         modal=true,
-                        allowed=creatable,
-                        reason=screen_type.no_tournament_reason,
+                        allowed=not obstacle,
+                        reason=obstacle,
                         tooltip_placement='left',
                     ) }}
                 {% endfor %}

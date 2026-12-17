@@ -27,6 +27,7 @@ from database.sqlite.event.event_store import (
 )
 from plugins.ffe.ffe_tournament_importers import PapiJsonTournamentImporter
 from data.screens.screen_types import (
+    ChampionshipRankingScreenType,
     CheckInScreenType,
     BoardsScreenType,
     PlayersScreenType,
@@ -51,6 +52,7 @@ class ScreenType(StrEnum):
     RESULTS = ResultsScreenType.static_id()
     RANKING = RankingScreenType.static_id()
     ROUND_ROBIN_GRID = RoundRobinGridScreenType.static_id()
+    CHAMPIONSHIP_RANKING = ChampionshipRankingScreenType.static_id()
     IMAGE = ImageScreenType.static_id()
 
 

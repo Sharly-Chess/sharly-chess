@@ -1,14 +1,13 @@
 from types import SimpleNamespace
 from typing import Any, cast
 
+from data.championship.competitors import competitor_rows
 from data.championship.options import (
     ChampionshipCompetitorType,
     TeamScoreBasis,
 )
 from data.championship.scoring import DirectEncounterRule, TotalPointsRule
-from web.controllers.admin.championship_admin_controller import (
-    ChampionshipAdminController,
-)
+from data.championship.standings import ranking_rows
 
 
 class FakeParticipation:
@@ -84,9 +83,7 @@ def test_results_show_every_ordered_best_n_score():
         SimpleNamespace(rank=2, tied=False, competitor=emilien),
     ]
 
-    brian_row, emilien_row = ChampionshipAdminController._ranking_rows(
-        cast(Any, championship), cast(Any, entries)
-    )
+    brian_row, emilien_row = ranking_rows(cast(Any, championship), cast(Any, entries))
 
     assert [cell['value'] for cell in brian_row['rule_cells']] == [23, 28, 32]
     assert [cell['used'] for cell in brian_row['rule_cells']] == [True, True, True]
@@ -145,9 +142,7 @@ def test_direct_encounter_is_displayed_as_rank_progress():
         SimpleNamespace(rank=2, tied=False, competitor=loser),
     ]
 
-    winner_row, loser_row = ChampionshipAdminController._ranking_rows(
-        cast(Any, championship), cast(Any, entries)
-    )
+    winner_row, loser_row = ranking_rows(cast(Any, championship), cast(Any, entries))
 
     assert winner_row['rule_cells'][1] == {
         'value': None,
@@ -187,7 +182,7 @@ def test_competitor_rows_select_players_and_carry_all_source_entries():
         stored_championship=SimpleNamespace(stored_player_overrides=[]),
     )
 
-    row = ChampionshipAdminController._competitor_rows(cast(Any, championship))[0]
+    row = competitor_rows(cast(Any, championship))[0]
 
     assert row['name'] == 'MURER Brian'
     assert row['secondary'] == '651038188'

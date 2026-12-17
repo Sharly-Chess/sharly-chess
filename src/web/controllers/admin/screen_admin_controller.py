@@ -370,12 +370,8 @@ class ScreenAdminRenderer(BaseEventAdminController):
                     ),
                 )
                 admin_screen_types_data[screen_type_]['title'] = screen_type_.name
-                admin_screen_types_data[screen_type_]['creatable'] = (
-                    not screen_type_.has_screen_sets
-                    or any(
-                        screen_type_.shows_tournament(tournament)
-                        for tournament in event.tournaments_by_id.values()
-                    )
+                admin_screen_types_data[screen_type_]['creation_obstacle'] = (
+                    screen_type_.creation_obstacle(event)
                 )
             type_filter = SessionScreensTypeFilter(request).get()
             if not any(
@@ -702,7 +698,8 @@ class ScreenAdminController(ScreenAdminRenderer):
                 # screen, which the form does not show.
                 family = web_context.get_source_family()
                 type_ = family.type
-                init_set_tournament_ids = [family.tournament_id]
+                if family.tournament_id is not None:
+                    init_set_tournament_ids = [family.tournament_id]
             case 'create' | 'clone':
                 if action == 'create':
                     screen_type = web_context.screen_type
@@ -1257,13 +1254,14 @@ class ScreenAdminController(ScreenAdminRenderer):
                     )
                     # The set of the screen shows the tournament and the range
                     # of the paged screen.
-                    stored_screen_set = event_database.add_stored_screen_set(
-                        stored_screen.id, family.tournament_id
-                    )
-                    stored_screen_set.first = family.first
-                    stored_screen_set.last = family.last
-                    stored_screen_set.fixed_board_order = family.fixed_board_order
-                    event_database.update_stored_screen_set(stored_screen_set)
+                    if family.tournament_id is not None:
+                        stored_screen_set = event_database.add_stored_screen_set(
+                            stored_screen.id, family.tournament_id
+                        )
+                        stored_screen_set.first = family.first
+                        stored_screen_set.last = family.last
+                        stored_screen_set.fixed_board_order = family.fixed_board_order
+                        event_database.update_stored_screen_set(stored_screen_set)
                     event_database.move_stored_family_references_to_screen(
                         family.id, stored_screen.id
                     )
@@ -1569,19 +1567,20 @@ class ScreenAdminController(ScreenAdminRenderer):
                         values[field] = points
                     except ValueError:
                         errors[field] = 'a number is expected'
-            if screen_type.ranking_columns_marker in data:
-                values['ranking_hidden_columns'] = (
-                    screen_type.hidden_columns_form_value(data, event)
-                )
-        if isinstance(screen_type, RoundRobinGridScreenType):
-            if 'round_robin_grid_by_rank' in data:
-                values['round_robin_grid_by_rank'] = WebContext.form_data_to_bool(
-                    data, 'round_robin_grid_by_rank'
-                )
-            if screen_type.ranking_columns_marker in data:
-                values['ranking_hidden_columns'] = (
-                    screen_type.hidden_columns_form_value(data, event)
-                )
+        if (
+            isinstance(screen_type, RoundRobinGridScreenType)
+            and 'round_robin_grid_by_rank' in data
+        ):
+            values['round_robin_grid_by_rank'] = WebContext.form_data_to_bool(
+                data, 'round_robin_grid_by_rank'
+            )
+        if (
+            isinstance(screen_type, ColumnTogglesScreenType)
+            and screen_type.ranking_columns_marker in data
+        ):
+            values['ranking_hidden_columns'] = screen_type.hidden_columns_form_value(
+                data, event
+            )
         if 'message_text_checkbox' in data:
             values['message_default'] = WebContext.form_data_to_bool(
                 data, 'message_text_checkbox'

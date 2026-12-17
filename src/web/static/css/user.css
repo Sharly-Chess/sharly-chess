@@ -27,13 +27,13 @@
     color: var(--screen-ink-secondary);
 }
 
-.ranking-screen-set thead th {
+:is(.ranking-screen-set, .championship-ranking-screen) thead th {
     background-color: #212529;
     color: white;
 }
 /* The club column takes the space left over by the other columns and
    ellipsizes long names instead of wrapping them. */
-.ranking-screen-set .club {
+:is(.ranking-screen-set, .championship-ranking-screen) .club {
     width: 100%;
     max-width: 0;
     overflow: hidden;

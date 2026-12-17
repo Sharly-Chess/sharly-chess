@@ -70,7 +70,7 @@
                                 kind='outline',
                                 class='screen-assistant-card',
                                 allowed=goal.creatable,
-                                reason=goal.screen_type.no_tournament_reason,
+                                reason=goal.obstacle,
                                 attrs={
                                     'hx-get': url_for('admin-screen-assistant', event_uniq_id=admin_event.uniq_id) ~ '?goal=' ~ goal.id,
                                     'hx-target': 'body',

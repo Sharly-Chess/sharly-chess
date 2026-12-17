@@ -5,24 +5,30 @@ managers (which are ``Event``-scoped). It does reuse the generic option
 substrate: each option is an :class:`Option` carrying its own form fragment and
 type — the same contract the event ``PrintOption`` uses, only bound to a
 ``Championship`` instead of an ``Event``. A document declares the option types
-it accepts; the controller assembles the actual page data from the existing
-ranking/competitor helpers."""
+it accepts, and builds what its template shows."""
 
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from markupsafe import Markup
 
 from common.i18n import _
+from data.championship.competitors import competitor_rows
 from data.championship.options import ChampionshipCompetitorType
+from data.championship.standings import (
+    format_score,
+    ranking_rows,
+    rule_header,
+    stage_rules,
+)
 from data.print_documents.fonts import print_font_faces
 from data.print_documents.page_layout import page_footer_rule
-from utils.date_time import format_datetime
+from utils.date_time import format_date, format_datetime
 from utils.option import Option
 
 if TYPE_CHECKING:
-    from data.championship.championship import Championship
+    from data.championship.championship import Championship, ChampionshipSource
 
 
 class ChampionshipPrintOption[V](Option[V], ABC):
@@ -185,6 +191,15 @@ class ChampionshipPrintDocument(ABC):
         return True
 
     @property
+    @abstractmethod
+    def template_context(self) -> dict[str, Any]:
+        """What the template *template_name* shows."""
+
+    @property
+    def is_team(self) -> bool:
+        return self.championship.competitor_type == ChampionshipCompetitorType.TEAM
+
+    @property
     def id(self) -> str:
         return self.static_id()
 
@@ -230,6 +245,45 @@ class ChampionshipTournamentListPrintDocument(ChampionshipPrintDocument):
     def available_options() -> list[type[ChampionshipPrintOption]]:
         return [TournamentNamePrintOption]
 
+    def _display_name(self, source: ChampionshipSource) -> str:
+        match self.option_value(TournamentNamePrintOption):
+            case TournamentNamePrintOption.EVENT:
+                return source.event_name
+            case TournamentNamePrintOption.TOURNAMENT:
+                return source.tournament_name
+            case _:
+                return f'{source.event_name} — {source.tournament_name}'
+
+    def _competitor_count(self, source: ChampionshipSource) -> int | None:
+        tournament = source.tournament
+        if tournament is None:
+            return None
+        return tournament.team_count if self.is_team else tournament.player_count
+
+    @property
+    def template_context(self) -> dict[str, Any]:
+        played, upcoming = [], []
+        for source in self.championship.sources:
+            row = {
+                'name': self._display_name(source),
+                'event_name': source.event_name,
+                'tournament_name': source.tournament_name,
+                'start_date': source.start_date,
+                'competitor_count': self._competitor_count(source),
+            }
+            # Upcoming = starts in the future (matches the home-page split);
+            # undated or started sources are treated as played.
+            if source.start_date is not None and date.today() < source.start_date:
+                upcoming.append(row)
+            else:
+                played.append(row)
+        return {
+            'is_team': self.is_team,
+            'format_date': format_date,
+            'played_tournaments': played,
+            'upcoming_tournaments': upcoming,
+        }
+
 
 class ChampionshipCompetitorListPrintDocument(ChampionshipPrintDocument):
     template_name = 'admin/print/championship_competitors.html'
@@ -243,6 +297,13 @@ class ChampionshipCompetitorListPrintDocument(ChampionshipPrintDocument):
         if championship.competitor_type == ChampionshipCompetitorType.TEAM:
             return _('Team list')
         return _('Player list')
+
+    @property
+    def template_context(self) -> dict[str, Any]:
+        return {
+            'is_team': self.is_team,
+            'competitor_rows': competitor_rows(self.championship),
+        }
 
 
 class ChampionshipRankingsPrintDocument(ChampionshipPrintDocument):
@@ -280,6 +341,42 @@ class ChampionshipRankingsPrintDocument(ChampionshipPrintDocument):
 
     def include_popover(self) -> bool:
         return bool(self.option_value(IncludePlayerPopoverPrintOption))
+
+    @classmethod
+    def ranking_set_options(cls, championship: Championship) -> dict[str, str]:
+        """The names of the rankings of *championship* by set id."""
+        return {cls.OVERALL_SET: _('Overall')} | {
+            str(category.id): category.name for category in championship.categories
+        }
+
+    @property
+    def template_context(self) -> dict[str, Any]:
+        championship = self.championship
+        categories = {
+            str(category.id): category for category in championship.categories
+        }
+        ranking_sets = [
+            {
+                'title': set_name,
+                'rows': ranking_rows(
+                    championship,
+                    categories[set_id].ranking if set_id in categories else None,
+                ),
+            }
+            for set_id, set_name in self.ranking_set_options(championship).items()
+            if set_id in self.selected_set_ids()
+        ]
+        return {
+            'is_team': self.is_team,
+            'score': format_score,
+            'rule_headers': [rule_header(rule) for rule in championship.rules],
+            'ranking_sets': ranking_sets,
+            'include_popover': self.include_popover(),
+            'stage_value_headers': [
+                {'acronym': rule.stage_metric, 'title': rule.label()}
+                for rule in stage_rules(championship)
+            ],
+        }
 
 
 _DOCUMENT_TYPES: tuple[type[ChampionshipPrintDocument], ...] = (

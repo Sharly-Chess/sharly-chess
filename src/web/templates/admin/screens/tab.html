@@ -40,8 +40,8 @@
                     icon=screen_type.icon_str,
                     url=url_for('admin-screen-create-modal', event_uniq_id=admin_event.uniq_id, screen_type=screen_type.value),
                     modal=true,
-                    allowed=screen_type_data['creatable'],
-                    reason=screen_type.no_tournament_reason,
+                    allowed=not screen_type_data['creation_obstacle'],
+                    reason=screen_type_data['creation_obstacle'],
                     tooltip_placement='left',
                     attrs={'data-testid': 'create-screen-type-' ~ screen_type.value},
                 ) }}
