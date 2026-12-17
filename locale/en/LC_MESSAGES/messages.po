@@ -13125,6 +13125,9 @@ msgstr ""
 msgid "Too few teams to generate the pairings (minimum: {min})."
 msgstr ""
 
+msgid "Too many attempts. Please try again in a few minutes."
+msgstr ""
+
 #, python-brace-format
 msgid "Too many byes for player [{player_name}]."
 msgstr ""
