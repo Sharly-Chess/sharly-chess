@@ -7,7 +7,7 @@ import pytest
 
 from common.i18n.utils import parse_jinja_template
 from data.print_documents.individual_teams import ClubIndividualTeamType
-from data.print_documents.page_layout import css_string
+from utils.css import css_string
 from web.settings import template_engine
 
 NAME = """</script><img src=x onerror='a("\\`")'>"""
