@@ -378,6 +378,19 @@ class RequestUtils:
         request.state[cls.REQUEST_RESULT_ATTR] = result
         return result
 
+    @staticmethod
+    def get_shown_value(request: HTMXRequest) -> int | None:
+        """The value the screen showed when the user acted on it, sent with
+        the request so that a request built from an outdated screen, or sent
+        twice, does not apply again."""
+        shown = request.query_params.get('shown')
+        if shown is None:
+            return None
+        try:
+            return int(shown)
+        except ValueError:
+            raise ClientException(f'Invalid shown value [{shown}].') from None
+
     REQUEST_PLAYER_ATTR: str = 'sharly_chess_player'
     REQUEST_TOURNAMENT_PLAYER_ATTR: str = 'sharly_chess_tournament_player'
     PLAYER_ID_PARAM: str = 'player_id'

@@ -10,9 +10,15 @@ from database.sqlite.event.event_database import EventDatabase
 from data.access_levels.access_levels import (
     AdministrationAccessLevel,
     CheckInAccessLevel,
+    ResultsEntryAccessLevel,
 )
 from tests.unit.http.access_level_fixtures import PRIVATE_EVENT_ID, PUBLIC_EVENT_ID
-from tests.unit.http.test_access_levels import sign_in
+from tests.unit.http.test_access_levels import (
+    first_board_and_players,
+    set_result_as_admin,
+    sign_in,
+)
+from utils.enum import Result
 
 
 def forbidden(response) -> None:
@@ -79,3 +85,37 @@ def test_an_administration_permission_grants_nothing_to_another_account(
             (AdministrationAccessLevel.static_id(), CheckInAccessLevel.static_id()),
         )
     forbidden(lan.get(f'/event-export/{PUBLIC_EVENT_ID}', follow_redirects=False))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize('shown', ['{value}', '+{value}', '0{value}', '%20{value}'])
+def test_a_recorded_result_is_not_changed_by_who_may_only_enter_one(
+    http: TestClient, lan: TestClient, events, shown: str
+):
+    sign_in(http, lan, [ResultsEntryAccessLevel])
+    board_id, _white = first_board_and_players(PUBLIC_EVENT_ID, events.tournament_id)
+    set_result_as_admin(http, events, board_id, Result.WIN)
+    forbidden(
+        lan.put(
+            f'/view/update-result/1/{PUBLIC_EVENT_ID}/{events.public_screen.uniq_id}'
+            f'/{events.tournament_id}/1/{board_id}/{Result.LOSS.value}'
+            f'?shown={shown.format(value=Result.WIN.value)}',
+            follow_redirects=False,
+        )
+    )
+
+
+@pytest.mark.unit
+def test_the_result_a_screen_showed_does_not_count_on_the_pairings_page(
+    http: TestClient, lan: TestClient, events
+):
+    sign_in(http, lan, [ResultsEntryAccessLevel])
+    board_id, _white = first_board_and_players(PUBLIC_EVENT_ID, events.tournament_id)
+    set_result_as_admin(http, events, board_id, Result.WIN)
+    forbidden(
+        lan.put(
+            f'/pairing/set-result/{PUBLIC_EVENT_ID}/{events.tournament_id}/1'
+            f'/{board_id}/{Result.LOSS.value}?shown={Result.NO_RESULT.value}',
+            follow_redirects=False,
+        )
+    )
