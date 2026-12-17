@@ -1,4 +1,3 @@
-import tempfile
 from collections.abc import Callable, Mapping
 from itertools import cycle
 from math import isfinite
@@ -36,6 +35,7 @@ from utils.types import Club, Federation
 from utils import Utils
 from utils.date_time import format_date, format_date_range, format_datetime
 from web.messages import Message
+from web.uploads import store_upload, uploaded_file
 
 if TYPE_CHECKING:
     from web.session import BoolSessionVariable
@@ -109,8 +109,7 @@ class WebContext:
         normalized_data: dict[str, str] = {}
         for key, value in data.items():
             if isinstance(value, UploadFile):
-                file_path = Path(tempfile.mkdtemp()) / value.filename
-                file_path.write_bytes(await value.read())
+                file_path = store_upload(value.filename, await value.read())
                 normalized_data[key] = str(file_path)
             else:
                 normalized_data[key] = cls.value_to_form_data(value)
@@ -259,7 +258,7 @@ class WebContext:
     def form_data_to_path(data: dict[str, str], field: str) -> Path | None:
         if field not in data or not data[field]:
             return None
-        return Path(data[field])
+        return uploaded_file(data[field])
 
     @staticmethod
     def form_data_to_rgb(
