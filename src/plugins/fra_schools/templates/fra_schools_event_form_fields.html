@@ -11,6 +11,7 @@
             disabled=not client.can_update_event,
             data=data, errors=errors
         ) }}
+        {{ admin_macros.hidden_disabled_input(data, 'school_competition') }}
     </div>
     <div class="col-12">
         {{ admin_macros.switch_input(

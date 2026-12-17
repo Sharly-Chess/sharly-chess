@@ -671,6 +671,9 @@ class SCEEventPluginData(PluginData):
     last_sync_attempt_status: str | None = None
     deleted_player_ids: list[str] = field(default_factory=list)
     tokens: SCETokens | None = None
+    # Whether the organiser chose the "School competition" option on the site,
+    # which then controls the one of the French schools plugin
+    school_competition_from_site: bool = False
 
     @property
     def last_sync_str(self) -> str:
@@ -698,6 +701,9 @@ class SCEEventPluginData(PluginData):
             tournament_names_by_id=stored_value.get('tournament_names_by_id', {}),
             deleted_player_ids=stored_value.get('deleted_player_ids', []),
             tokens=tokens,
+            school_competition_from_site=stored_value.get(
+                'school_competition_from_site', False
+            ),
             last_sync_at=SQLiteDatabase.load_optional_timestamp_from_database_field(
                 stored_value.get('last_sync_at'),
             ),
@@ -723,6 +729,7 @@ class SCEEventPluginData(PluginData):
                 self.last_sync_attempt_at
             ),
             'last_sync_attempt_status': self.last_sync_attempt_status,
+            'school_competition_from_site': self.school_competition_from_site,
         }
         if self.tokens:
             stored_value['tokens'] = {

@@ -91,6 +91,8 @@
 
 - In the French school competitions, the school of the players replaces their club on _Chess-Results.com_ too, as it already did on the _FFE_ website and on _Sharly-Chess.com_: the school name is uploaded without its UAI code, and a player without a school is uploaded without a club (5.3.6)
 - The school of the players can be recorded in events that are not school competitions, for example when it is asked at registration for statistics only: with the new "School competition" option of the French schools plugin turned off, the school is still imported, synchronised with _Sharly-Chess.com_, exported with the players, counted in the statistics and available as a column, a filter and a pairing restriction, but the club stays in the uploads, the printed documents and the screens, which keep their usual layout (5.3.6)
+- An event linked to _Sharly-Chess.com_ takes its "School competition" option from the settings of the event on the site, when it is imported and whenever the synchronisation window is opened: once chosen there, the option can no longer be changed in _Sharly Chess_. An event for which nothing has been chosen on the site keeps its own value (5.3.8)
+- The players of a school event imported from _Sharly-Chess.com_ have their school at once when the import is what enables the French schools plugin, where the school was missing until a later synchronisation (5.3.8)
 
 ## _ChessEvent_
 
