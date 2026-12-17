@@ -14425,6 +14425,9 @@ msgstr "Vous n'êtes pas autorisé·e à modifier des byes point entier."
 msgid "You are not allowed to modify Half-Point Byes."
 msgstr "Vous n'êtes pas autorisé·e à modifier des byes."
 
+msgid "You are not allowed to modify Zero-Point Byes."
+msgstr "Vous n'êtes pas autorisé·e à modifier des exemptions à zéro point."
+
 msgid "You are not allowed to open or close this check-in."
 msgstr "Vous n'êtes pas autorisé·e à ouvrir ou fermer ce pointage."
 

@@ -1,4 +1,4 @@
-{% if tournament_player.has_real_pairings or player_addable_tournaments|length <= 1 %}
+{% if tournament_player.has_real_pairings or not client.action_allowed_for_player(update_players_action, player) or player_updateable_tournaments|length <= 1 %}
     {{ tournament.name }}
 {% else %}
     {% call components.menu_button(
@@ -9,7 +9,7 @@
         toggle_class='mx-0 compact-padding px-2 w-100 justify-content-between',
         menu_class='table-dropdown-menu p-0',
     ) %}
-        {% for addable_tournament in player_addable_tournaments %}
+        {% for addable_tournament in player_updateable_tournaments %}
             {{ components.menu_item(
                 addable_tournament.name,
                 allowed=tournament.id != addable_tournament.id,

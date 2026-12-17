@@ -14423,6 +14423,9 @@ msgstr ""
 msgid "You are not allowed to modify Half-Point Byes."
 msgstr ""
 
+msgid "You are not allowed to modify Zero-Point Byes."
+msgstr ""
+
 msgid "You are not allowed to open or close this check-in."
 msgstr ""
 
