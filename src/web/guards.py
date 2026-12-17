@@ -165,7 +165,24 @@ class SetByeGuard(BaseGuard):
             action = AuthAction.SET_ZPB
         else:
             raise ClientException(f'Result [{result.value}] is not a bye')
+        self.authorize_bye_action(action, client, request)
+
+    def authorize_bye_action(
+        self, action: AuthAction, client: Client, request: HTMXRequest
+    ) -> None:
         self._authorize_action(action, client)
+
+
+class PlayerSetByeGuard(SetByeGuard):
+    """Check the bye permission on the player's tournament."""
+
+    def authorize_bye_action(
+        self, action: AuthAction, client: Client, request: HTMXRequest
+    ) -> None:
+        player = RequestUtils.get_player(request)
+        self._authorize_tournament_action(
+            action, client, request, tournament=player.single_tournament
+        )
 
 
 class SupportsPublic(Protocol):

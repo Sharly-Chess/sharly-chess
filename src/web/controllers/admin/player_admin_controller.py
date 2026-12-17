@@ -19,7 +19,7 @@ from collections.abc import Collection, Iterable
 import chardet
 from markupsafe import Markup, escape
 from litestar.di import NamedDependency
-from litestar.exceptions import NotFoundException, ClientException
+from litestar.exceptions import NotFoundException, ClientException, PermissionDeniedException
 
 from common.i18n.utils import normalized_key
 
@@ -112,7 +112,7 @@ from web.guards import (
     EventGuard,
     TournamentActionGuard,
     ActionGuard,
-    SetByeGuard,
+    PlayerSetByeGuard,
     PlayerTournamentActionGuard,
 )
 from web.messages import Message
@@ -1807,6 +1807,16 @@ class PlayerAdminController(BaseEventAdminController):
         return event.tournaments_by_id.get(tournament_id) if tournament_id else None
 
     @classmethod
+    def _authorize_form_tournament(
+        cls, web_context: PlayerAdminWebContext, data: dict[str, str], action: AuthAction
+    ) -> None:
+        tournament = cls._form_tournament(web_context.get_admin_event(), data)
+        if tournament and not web_context.client.action_allowed_for_tournament(
+            action, tournament.id
+        ):
+            raise PermissionDeniedException('Action is not allowed for this tournament.')
+
+    @classmethod
     def _edited_rating_type(
         cls, event: Event, data: dict[str, str]
     ) -> PlayerRatingType:
@@ -1943,7 +1953,7 @@ class PlayerAdminController(BaseEventAdminController):
     @post(
         path='/player-create/{event_uniq_id:str}',
         name='admin-player-create',
-        guard=[TournamentActionGuard(AuthAction.ADD_PLAYERS, search_form=True)],
+        guards=[ActionGuard(AuthAction.ADD_PLAYERS)],
     )
     async def htmx_admin_player_create(
         self,
@@ -1956,6 +1966,7 @@ class PlayerAdminController(BaseEventAdminController):
         web_context = PlayerAdminWebContext(request)
         event = web_context.get_admin_event()
         action = FormAction.CREATE
+        self._authorize_form_tournament(web_context, data, AuthAction.ADD_PLAYERS)
         add_other = WebContext.resolve_add_other(
             data, SessionPlayersAddOtherActive(request)
         )
@@ -2083,6 +2094,7 @@ class PlayerAdminController(BaseEventAdminController):
         request = web_context.request
         event = web_context.get_admin_event()
         player = web_context.get_admin_player()
+        self._authorize_form_tournament(web_context, data, AuthAction.UPDATE_PLAYERS)
         stored_player, errors = self._read_player_form_data(web_context, action, data)
         if not stored_player:
             return self._render_players_form_modal(
@@ -2157,8 +2169,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-update/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-update',
-        guard=[
-            TournamentActionGuard(AuthAction.UPDATE_PLAYERS, search_form=True),
+        guards=[
             PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS),
         ],
     )
@@ -2178,8 +2189,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-replace/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-replace',
-        guard=[
-            TournamentActionGuard(AuthAction.UPDATE_PLAYERS, search_form=True),
+        guards=[
             PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS),
         ],
     )
@@ -2202,7 +2212,7 @@ class PlayerAdminController(BaseEventAdminController):
     @delete(
         path='/player-delete/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-delete',
-        guard=[PlayerTournamentActionGuard(AuthAction.DELETE_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.DELETE_PLAYERS)],
         status_code=HTTP_200_OK,
     )
     async def htmx_admin_player_delete(
@@ -2329,7 +2339,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/records/check-in-player/{event_uniq_id:str}/{player_id:int}',
         name='records-check-in-player',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_records_check_in_player(
         self,
@@ -2377,7 +2387,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-set-bye/{event_uniq_id:str}/{player_id:int}/{round:int}',
         name='admin-player-set-bye',
-        guard=[SetByeGuard()],
+        guards=[PlayerSetByeGuard()],
     )
     async def htmx_player_set_bye(
         self,
@@ -2483,7 +2493,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-table/check-in-player/{event_uniq_id:str}/{player_id:int}',
         name='player-table-check-in-player',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_player_table_check_in_player(
         self,
@@ -2510,7 +2520,7 @@ class PlayerAdminController(BaseEventAdminController):
     @get(
         path='/check-in/player-modal/{event_uniq_id:str}/{player_id:int}',
         name='check-in-player-modal',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_check_in_player_modal(
         self,
@@ -2525,7 +2535,7 @@ class PlayerAdminController(BaseEventAdminController):
     @get(
         path='/check-in/tournament-reset-modal/{event_uniq_id:str}/{tournament_id:int}',
         name='check-in-tournament-reset-modal',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_check_in_tournament_reset_modal(
         self,
@@ -2540,7 +2550,7 @@ class PlayerAdminController(BaseEventAdminController):
     @post(
         path='/check-in/reset-tournament/{event_uniq_id:str}/{tournament_id:int}',
         name='check-in-reset-tournament',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_check_in_reset_tournament(
         self,
@@ -2565,7 +2575,7 @@ class PlayerAdminController(BaseEventAdminController):
     @post(
         path='/check-in/tournament-toggle-open/{event_uniq_id:str}/{tournament_id:int}',
         name='check-in-tournament-toggle-open',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.OPEN_CLOSE_CHECK_IN)],
     )
     async def htmx_check_in_tournament_toggle_open(
         self,
@@ -3272,7 +3282,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-move/{event_uniq_id:str}/{player_id:int}/{tournament_id:int}',
         name='admin-player-move',
-        guard=[
+        guards=[
             TournamentActionGuard(AuthAction.UPDATE_PLAYERS),
             PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS),
         ],

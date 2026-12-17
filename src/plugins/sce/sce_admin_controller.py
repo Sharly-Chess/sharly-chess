@@ -284,7 +284,7 @@ class SCEAdminController(BaseAdminController):
     @get(
         path='/sce/oauth/event-import',
         name='sce-oauth-event-import',
-        guard=[ActionGuard(AuthAction.MANAGE_EVENTS)],
+        guards=[ActionGuard(AuthAction.MANAGE_EVENTS)],
     )
     async def htmx_sce_oauth_event_import(self, request: HTMXRequest) -> ClientRedirect:
         return self.trigger_oauth(request, redirect_action='import-event')
@@ -292,7 +292,7 @@ class SCEAdminController(BaseAdminController):
     @get(
         path='/sce/oauth/event-connect/{event_uniq_id:str}',
         name='sce-oauth-event-connect',
-        guard=publish_guards,
+        guards=publish_guards,
     )
     async def htmx_sce_oauth_event_connect(
         self, request: HTMXRequest
