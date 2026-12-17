@@ -22,6 +22,11 @@ class DatabaseCorruptedException(SharlyChessException):
     offered its snapshots, rather than quietly disappearing."""
 
 
+class InvalidFileNameException(SharlyChessException):
+    """Error raised when a name would designate a file of another folder than
+    the one it is looked for in."""
+
+
 class DictReaderException(SharlyChessException):
     """Error raised when validating the content of a dict."""
 
