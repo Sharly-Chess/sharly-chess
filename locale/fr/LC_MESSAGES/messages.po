@@ -11645,7 +11645,7 @@ msgid "The category has been renamed."
 msgstr "La catégorie a été renommée."
 
 msgid "The championships listed are those that count a tournament of this event."
-msgstr "Les Grands Prix proposés sont ceux qui prennent en compte un tournoi de cet événement."
+msgstr "Les Grands Prix proposés sont ceux qui incluent un tournoi de cet événement."
 
 msgid "The change will be recorded in the TRF of the tournament."
 msgstr "La modification sera consignée dans le TRF du tournoi."
