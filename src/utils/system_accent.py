@@ -23,7 +23,7 @@ def _from_macos() -> str | None:
 
 
 def _from_windows() -> str | None:
-    from System.Drawing import SystemColors  # type: ignore[import-not-found]
+    from System.Drawing import SystemColors
 
     color = SystemColors.Highlight
     return _to_hex(color.R / 255, color.G / 255, color.B / 255)

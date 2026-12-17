@@ -33,8 +33,7 @@ class BabelDomainWrapper(Domain):
         # Every argument is mapped to a string, so Babel receives no other type.
         argv += [babel_command, *(str(arg) for arg in babel_args)]
         # logger.debug('Running Babel %s...', f'[{" ".join(argv)}]')
-        # Babel ships no annotations, so its entry point is untyped.
-        return cast(int, CommandLineInterface().run(argv))  # type: ignore[no-untyped-call]
+        return cast(int, CommandLineInterface().run(argv))
         # logger.debug('Babel returned %d.', return_code or 0)
 
     def extract_i18n_strings(self) -> None:
