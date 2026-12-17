@@ -333,6 +333,24 @@ class ChessResultsAccountTestCase(TestCase):
         plugin_data = CRUtils.get_tournament_plugin_data(self._load())
         self.assertEqual((plugin_data.tnr, plugin_data.deleted_tnr), ('777', None))
 
+    def test_a_tournament_whose_number_was_given_again_waits_for_an_upload_by_hand(
+        self,
+    ) -> None:
+        self._connect()
+        self._set_tnr('555', '4242')
+        given_again_answer = (
+            '<chessresults><result status="ERROR"/><messages>'
+            '<message Text="Source-ID Tournament (15) different from '
+            'Upload-Parameter (13) "/>'
+            '</messages></chessresults>'
+        )
+        chess_results = _ChessResults(upload_answer=given_again_answer)
+        site = _Site(claim=(200, {'data': {'reservation': 'r1', 'creator_id': 4242}}))
+        status = self._upload(self._load(), chess_results, site)
+        self.assertIsInstance(status, DeletedFailureCRUploadStatus)
+        plugin_data = CRUtils.get_tournament_plugin_data(self._load())
+        self.assertEqual((plugin_data.tnr, plugin_data.deleted_tnr), (None, '555'))
+
     def test_a_tournament_attached_under_the_wrong_creator_is_not_recreated(
         self,
     ) -> None:

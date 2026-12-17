@@ -1,5 +1,6 @@
 from typing import cast
 import os
+import re
 import xml.etree.ElementTree as ET
 from functools import partial
 from logging import Logger
@@ -902,7 +903,16 @@ class ChessResultsSession(Session):
             if 'MsgNo:28' in error_text:
                 return FinishedFailureCRUploadStatus()
 
-            if 'Source-ID (Swiss-Manager Tournaments) not valid' in error_text:
+            # The number is not valid when the tournament has been deleted,
+            # and belongs to another tournament once Chess-Results.com has
+            # given it again.
+            if (
+                'Source-ID (Swiss-Manager Tournaments) not valid' in error_text
+                or re.search(
+                    r'Source-ID Tournament \(\d+\) different from Upload-Parameter',
+                    error_text,
+                )
+            ):
                 # A tournament attached by hand and refused was attached under
                 # the wrong creator ID: creating another would leave the one
                 # whose address is known behind.
