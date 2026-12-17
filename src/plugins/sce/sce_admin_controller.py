@@ -23,7 +23,6 @@ from data.player import TournamentPlayer
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
 from utils.enum import EventOrigin
-from plugins.manager import plugin_manager
 from plugins.sce import PLUGIN_NAME, SCE_BASE_URL, SCE_SYNC_DELAY, SCE_UPLOAD_DELAY
 from plugins.sce.sce_background_synchronizer import (
     schedule_sync,
@@ -45,6 +44,7 @@ from plugins.sce.sce_data import (
 from plugins.sce.sce_session import SCESession, SCEStaleRegistrationException
 from plugins.sce.sce_sync_status import SuccessSCESyncStatus
 from plugins.sce.utils import SCEUtils
+from plugins.utils import Plugin
 from web.controllers.admin.base_admin_controller import (
     BaseAdminController,
     AdminWebContext,
@@ -306,7 +306,10 @@ class SCEAdminController(BaseAdminController):
         )
 
     @classmethod
-    def _import_event(cls, sce_event_id: str, tokens: SCETokens) -> Event:
+    def _import_event(
+        cls, sce_event_id: str, tokens: SCETokens
+    ) -> tuple[Event, list[Plugin]]:
+        """Import an event, returning it with the plugins enabled for it."""
         uniq_id = EventLoader().get_unused_event_uniq_id(sce_event_id)
         EventDatabase(uniq_id).create()
         try:
@@ -321,7 +324,7 @@ class SCEAdminController(BaseAdminController):
             event.stored_event.plugin_data[PLUGIN_NAME] = plugin_data.to_stored_value()
             session = SCESession(event)
             session.update_event_from_sce_event(is_create=True)
-            return session.event
+            return session.event, session.newly_enabled_plugins
         finally:
             EventDatabase(uniq_id).file.unlink(missing_ok=True)
 
@@ -377,14 +380,12 @@ class SCEAdminController(BaseAdminController):
             match action:
                 case 'import-event':
                     try:
-                        event = await asyncio.to_thread(
+                        event, enabled_plugins = await asyncio.to_thread(
                             self._import_event, sce_event_id, tokens
                         )
                         with EventDatabase(event.uniq_id, write=True) as database:
                             database.set_origin(EventOrigin.IMPORTED_ONLINE)
-                        for plugin in plugin_manager.enable_missing_plugins(
-                            event.stored_event.enabled_plugins
-                        ):
+                        for plugin in enabled_plugins:
                             Message.warning(
                                 request,
                                 _('Plugin [{plugin}] was enabled.').format(

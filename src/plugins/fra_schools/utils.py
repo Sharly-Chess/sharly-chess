@@ -267,6 +267,17 @@ class FRASchoolsUtils:
         return cls.get_event_plugin_data(event).school_competition
 
     @classmethod
+    def set_school_competition(cls, event: Event, school_competition: bool) -> None:
+        """Set the option on the event, which is left to the caller to save.
+        The plugin may be disabled in the application: the event then holds its
+        stored data only."""
+        event.stored_event.plugin_data.setdefault(PLUGIN_NAME, {})[
+            'school_competition'
+        ] = school_competition
+        if PLUGIN_NAME in event.plugin_data:
+            cls.get_event_plugin_data(event).school_competition = school_competition
+
+    @classmethod
     def get_event_school_counts(cls, players: Collection[Player]) -> Counter[int]:
         school_counts: Counter[int] = Counter[int]()
         for player in players:
