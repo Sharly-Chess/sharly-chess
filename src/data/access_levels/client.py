@@ -358,6 +358,12 @@ class Client:
         (including with local or remote databases)."""
         return AuthAction.UPDATE_PLAYERS in self.allowed_actions
 
+    def can_update_player(self, player: Player) -> bool:
+        return self.action_allowed_for_player(AuthAction.UPDATE_PLAYERS, player)
+
+    def can_delete_player(self, player: Player) -> bool:
+        return self.action_allowed_for_player(AuthAction.DELETE_PLAYERS, player)
+
     @property
     def can_distribute_players(self) -> bool:
         """Returns true if the client can distribute the players in the tournaments."""
@@ -368,12 +374,6 @@ class Client:
         return self.action_allowed_for_tournament(
             AuthAction.UPDATE_PLAYERS_HISTORY, tournament_id
         )
-
-    @property
-    def can_delete_players(self) -> bool:
-        """Returns true if the client can delete players of the event
-        (it may be impossible, e.g. if they have no game)."""
-        return AuthAction.DELETE_PLAYERS in self.allowed_actions
 
     # ---------------------------------------------------------------------------------
     # Check-in
