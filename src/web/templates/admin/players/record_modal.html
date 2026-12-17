@@ -79,7 +79,7 @@
             ) }}
         {% endif %}
     {% endif %}
-    {% if client.can_update_players %}
+    {% if client.can_update_player(admin_player) %}
         {{ components.modal_button(
             url_for(
                 'admin-player-modal',
