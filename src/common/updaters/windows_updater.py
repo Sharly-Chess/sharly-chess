@@ -1,5 +1,6 @@
 import ctypes
 import os
+import sys
 from pathlib import Path
 
 from packaging.version import Version
@@ -74,10 +75,10 @@ class WindowsUpdater:
         # Sharly Chess again as them. Started as administrator, it starts
         # Sharly Chess as administrator, and the events imported then can no
         # longer be opened once Sharly Chess is run normally.
-        # Type error when not running on windows
-        ctypes.windll.shell32.ShellExecuteW(  # type: ignore[attr-defined]
-            None, 'open', exe, ' '.join(params), None, 1
-        )
+        if sys.platform == 'win32':
+            ctypes.windll.shell32.ShellExecuteW(
+                None, 'open', exe, ' '.join(params), None, 1
+            )
         # Terminate this process immediately. ShellExecuteW only *launches* the
         # updater; if we return to the normal shutdown path, the running
         # executable and its _internal DLLs stay locked long enough that Inno

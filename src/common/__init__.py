@@ -1,3 +1,4 @@
+from contextlib import suppress
 import importlib.metadata
 import os
 import re
@@ -6,7 +7,6 @@ import sys
 import time
 from collections import namedtuple
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlparse
 from packaging.version import Version
 
@@ -22,9 +22,6 @@ from utils.program_variables import MACOS_SUPPORT_DIR, ProgramVar
 
 if sys.platform == 'win32':
     import winreg
-else:
-    # Avoid winreg mypy errors when not running on windows
-    winreg: Any = {}
 
 APP_NAME: str = 'sharly-chess'
 SHARLY_CHESS_VERSION: Version = Version(importlib.metadata.version(APP_NAME))
@@ -102,16 +99,18 @@ def _app_base_dir() -> Path:
 def windows_documents_dir() -> Path:
     """The Documents folder of the user, wherever Windows has put it (in
     OneDrive, for instance)."""
-    doc_reg_key = (
-        r'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
-    )
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, doc_reg_key) as key:
+    if sys.platform == 'win32':
+        doc_reg_key = (
+            r'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
+        )
+        with (
+            suppress(OSError),
+            winreg.OpenKey(winreg.HKEY_CURRENT_USER, doc_reg_key) as key,
+        ):
             documents_path = winreg.QueryValueEx(key, 'Personal')[0]
-    except OSError:
-        return Path.home() / 'Documents'
-    # The value is usually stored unexpanded (%USERPROFILE%\Documents).
-    return Path(os.path.expandvars(documents_path))
+            # The value is usually stored unexpanded (%USERPROFILE%\Documents).
+            return Path(os.path.expandvars(documents_path))
+    return Path.home() / 'Documents'
 
 
 def windows_local_app_data_dir() -> Path:

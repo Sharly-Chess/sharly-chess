@@ -79,7 +79,7 @@ def check_windows_defender_exception(arguments: list[str]) -> list[str]:
         '-Command',
         f'"Add-MpPreference -ExclusionPath {excluded} -Force"',
     ]
-    result = ctypes.windll.shell32.ShellExecuteW(  # type: ignore[attr-defined]
+    result = ctypes.windll.shell32.ShellExecuteW(
         None, 'runas', 'cmd.exe', ' '.join(params), None, 0
     )
     sys.exit(0 if result > 32 else 1)
