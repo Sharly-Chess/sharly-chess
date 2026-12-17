@@ -88,6 +88,7 @@ class FRASchoolsController(BaseEventAdminController):
             '/fra-schools/search/{event_uniq_id:str}/{page:int}',
         ],
         name='fra-schools-search',
+        guards=[EventGuard(), ActionGuard(AuthAction.VIEW_PLAYERS_TAB)],
     )
     async def htmx_fra_schools_search(
         self,
@@ -153,7 +154,7 @@ class FRASchoolsController(BaseEventAdminController):
     @get(
         path='/fra-schools/add-school-form/{event_uniq_id:str}',
         name='fra-schools-add-school-form',
-        guards=[EventGuard()],
+        guards=[EventGuard(), ActionGuard(AuthAction.VIEW_PLAYERS_TAB)],
     )
     async def fra_schools_add_school_form(
         self,
@@ -171,7 +172,7 @@ class FRASchoolsController(BaseEventAdminController):
     @get(
         path='/fra-schools/update-school-form/{event_uniq_id:str}',
         name='fra-schools-update-school-form',
-        guards=[EventGuard()],
+        guards=[EventGuard(), ActionGuard(AuthAction.VIEW_PLAYERS_TAB)],
     )
     async def fra_schools_update_schools_form(
         self,
@@ -266,6 +267,7 @@ class FRASchoolsController(BaseEventAdminController):
     @delete(
         path='/fra-schools/delete-school/{event_uniq_id:str}/{fra_school_id:int}',
         name='fra-schools-delete-school',
+        guards=[EventGuard(), ActionGuard(AuthAction.UPDATE_PLAYERS)],
         status_code=HTTP_200_OK,
     )
     async def fra_schools_delete_school(

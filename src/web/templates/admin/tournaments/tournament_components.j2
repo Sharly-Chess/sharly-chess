@@ -709,6 +709,8 @@
                     {% endfor %}
                 {% endcall %}
                 {% set delete_unpaired_disabled = (
+                    _('You are not allowed to delete players.')
+                    if not client.can_delete_tournament_players(tournament.id) else
                     _('Unavailable before the tournament start.')
                     if not tournament.started else
                     _('All players are paired.')
@@ -717,13 +719,17 @@
                 {{ components.menu_item(
                     _('Delete unpaired players'),
                     icon='delete',
-                    url=url_for(
-                        'delete-unpaired-players',
-                        event_uniq_id=admin_event.uniq_id,
-                        tournament_id=tournament.id,
-                    ),
                     allowed=not delete_unpaired_disabled,
                     reason=delete_unpaired_disabled,
+                    attrs={
+                        'hx-delete': url_for(
+                            'delete-unpaired-players',
+                            event_uniq_id=admin_event.uniq_id,
+                            tournament_id=tournament.id,
+                        ),
+                        'hx-target': 'body',
+                        'hx-indicator': '#please-wait',
+                    },
                 ) }}
                 {{ components.menu_item(
                     _('Choose a random player'),
