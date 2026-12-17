@@ -80,7 +80,7 @@ class TogaPdfRenderer(PdfRenderer):
                 _ = self.web_view._impl.native.Handle
                 # The background of a WebView2 is the grey of the windows of
                 # the system, which the print paints under the page.
-                from System.Drawing import Color  # type: ignore[import-not-found]
+                from System.Drawing import Color
 
                 self.web_view._impl.native.DefaultBackgroundColor = Color.White
         return self.web_view
@@ -215,8 +215,8 @@ async def _print_cocoa(web_view: toga.WebView, path: Path, page: _Page) -> None:
 
 
 async def _print_winforms(web_view: toga.WebView, path: Path, page: _Page) -> None:
-    from System import Action, String  # type: ignore[import-not-found]
-    from System.Threading.Tasks import (  # type: ignore[import-not-found]
+    from System import Action, String
+    from System.Threading.Tasks import (
         Task,
         TaskScheduler,
     )

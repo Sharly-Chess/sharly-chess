@@ -600,7 +600,7 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         examples: bool = False,
     ) -> dict[str, Self]:
         """Returns a dict of all the place card templates."""
-        place_card_templates_by_id: dict[str, PlaceCardTemplate] = {}
+        place_card_templates_by_id: dict[str, Self] = {}
         for template_file in EMBEDDED_PLACE_CARDS_DIR.glob(f'*.{Extension.TEMPLATE}'):
             template_id: str = template_file.stem
             place_card_templates_by_id[template_id] = cls.load(template_id)
@@ -618,7 +618,7 @@ class PlaceCardTemplate(PlaceCardItemStyle):
             ):
                 template_id = f'{template_file.parent.name}/{template_file.stem}'
                 place_card_templates_by_id[template_id] = cls.load(template_id)
-        return place_card_templates_by_id  # type: ignore[return-value]
+        return place_card_templates_by_id
 
     @classmethod
     def get_place_card_templates_by_type(
@@ -630,7 +630,7 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         """Returns a dict of all the place cards templates for each type."""
         from data.print_documents import PrintPlaceCardTypeManager
 
-        place_card_templates: list[PlaceCardTemplate] = list(
+        place_card_templates: list[Self] = list(
             cls.get_place_card_templates_by_id(
                 custom=custom,
                 examples=examples,
@@ -639,7 +639,7 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         return {
             place_card_type: sorted(
                 (
-                    place_card_template  # type: ignore[misc]
+                    place_card_template
                     for place_card_template in place_card_templates
                     if place_card_template.type == place_card_type
                 ),

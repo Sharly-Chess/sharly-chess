@@ -316,30 +316,29 @@ class SharlyChessServerToga(toga.App):
         SharlyChessServerToga.instance = self
         icon_file_name: str | None = None
         web_dir = BASE_DIR / 'src' / 'web'
-        match sys.platform:
-            case 'win32':
-                # Run on the .NET Framework 4.x built into Windows rather than
-                # the .NET 10 Toga prefers when installed, so that every machine
-                # uses the same runtime.
-                os.environ.setdefault('TOGA_WINFORMS_USE_NETFX', '1')
-                if DEVEL_ENV:
-                    icon_file_name = 'sharly-chess-dev.ico'
-                    # Launched with python.exe (from PyCharm for example),
-                    # Windows groups the window under Python in the taskbar
-                    # and shows its icon. An explicit AppUserModelID makes the
-                    # taskbar show the icon of the application window instead.
-                    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(  # type: ignore[attr-defined]
-                        'com.sharlychess.app'
-                    )
-                else:
-                    icon_file_name = 'sharly-chess.ico'
-            case 'darwin':
-                icon_file_name = 'sharly-chess.icns'
-            case 'linux':
-                icon_file_name = 'sharly-chess.png'
-                web_dir = Path(web.__file__).parent
-            case _:
-                raise NotImplementedError(f'{sys.platform=}')
+        if sys.platform == 'win32':
+            # Run on the .NET Framework 4.x built into Windows rather than
+            # the .NET 10 Toga prefers when installed, so that every machine
+            # uses the same runtime.
+            os.environ.setdefault('TOGA_WINFORMS_USE_NETFX', '1')
+            if DEVEL_ENV:
+                icon_file_name = 'sharly-chess-dev.ico'
+                # Launched with python.exe (from PyCharm for example),
+                # Windows groups the window under Python in the taskbar
+                # and shows its icon. An explicit AppUserModelID makes the
+                # taskbar show the icon of the application window instead.
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                    'com.sharlychess.app'
+                )
+            else:
+                icon_file_name = 'sharly-chess.ico'
+        elif sys.platform == 'darwin':
+            icon_file_name = 'sharly-chess.icns'
+        elif sys.platform == 'linux':
+            icon_file_name = 'sharly-chess.png'
+            web_dir = Path(web.__file__).parent
+        else:
+            raise NotImplementedError(f'{sys.platform=}')
 
         # Resolve icon path dynamically to support both dev and installed environments
         self.images_dir = web_dir / 'static' / 'images'
@@ -559,7 +558,7 @@ class SharlyChessServerToga(toga.App):
         )
         assert isinstance(self.main_window, toga.Window)
         if sys.platform == 'darwin':
-            self.main_window._impl.container.on_refresh = (  # type: ignore[union-attr]
+            self.main_window._impl.container.on_refresh = (
                 self._on_window_content_refreshed
             )
         self._build_content()
@@ -1375,10 +1374,11 @@ class SharlyChessServerToga(toga.App):
         too far apart for the animation to be smooth."""
         if sys.platform != 'darwin':
             return False
+        assert isinstance(self.main_window, toga.Window)
         try:
             from rubicon.objc import CGPoint, CGRect, CGSize
 
-            impl = self.main_window._impl  # type: ignore[union-attr]
+            impl = self.main_window._impl
             native = impl.native
             # The frame of the window includes its title bar.
             size = native.frameRectForContentRect(
@@ -1408,7 +1408,7 @@ class SharlyChessServerToga(toga.App):
         and _set_window_size_keeping_top() resizes it once to the size of the
         view."""
         assert isinstance(self.main_window, toga.Window)
-        impl = self.main_window._impl  # type: ignore[union-attr]
+        impl = self.main_window._impl
         if not self.is_window_resizing or self.main_window.content is None:
             impl.content_refreshed(container)
             return
@@ -1744,8 +1744,9 @@ class SharlyChessServerToga(toga.App):
             params += ['--win-defender-exception-path', f'"{folder}"']
         if DEVEL_ENV:
             params.insert(0, f'"{sys.argv[0]}"')
-        # Type error when not running on windows
-        result = ctypes.windll.shell32.ShellExecuteW(  # type: ignore[attr-defined]
+        if sys.platform != 'win32':
+            return
+        result = ctypes.windll.shell32.ShellExecuteW(
             None, 'runas', sys.executable, ' '.join(params), None, 0
         )
         if result > 32:

@@ -108,7 +108,7 @@ def stub_db_writes(monkeypatch):
 def session():
     s = make_session()
     # update_local_player would call augment_stored_player + DB; stub it.
-    s.update_local_player = MagicMock()  # type: ignore[method-assign]
+    s.update_local_player = MagicMock()
     return s
 
 

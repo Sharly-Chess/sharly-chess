@@ -84,7 +84,7 @@ try:
         # Patch gi.require_version to handle "already required" case gracefully
         # This prevents errors when GTK is required multiple times (e.g., by runtime hook and toga_gtk)
         try:
-            import gi  # type: ignore[import-not-found]
+            import gi
 
             _original_require_version = gi.require_version
 
@@ -536,7 +536,7 @@ try:
             logger.info('Performing GTK3 pre-check before GUI initialization...')
             try:
                 import os
-                import gi  # type: ignore[import-not-found]
+                import gi
 
                 # Require GTK3 (needed for WebView support - GTK4 doesn't support WebView yet)
                 try:
@@ -553,7 +553,7 @@ try:
                     )
                     raise ImportError('GTK3 is required but not available') from e
 
-                from gi.repository import Gdk  # type: ignore[import-not-found]
+                from gi.repository import Gdk
 
                 # Log environment variables for debugging
                 logger.debug('DISPLAY: %s', os.environ.get('DISPLAY'))

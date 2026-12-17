@@ -336,27 +336,27 @@ class TeamDoubleEliminationTwoGameVariation(_KnockoutVariationMixin, PairingVari
         return de_rounds * TeamDoubleEliminationTwoGameEngine.GAMES_PER_MATCH
 
 
-class KnockoutVariationManager(EventBoundEntityManager[KnockoutVariation]):
+class KnockoutVariationManager(EventBoundEntityManager[PairingVariation]):
     @override
-    def entity_types(self) -> list[type[KnockoutVariation]]:
+    def entity_types(self) -> list[type[PairingVariation]]:
         # DoubleEliminationVariation is a sibling variation (same manager,
         # common PairingVariation base), not a KnockoutVariation subclass.
         return [
             KnockoutVariation,
-            KnockoutTwoGameVariation,  # type: ignore[list-item]
-            DoubleEliminationVariation,  # type: ignore[list-item]
-            DoubleEliminationTwoGameVariation,  # type: ignore[list-item]
+            KnockoutTwoGameVariation,
+            DoubleEliminationVariation,
+            DoubleEliminationTwoGameVariation,
         ]
 
 
-class TeamKnockoutVariationManager(EventBoundEntityManager[TeamKnockoutVariation]):
+class TeamKnockoutVariationManager(EventBoundEntityManager[PairingVariation]):
     @override
-    def entity_types(self) -> list[type[TeamKnockoutVariation]]:
+    def entity_types(self) -> list[type[PairingVariation]]:
         # TeamDoubleEliminationVariation is a sibling variation (see
         # KnockoutVariationManager.entity_types).
         return [
             TeamKnockoutVariation,
-            TeamKnockoutTwoGameVariation,  # type: ignore[list-item]
-            TeamDoubleEliminationVariation,  # type: ignore[list-item]
-            TeamDoubleEliminationTwoGameVariation,  # type: ignore[list-item]
+            TeamKnockoutTwoGameVariation,
+            TeamDoubleEliminationVariation,
+            TeamDoubleEliminationTwoGameVariation,
         ]

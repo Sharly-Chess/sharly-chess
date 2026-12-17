@@ -268,6 +268,8 @@ strict_equality = true
 # says so; the rest is imported from where it is defined.
 no_implicit_reexport = true
 extra_checks = true
+# Babel carries a `py.typed` marker and no annotations.
+untyped_calls_exclude = ["babel"]
 enable_error_code = [
   # A name read on a path that never assigned it.
   "possibly-undefined",
@@ -291,9 +293,11 @@ module = [
   "aiosqlitepool.*",
   "apluggy.*",
   "fontTools.*",
+  "gi.*",
   "pyexcel_ods3.*",
   "pytds.*",
   "rubicon.objc.*",
+  "System.*",
   "text_unidecode.*",
   "toga_cocoa.*",
   "toga_gtk.*",
@@ -303,15 +307,9 @@ module = [
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# Code behind a `sys.platform` test is unreachable, and so unchecked, on every
-# other platform, which makes the ignores it needs look unused there.
-module = [
-  "utils.scripts",
-  "sharly_chess",
-  "common.updaters.windows_updater",
-  "gui.server_gui_toga",
-]
-warn_unused_ignores = false
+# Tests replace methods with mocks, on objects they built for the purpose.
+module = ["tests.*"]
+disable_error_code = ["method-assign"]
 
 [[tool.mypy.overrides]]
 # Every package under `src` is annotated, and kept that way. `tests` and

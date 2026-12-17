@@ -1233,8 +1233,8 @@ class SCESession(Session):
             ]
             stored_event.organiser_name = data['organizer']['name']
             stored_event.prize_currency = data['currency']
-            stored_event.timer_delays = SharlyChessConfig.default_timer_delays  # type: ignore[assignment]
-            stored_event.timer_colors = SharlyChessConfig.timer_colors  # type: ignore[assignment]
+            stored_event.timer_delays = dict(SharlyChessConfig.default_timer_delays)
+            stored_event.timer_colors = dict(SharlyChessConfig.timer_colors)
 
         plugin_data.slug = data['slug']
         plugin_data.organiser_slug = data['organizer']['slug']

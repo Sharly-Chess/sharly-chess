@@ -326,7 +326,7 @@ class TrfEncodedType:
                 return 'FIDE_DUTCH_2026'
 
 
-class TrfColor(CoreMapper[str, BoardColor | None]):  # type: ignore[type-var]
+class TrfColor(CoreMapper[str, BoardColor | None]):
     @staticmethod
     def _core_object_by_outer_value() -> dict[str, BoardColor | None]:
         return {

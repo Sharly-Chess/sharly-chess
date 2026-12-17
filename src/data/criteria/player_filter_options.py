@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections import Counter
 from types import UnionType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from common.exception import OptionError
 from common.i18n import _
@@ -219,8 +219,10 @@ class AgeCategoryOption(SelectPlayerFilterOption[str | None, PlayerCategory], AB
     ) -> dict[str, SelectOption] | dict[str, dict[str, SelectOption]]:
         from web.utils import SelectOption
 
-        options = super().select_options(tournament, False, False)
-        return {'': SelectOption('-')} | options  # type: ignore[operator]
+        options = cast(
+            dict[str, SelectOption], super().select_options(tournament, False, False)
+        )
+        return {'': SelectOption('-'), **options}
 
     def get_all_known_values(self, tournament: Tournament) -> list[PlayerCategory]:
         categories = tournament.event.player_categories.copy()

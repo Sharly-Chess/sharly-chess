@@ -13,10 +13,7 @@ from utils.entity import EntityManager
 
 if TYPE_CHECKING:
     from data.event import Event
-    from data.pairings.knockout_helpers.variations import (
-        KnockoutVariation,
-        TeamKnockoutVariation,
-    )
+    from data.pairings.variations import PairingVariation
     from data.tournament import Tournament
 
 
@@ -143,7 +140,7 @@ class _KnockoutSystemMixin:
         return tournament.last_paired_round
 
 
-class KnockoutPairingSystem(_KnockoutSystemMixin, PairingSystem['KnockoutVariation']):
+class KnockoutPairingSystem(_KnockoutSystemMixin, PairingSystem['PairingVariation']):
     """Individual single-elimination."""
 
     @property
@@ -164,7 +161,7 @@ class KnockoutPairingSystem(_KnockoutSystemMixin, PairingSystem['KnockoutVariati
         return _('Knock-out')
 
     @override
-    def variation_manager(self, event: Event) -> EntityManager[KnockoutVariation]:
+    def variation_manager(self, event: Event) -> EntityManager[PairingVariation]:
         from data.pairings.knockout_helpers.variations import KnockoutVariationManager
 
         return KnockoutVariationManager(event)
@@ -176,7 +173,7 @@ class KnockoutPairingSystem(_KnockoutSystemMixin, PairingSystem['KnockoutVariati
 
 
 class TeamKnockoutPairingSystem(
-    _KnockoutSystemMixin, PairingSystem['TeamKnockoutVariation']
+    _KnockoutSystemMixin, PairingSystem['PairingVariation']
 ):
     """Team single-elimination: two teams meet in a match each round, the
     winning team advances."""
@@ -190,7 +187,7 @@ class TeamKnockoutPairingSystem(
         return _('Team Knock-out')
 
     @override
-    def variation_manager(self, event: Event) -> EntityManager[TeamKnockoutVariation]:
+    def variation_manager(self, event: Event) -> EntityManager[PairingVariation]:
         from data.pairings.knockout_helpers.variations import (
             TeamKnockoutVariationManager,
         )
