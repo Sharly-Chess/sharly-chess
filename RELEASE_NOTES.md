@@ -41,6 +41,7 @@
 - When no account can be used to log in to an event (no active account with a password), the profile window says so instead of showing an account and password form that could not work (5.3.6)
 - Player imports, player and team check-in, and byes are restricted to the tournaments where each staff account has the required permission (5.3.8)
 - Every action and window asks for the matching permission of the staff account, for the tournament concerned (5.3.8)
+- The connection of the custom upload is shown only to those who can update the event (5.3.8)
 
 ## Screens
 
