@@ -6,6 +6,8 @@ from functools import cached_property
 from statistics import mean
 from typing import Any
 
+from markupsafe import Markup, escape
+
 from common.i18n import _
 from common.sharly_chess_config import SharlyChessConfig
 from data.player import TournamentPlayer
@@ -41,11 +43,11 @@ class IndividualTeam:
         return id_
 
     @property
-    def name(self) -> str:
+    def name(self) -> Markup:
         return self.type.build_team_name(self.entity, self.label)
 
     @property
-    def title_name(self) -> str:
+    def title_name(self) -> Markup:
         return self.type.build_team_name(self.entity, self.label, is_title=True)
 
     def _missing_gender(self, gender: PlayerGender) -> int:
@@ -165,14 +167,14 @@ class IndividualTeamType[T](IdentifiableEntity, ABC):
         """Get a suffix to add to the team name."""
         return None
 
-    def build_team_name(self, entity: T, label: str, is_title: bool = False) -> str:
+    def build_team_name(self, entity: T, label: str, is_title: bool = False) -> Markup:
         """Get the name of a team from an entity and its label."""
-        name = self.get_team_base_name(entity)
+        name = escape(self.get_team_base_name(entity))
         if label:
-            name += f' <span class="team-label">{label}</span>'
+            name += Markup(' <span class="team-label">{}</span>').format(label)
             suffix = self.get_team_name_suffix(entity, is_title)
             if suffix:
-                name += f', <span class="team-suffix">{suffix}</span>'
+                name += Markup(', <span class="team-suffix">{}</span>').format(suffix)
         return name
 
     @property

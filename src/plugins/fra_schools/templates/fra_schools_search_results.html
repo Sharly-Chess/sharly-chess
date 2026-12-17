@@ -13,7 +13,7 @@
                 <li
                     class="dropdown-item text-nowrap"
                     hx-get="{{ url_for('fra-schools-search', event_uniq_id=admin_event.uniq_id, page=page + 1,) }}"
-                    hx-vals='{"fra_schools_search": "{{ search }}"}'
+                    hx-vals='{"fra_schools_search": {{ search|tojson }}}'
                     hx-target="this"
                     hx-swap="outerHTML"
                     hx-trigger="intersect once"

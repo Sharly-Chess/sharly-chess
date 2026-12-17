@@ -69,7 +69,7 @@
                                         <tr class="warning">
                                             <td></td>
                                             <td colspan="{{ player_columns|length + 1 }}">
-                                                {{ assigned_prize.warning|replace('. ', '.<br>', 1)|safe }}
+                                                {{ assigned_prize.warning|replace('. ', '.<br>'|safe, 1) }}
                                             </td>
                                         </tr>
                                     {% endif %}

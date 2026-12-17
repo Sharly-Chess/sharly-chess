@@ -8,9 +8,10 @@ _PLACEHOLDER = re.compile(r'\{(page|pages)\}')
 
 
 def css_string(value: str) -> str:
-    """``value`` as a double-quoted CSS string."""
+    """``value`` as a double-quoted CSS string, which a <style> element can
+    hold."""
     escaped = ''.join(
-        f'\\{ord(char):06x}' if char in '"\\' or ord(char) < 0x20 else char
+        f'\\{ord(char):06x}' if char in '"\\<>&' or ord(char) < 0x20 else char
         for char in value
     )
     return f'"{escaped}"'

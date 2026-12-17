@@ -203,14 +203,13 @@
                     const $div = $('<span style="pointer-events: none; border-bottom: 1px solid #ccc; display: block; margin: 4px 0;"></span>');
                     return $div;
                 }
-                const $result = $('<span>' + ($(data.element).attr('data-html') || data.text) + '</span>');
+                const html = $(data.element).attr('data-html');
+                const $result = html ? $('<span>').html(html) : $('<span>').text(data.text);
                 const tooltip = $(data.element).attr('data-bs-title');
                 if (tooltip) $result.attr('data-bs-title', tooltip);
                 const subtitle = $(data.element).attr('data-subtitle');
                 if (subtitle) {
-                    $result.append($(
-                        '<div class="sc-detail">' + subtitle + '</div>'
-                    ));
+                    $result.append($('<div class="sc-detail">').text(subtitle));
                 }
                 const optionClass = $(data.element).data('class');
                 if (optionClass) $result.addClass(optionClass);
@@ -219,7 +218,8 @@
                 return $result;
             },
             templateSelection: function (data) {
-                const $result = $('<span>' + ($(data.element).attr('data-html') || data.text) + '</span>');
+                const html = $(data.element).attr('data-html');
+                const $result = html ? $('<span>').html(html) : $('<span>').text(data.text);
                 const optionClass = $(data.element).data('class');
                 if (optionClass) $result.addClass(optionClass);
                 return $result;
