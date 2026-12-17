@@ -50,7 +50,11 @@
                             and not admin_event.is_team_event else ''
                     ) }}
                 {%- endmacro %}
-                {% set import_player_error_message = add_error_message(player_addable_tournaments) %}
+                {% set import_player_error_message = (
+                    _('You are not allowed to add players to the event.')
+                    if admin_event.is_team_event and not can_import_team_players else
+                    add_error_message(player_addable_tournaments)
+                ) %}
                 {% set add_player_error_message = add_error_message(
                     player_addable_tournaments + player_replaceable_tournaments
                 ) %}
@@ -62,6 +66,7 @@
                     allowed=not import_player_error_message,
                     reason=import_player_error_message,
                     tooltip=_('Import players from a CSV file.'),
+                    attrs={'data-testid': 'import-player-button'},
                 ) }}
                 {{ components.modal_button(
                     url_for('admin-player-create-modal', event_uniq_id=admin_event.uniq_id),

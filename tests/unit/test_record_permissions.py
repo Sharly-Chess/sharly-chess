@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from jinja2 import Environment, FileSystemLoader
@@ -21,7 +22,9 @@ def test_zero_bye_and_removal_options_follow_tournament_permission(
         can_set_half_point_bye=lambda tournament_id: True,
         can_set_full_point_bye=lambda tournament_id: True,
     )
-    options = PlayerAdminController._get_bye_options(client, player, 1)
+    options = PlayerAdminController._get_bye_options(
+        cast(Any, client), cast(Any, player), 1
+    )
     assert options[str(Result.NO_RESULT.value)].disabled is not allowed
     assert options[str(Result.ZERO_POINT_BYE.value)].disabled is not allowed
     assert not options[str(Result.HALF_POINT_BYE.value)].disabled

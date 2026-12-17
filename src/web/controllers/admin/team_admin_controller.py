@@ -38,6 +38,7 @@ from web.guards import (
     EventGuard,
     TeamSetByeGuard,
     TeamTournamentActionGuard,
+    TournamentActionGuard,
 )
 from web.messages import Message
 from web.session import (
@@ -878,9 +879,12 @@ class TeamAdminController(BaseEventAdminController):
     )
     async def htmx_admin_team_check_in_modal(self, request: HTMXRequest) -> Template:
         web_context = TeamAdminWebContext(request)
-        event = web_context.get_admin_event()
         team_tournaments = [
-            t for t in event.tournaments_by_id.values() if t.is_team_tournament
+            t
+            for t in web_context.client.allowed_tournaments_for_action(
+                AuthAction.CHECK_IN_PLAYERS
+            )
+            if t.is_team_tournament
         ]
         return self._admin_event_teams_render(
             web_context,
@@ -893,7 +897,7 @@ class TeamAdminController(BaseEventAdminController):
     @post(
         path='/team-check-in-reset/{event_uniq_id:str}/{tournament_id:int}/{present:int}',
         name='admin-team-check-in-reset',
-        guards=[ActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_admin_team_check_in_reset(
         self,
@@ -909,7 +913,11 @@ class TeamAdminController(BaseEventAdminController):
             tournament.check_in_all_teams(bool(present))
             PlayerAdminController.publish_new_checkin(channels, tournament, None)
         team_tournaments = [
-            t for t in event.tournaments_by_id.values() if t.is_team_tournament
+            t
+            for t in web_context.client.allowed_tournaments_for_action(
+                AuthAction.CHECK_IN_PLAYERS
+            )
+            if t.is_team_tournament
         ]
         return self._admin_event_teams_render(
             web_context,

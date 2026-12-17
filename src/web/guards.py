@@ -168,7 +168,10 @@ class SetByeGuard(BaseGuard):
     requires: event_uniq_id, result."""
 
     def authorize_client(self, client: Client, request: HTMXRequest) -> None:
-        result = RequestUtils.get_result(request)
+        try:
+            result = Result(int(request.query_params['result']))
+        except KeyError, ValueError, TypeError:
+            raise ClientException('Invalid or missing bye result.') from None
         if result == Result.HALF_POINT_BYE:
             action = AuthAction.SET_HPB
         elif result == Result.FULL_POINT_BYE:

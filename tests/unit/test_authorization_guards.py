@@ -38,13 +38,13 @@ def test_player_bye_checks_the_players_tournament(allowed):
     )
     with (
         patch('web.guards.RequestUtils.get_player', return_value=player),
-        patch('web.guards.RequestUtils.get_result', return_value=Result.HALF_POINT_BYE),
     ):
+        request = Mock(query_params={'result': str(Result.HALF_POINT_BYE.value)})
         if allowed:
-            PlayerSetByeGuard().authorize_client(cast(Client, client), Mock())
+            PlayerSetByeGuard().authorize_client(cast(Client, client), request)
         else:
             with pytest.raises(PermissionDeniedException):
-                PlayerSetByeGuard().authorize_client(cast(Client, client), Mock())
+                PlayerSetByeGuard().authorize_client(cast(Client, client), request)
     client.action_allowed_for_tournament.assert_called_once_with(AuthAction.SET_HPB, 42)
 
 
@@ -117,6 +117,9 @@ def test_event_wide_import_requires_unrestricted_rights(
         add_level: SimpleNamespace(tournament_ids=None if add_global else [42]),
         delete_level: SimpleNamespace(tournament_ids=None if delete_global else [42]),
     }
+    client.action_allowed_without_tournament.side_effect = lambda action: (
+        Client.action_allowed_without_tournament(client, action)
+    )
     if allowed:
         PlayerAdminController._authorize_player_import(client, None, overwrite)
     else:
@@ -143,11 +146,11 @@ def test_team_bye_checks_team_tournament(allowed, result, action):
     )
     with (
         patch('web.guards.RequestUtils.get_team', return_value=team),
-        patch('web.guards.RequestUtils.get_result', return_value=result),
     ):
+        request = Mock(query_params={'result': str(result.value)})
         if allowed:
-            TeamSetByeGuard().authorize_client(cast(Client, client), Mock())
+            TeamSetByeGuard().authorize_client(cast(Client, client), request)
         else:
             with pytest.raises(PermissionDeniedException):
-                TeamSetByeGuard().authorize_client(cast(Client, client), Mock())
+                TeamSetByeGuard().authorize_client(cast(Client, client), request)
     client.action_allowed_for_tournament.assert_called_once_with(action, 42)

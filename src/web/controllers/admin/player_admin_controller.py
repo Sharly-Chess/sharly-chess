@@ -507,6 +507,9 @@ class PlayerAdminController(BaseEventAdminController):
             'columns': web_context.column_handler.columns,
             'visible_columns': web_context.column_handler.visible_columns,
             'player_addable_tournaments': web_context.player_addable_tournaments,
+            'can_import_team_players': web_context.client.action_allowed_without_tournament(
+                AuthAction.ADD_PLAYERS
+            ),
             'player_updateable_tournaments': web_context.player_updateable_tournaments,
             'update_players_action': AuthAction.UPDATE_PLAYERS,
             'player_replaceable_tournaments': (
@@ -3097,11 +3100,7 @@ class PlayerAdminController(BaseEventAdminController):
             if tournament_id is not None:
                 allowed = client.action_allowed_for_tournament(action, tournament_id)
             else:
-                allowed = any(
-                    (permission := client.permissions_by_access_level.get(level))
-                    and permission.tournament_ids is None
-                    for level in client.access_levels_by_action()[action]
-                )
+                allowed = client.action_allowed_without_tournament(action)
             if not allowed:
                 raise PermissionDeniedException('Not authorized to import players.')
 
@@ -3671,7 +3670,14 @@ class PlayerAdminController(BaseEventAdminController):
         event = web_context.get_admin_event()
         player_ids = set(WebContext.form_data_to_list_int(flat_data, 'player_ids'))
         rating_check = await check_ratings(
-            event, self._ratings_check_players(web_context)
+            event,
+            [
+                player
+                for player in self._ratings_check_players(web_context)
+                if web_context.client.action_allowed_for_player(
+                    AuthAction.UPDATE_PLAYERS, player
+                )
+            ],
         )
         updated_players = rating_check.apply(player_ids)
         event.update_players(updated_players, _('the rating lists'))
@@ -3730,6 +3736,9 @@ class PlayerAdminController(BaseEventAdminController):
             player
             for player_id in player_ids
             if (player := allowed_players_by_id.get(player_id, None))
+            and web_context.client.action_allowed_for_player(
+                AuthAction.UPDATE_PLAYERS, player
+            )
         ]
         player_comparators = await data_source.get_player_comparators(
             players, fields, diff_only=True

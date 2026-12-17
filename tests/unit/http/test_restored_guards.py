@@ -5,6 +5,7 @@ from litestar.testing import TestClient
 
 from data.access_levels.access_levels import (
     DeputyChiefArbitrationAccessLevel,
+    PairingAccessLevel,
     SectorArbitrationAccessLevel,
 )
 from database.sqlite.event.event_database import EventDatabase
@@ -78,6 +79,33 @@ def test_scoped_checkin_reset_modal(http, lan, events):
         http.get(
             f'/check-in/tournament-reset-modal/{PUBLIC_EVENT_ID}/{events.unpaired_tournament_id}'
         ).status_code
+        == 200
+    )
+
+
+@pytest.mark.unit
+def test_pairing_arbiter_bye_permission_follows_query_result(http, lan, events):
+    from data.loader import EventLoader
+    from utils.enum import Result
+
+    sign_in_scoped(http, lan, PairingAccessLevel, events.unpaired_tournament_id)
+    EventLoader.unload_event(PUBLIC_EVENT_ID)
+    event = EventLoader().load_event(PUBLIC_EVENT_ID)
+    player = next(
+        p
+        for p in event.tournaments_by_id[
+            events.unpaired_tournament_id
+        ].tournament_players
+        if p.byes_allowed
+    )
+    path = f'/player-set-bye/{PUBLIC_EVENT_ID}/{player.id}/1'
+    forbidden(
+        lan.patch(
+            path, params={'result': Result.FULL_POINT_BYE.value}, follow_redirects=False
+        )
+    )
+    assert (
+        lan.patch(path, params={'result': Result.HALF_POINT_BYE.value}).status_code
         == 200
     )
 
@@ -272,6 +300,125 @@ def test_player_forms_exclude_tournaments_without_player_rights(http, lan, event
 
 
 @pytest.mark.unit
+def test_bulk_updates_only_use_players_with_update_permission(
+    http, lan, events, monkeypatch
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from data.loader import EventLoader
+    from data.input_output.managers import DataSourceManager
+
+    sign_in_scoped(http, lan, DeputyChiefArbitrationAccessLevel, events.tournament_id)
+    with EventDatabase(PUBLIC_EVENT_ID) as database:
+        account = next(
+            a
+            for a in database.load_stored_accounts()
+            if a.last_name == 'guard-DEPUTY_CHIEF_ARBITRATION'
+        )
+    assert (
+        http.post(
+            f'/account-permission-create/{PUBLIC_EVENT_ID}/{account.id}',
+            data={
+                'access_level': SectorArbitrationAccessLevel.static_id(),
+                'tournament_ids': str(events.unpaired_tournament_id),
+            },
+        ).status_code
+        == 200
+    )
+    EventLoader.unload_event(PUBLIC_EVENT_ID)
+    event = EventLoader().load_event(PUBLIC_EVENT_ID)
+    allowed = next(
+        iter(event.tournaments_by_id[events.tournament_id].tournament_players)
+    )
+    denied = next(
+        iter(event.tournaments_by_id[events.unpaired_tournament_id].tournament_players)
+    )
+    ids = f'{allowed.id};{denied.id}'
+
+    rating_check = AsyncMock(return_value=SimpleNamespace(apply=lambda selected: []))
+    monkeypatch.setattr(
+        'web.controllers.admin.player_admin_controller.check_ratings', rating_check
+    )
+    response = lan.patch(
+        f'/event-ratings-update/{PUBLIC_EVENT_ID}/players',
+        data={'player_ids': ids},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert rating_check.await_args is not None
+    checked_ids = {p.id for p in rating_check.await_args.args[1]}
+    assert allowed.id in checked_ids
+    assert denied.id not in checked_ids
+
+    source = SimpleNamespace(
+        player_updater_fields=[],
+        name='Test',
+        get_player_comparators=AsyncMock(return_value=[]),
+    )
+    monkeypatch.setattr(DataSourceManager, 'get_object', lambda self, source_id: source)
+    response = lan.patch(
+        f'/players-update/{PUBLIC_EVENT_ID}/test/players',
+        data={'player_ids': ids, 'field_ids': ''},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert source.get_player_comparators.await_args is not None
+    assert {p.id for p in source.get_player_comparators.await_args.args[0]} == {
+        allowed.id
+    }
+
+
+@pytest.mark.unit
+def test_team_bye_permission_follows_query_result(http, lan, team_round_robin):
+    from data.loader import EventLoader
+    from database.sqlite.event.event_store import StoredTeam
+    from tests.test_config import TestUtils
+    from tests.unit.http.conftest import TEAM_EVENT_ID
+    from utils.enum import Result
+
+    other = TestUtils.create_tournament(
+        TEAM_EVENT_ID,
+        'Other team Swiss',
+        overrides={'team_player_count': 2, 'pairing': 'TEAM_SWISS_STANDARD'},
+    )
+    with EventDatabase(TEAM_EVENT_ID, write=True) as db:
+        team_id = db.add_stored_team(
+            StoredTeam(id=None, name='Other team', tournament_id=other.id)
+        )
+    sign_in_scoped(
+        http, lan, DeputyChiefArbitrationAccessLevel, team_round_robin, TEAM_EVENT_ID
+    )
+    with EventDatabase(TEAM_EVENT_ID) as db:
+        account = next(
+            a
+            for a in db.load_stored_accounts()
+            if a.last_name == 'guard-DEPUTY_CHIEF_ARBITRATION'
+        )
+    assert (
+        http.post(
+            f'/account-permission-create/{TEAM_EVENT_ID}/{account.id}',
+            data={
+                'access_level': PairingAccessLevel.static_id(),
+                'tournament_ids': str(other.id),
+            },
+        ).status_code
+        == 200
+    )
+    EventLoader.unload_event(TEAM_EVENT_ID)
+    path = f'/team-set-bye/{TEAM_EVENT_ID}/{team_id}/1'
+    forbidden(
+        lan.patch(
+            path, params={'result': Result.FULL_POINT_BYE.value}, follow_redirects=False
+        )
+    )
+    assert (
+        lan.patch(path, params={'result': Result.HALF_POINT_BYE.value}).status_code
+        == 200
+    )
+
+
+@pytest.mark.unit
 def test_team_actions_follow_team_tournament(http, lan, team_round_robin):
     from data.loader import EventLoader
     from database.sqlite.event.event_store import StoredTeam
@@ -298,6 +445,22 @@ def test_team_actions_follow_team_tournament(http, lan, team_round_robin):
     )
     sign_in_scoped(
         http, lan, DeputyChiefArbitrationAccessLevel, team_round_robin, TEAM_EVENT_ID
+    )
+    response = lan.get(f'/team-check-in-modal/{TEAM_EVENT_ID}')
+    assert response.status_code == 200
+    assert f'/team-check-in-reset/{TEAM_EVENT_ID}/{other.id}/' not in response.text
+    assert f'/team-check-in-reset/{TEAM_EVENT_ID}/{team_round_robin}/' in response.text
+    forbidden(
+        lan.post(
+            f'/team-check-in-reset/{TEAM_EVENT_ID}/{other.id}/1',
+            follow_redirects=False,
+        )
+    )
+    assert (
+        lan.post(
+            f'/team-check-in-reset/{TEAM_EVENT_ID}/{team_round_robin}/1'
+        ).status_code
+        == 200
     )
     for team_id in (other_team, unassigned):
         for path, params in (
@@ -338,6 +501,14 @@ def test_team_actions_follow_team_tournament(http, lan, team_round_robin):
     event = EventLoader().load_event(TEAM_EVENT_ID)
     player = next(iter(event.tournaments_by_id[team_round_robin].tournament_players))
     from AdvancedHTMLParser import AdvancedHTMLParser
+
+    response = lan.get(f'/event/{TEAM_EVENT_ID}/players')
+    assert response.status_code == 200
+    parser = AdvancedHTMLParser()
+    parser.parseStr(response.text)
+    import_buttons = parser.getElementsByAttr('data-testid', 'import-player-button')
+    assert len(import_buttons) == 1
+    assert import_buttons[0].hasAttribute('disabled')
 
     for path in (
         f'/player-modal/create/{TEAM_EVENT_ID}',

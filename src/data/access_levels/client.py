@@ -120,6 +120,14 @@ class Client:
             actions |= access_level.allowed_actions()
         return actions
 
+    def action_allowed_without_tournament(self, action: AuthAction) -> bool:
+        """Whether an action is permitted without a tournament restriction."""
+        return any(
+            (permission := self.permissions_by_access_level.get(level))
+            and permission.tournament_ids is None
+            for level in self.access_levels_by_action()[action]
+        )
+
     def action_allowed_for_tournament(
         self, action: AuthAction, tournament_id: int
     ) -> bool:
