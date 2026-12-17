@@ -161,3 +161,79 @@ class FinishedFailureCRUploadStatus(FailureCRUploadStatus):
     @property
     def details(self) -> str:
         return _('tournament finished, upload no longer possible')
+
+
+class AccountRequiredFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'ACCOUNT_REQUIRED'
+
+    @property
+    def details(self) -> str:
+        return _(
+            'sign in to Sharly-Chess.com in the Chess-Results.com window to '
+            'upload a new tournament'
+        )
+
+
+class AccountFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'ACCOUNT_FAILURE'
+
+    @property
+    def details(self) -> str:
+        return _('Sharly-Chess.com could not be reached, it will be tried again')
+
+
+class ClaimConflictFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'CLAIM_CONFLICT'
+
+    @property
+    def details(self) -> str:
+        return _(
+            'another computer is creating this tournament on Chess-Results.com, '
+            'it will be tried again'
+        )
+
+
+class NotAllowedFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'NOT_ALLOWED'
+
+    @property
+    def details(self) -> str:
+        return _(
+            'the tournament belongs on Sharly-Chess.com to an owner your account '
+            'may not upload for'
+        )
+
+
+class AttachMismatchFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'ATTACH_MISMATCH'
+
+    @property
+    def details(self) -> str:
+        return _(
+            'Chess-Results.com refused the tournament attached: it was created '
+            'under another creator ID. Choose the owner it was uploaded for, then '
+            'attach it again'
+        )
+
+
+class DeletedFailureCRUploadStatus(FailureCRUploadStatus):
+    @staticmethod
+    def static_id() -> str:
+        return 'DELETED'
+
+    @property
+    def details(self) -> str:
+        return _(
+            'the tournament was deleted on Chess-Results.com, upload it by hand '
+            'to create a new one'
+        )

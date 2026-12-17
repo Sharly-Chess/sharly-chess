@@ -3,13 +3,16 @@
 
 {% set auto_upload_count = allowed_tournaments | selectattr('plugin_data.chess_results.auto_upload') | list | length %}
 
-<table
+{# Refreshed as a whole, so that the buttons follow who the event uploads
+   as and the tournaments uploaded. #}
+<div
     id="upload-results"
-    class="table prominent table-sm w-100 mx-auto justify-content-center"
     hx-get="{{ url_for('chess-results-upload-results', event_uniq_id=admin_event.uniq_id) }}"
-    hx-trigger="ws:upload-event from:body,ws:upload-event-start from:body"
+    hx-trigger="ws:upload-event from:body,ws:upload-event-start from:body,cr-account-changed from:body,ws:chess-results-checked from:body"
     hx-swap="outerHTML"
 >
+<div class="table-responsive">
+<table class="table prominent table-sm w-100 mx-auto justify-content-center">
     <thead>
         <th>
             <div
@@ -46,6 +49,9 @@
         <th>
             {{ _('Tournament') }}
         </th>
+        <th>
+            {{ _('On Chess-Results.com') }}
+        </th>
         <th class="text-center">
             {{ _('Statuses') }}
         </th>
@@ -79,46 +85,96 @@
                 <td style="width: 0;" class="text-nowrap">
                     {{ tournament.name }}
                 </td>
+                <td class="small">
+                    {% if plugin_data.tnr %}
+                        {% set owner_name, creator_id, owners_known = cr_utils.tournament_owner(tournament) %}
+                        <div>{{ _('No. %(tnr)s', tnr=plugin_data.tnr) }}</div>
+                        <div class="text-body-secondary">{{ _('Creator ID %(id)s', id=creator_id) }}</div>
+                        {% if owner_name %}
+                            <div class="text-body-secondary">{{ owner_name }}</div>
+                        {% elif owners_known %}
+                            <div class="text-body-secondary">{{ _('Not in your Sharly-Chess.com accounts') }}</div>
+                        {% endif %}
+                        {% if cr_checks.state(tournament) == 'finished' %}
+                            <div class="text-body-secondary">
+                                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                                {{ _('Finished: it can no longer be changed nor deleted on Chess-Results.com.') }}
+                            </div>
+                        {% endif %}
+                    {% elif plugin_data.deleted_tnr %}
+                        <span class="text-body-secondary">
+                            {{ _(
+                                'No. %(tnr)s was deleted on Chess-Results.com. Upload the tournament to create a new one: until then, it is not uploaded automatically.',
+                                tnr=plugin_data.deleted_tnr,
+                            ) }}
+                        </span>
+                    {% else %}
+                        <span class="text-body-secondary">{{ _('Not uploaded yet') }}</span>
+                    {% endif %}
+                </td>
                 <td id="tournament-upload-statuses-{{ tournament.id }}" class="text-center">
                     {% include '/chess_results_tournament_statuses.html' %}
                 </td>
                 <td class="text-center text-nowrap">
                     {{ plugin_data.last_upload_at_str }}
                 </td>
-                <td class="d-flex gap-2 align-items-center">
-                    <div class="flex-grow-1"></div>
-                    {% if plugin_data.tnr %}
-                        <a
-                            href="{{ cr_utils.tournament_public_url(tournament) }}"
-                            target="_blank"
-                            {{ macros.tooltip_attributes('', _('Public page of the tournament.')) }}
-                        ><i class="bi bi-box-arrow-up-right"></i></a>
-                        <a
-                            href="{{ cr_utils.tournament_private_url(tournament) }}"
-                            target="_blank"
-                            {{ macros.tooltip_attributes('', _('Configuration page of the tournament.')) }}
-                        ><i class="bi bi-gear-fill"></i></a>
-                    {% endif %}
-                    {{ components.button(
-                        _('Upload'),
-                        icon='bi-cloud-arrow-up-fill',
-                        size='sm',
-                        icon_only=true,
-                        allowed=not actions_unavailable_message,
-                        reason=actions_unavailable_message,
-                        attrs={
-                            'hx-post': url_for(
-                                'chess-results-upload-tournament',
-                                event_uniq_id=admin_event.uniq_id,
-                                tournament_id=tournament.id
-                            ),
-                            'hx-target': '#upload-results',
-                            'hx-swap': 'outerHTML',
-                            'hx-indicator': '#please-wait',
-                        },
-                    ) }}
+                {# The flex box sits inside the cell: a cell displayed as flex
+                   is no longer a table cell, and breaks the row. #}
+                <td class="align-middle">
+                    <div class="d-flex gap-2 align-items-center justify-content-end">
+                        {% if plugin_data.tnr %}
+                            <a
+                                href="{{ cr_utils.tournament_public_url(tournament) }}"
+                                target="_blank"
+                                {{ macros.tooltip_attributes('', _('Public page of the tournament.')) }}
+                            ><i class="bi bi-box-arrow-up-right"></i></a>
+                            <a
+                                href="{{ cr_utils.tournament_private_url(tournament) }}"
+                                target="_blank"
+                                {{ macros.tooltip_attributes('', _('Configuration page of the tournament.')) }}
+                            ><i class="bi bi-gear-fill"></i></a>
+                        {% endif %}
+                        {% set upload_unavailable_message = cr_utils.upload_unavailable_message(tournament) %}
+                        {{ components.button(
+                            _('Upload'),
+                            icon='bi-cloud-arrow-up-fill',
+                            size='sm',
+                            icon_only=true,
+                            allowed=not upload_unavailable_message,
+                            reason=upload_unavailable_message,
+                            attrs={
+                                'hx-post': url_for(
+                                    'chess-results-upload-tournament',
+                                    event_uniq_id=admin_event.uniq_id,
+                                    tournament_id=tournament.id
+                                ),
+                                'hx-target': '#upload-results',
+                                'hx-swap': 'outerHTML',
+                                'hx-indicator': '#please-wait',
+                            },
+                        ) }}
+                    </div>
                 </td>
             </tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
+
+<div class="text-center mt-3 mb-1">
+    {{ components.button(
+        _('Upload all tournaments'),
+        icon='bi-cloud-arrow-up-fill',
+        allowed=allowed_tournaments | selectattr('plugin_data.chess_results.tnr') | list | length > 0,
+        reason=_(
+            'Only the tournaments already on Chess-Results.com are uploaded all '
+            'at once: upload each new tournament with its own button.'
+        ),
+        attrs={
+            'hx-post': url_for('chess-results-upload', event_uniq_id=admin_event.uniq_id),
+            'hx-target': '#upload-results',
+            'hx-swap': 'outerHTML',
+        },
+    ) }}
+</div>
+</div>
