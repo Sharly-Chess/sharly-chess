@@ -53,7 +53,10 @@ def _open_modal(page: Page, event: str, filters: dict | None = None) -> None:
     )
     page.reload()
     page.locator('.sc-split-button .dropdown-toggle-split').click()
-    page.get_by_test_id('bulk-add-player-button').click()
+    # The modal searches once on its own shortly after it opens: a list replaced
+    # between the press and the release of the mouse loses the click
+    with page.expect_response('**/search-player/**'):
+        page.get_by_test_id('bulk-add-player-button').click()
     expect(page.locator('#player-bulk-add-modal')).to_be_visible()
     TestUtils.wait_for_htmx_idle(page)
 
