@@ -20,6 +20,7 @@ from web.controllers.user.base_screen_user_controller import (
     ScreenEntityUserWebContext,
 )
 from web.guards import (
+    BaseGuard,
     EventGuard,
     ViewScreenGuard,
     ViewRotatorGuard,
@@ -31,7 +32,7 @@ from web.guards import (
 class ScreenUserController(BaseScreenUserController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard()]  # noqa: RUF012
+    guards: list[BaseGuard] = [EventGuard()]  # noqa: RUF012
 
     @classmethod
     def _user_screen_refresh_needed(

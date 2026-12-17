@@ -36,7 +36,7 @@ from web.controllers.admin.screen_admin_controller import (
     ScreenAdminWebContext,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard
+from web.guards import BaseGuard, ActionGuard, EventGuard
 from web.messages import Message
 
 
@@ -98,7 +98,7 @@ class ScreenBulkAdminController(BaseEventAdminController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.MANAGE_SCREENS),
     ]

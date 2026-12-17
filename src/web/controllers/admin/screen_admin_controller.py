@@ -69,7 +69,7 @@ from web.controllers.admin.base_event_admin_controller import (
 from litestar.response import Redirect
 from web.controllers.base_controller import WebContext
 from web.channels import notify_changes, publish_ws_event
-from web.guards import EventGuard, ActionGuard, ManageScreenEntityGuard
+from web.guards import BaseGuard, EventGuard, ActionGuard, ManageScreenEntityGuard
 from web.utils import RequestUtils
 from web.messages import Message
 from web.session import (
@@ -194,7 +194,7 @@ def _points_form_value(value: float | None) -> str:
 class ScreenAdminRenderer(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.VIEW_PUBLIC_SCREENS),
     ]
@@ -564,7 +564,7 @@ class DisplayAdminRenderer(BaseEventAdminController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.VIEW_PUBLIC_SCREENS),
     ]
@@ -676,7 +676,7 @@ class DisplayAdminController(DisplayAdminRenderer):
 class ScreenAdminController(ScreenAdminRenderer):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.VIEW_PUBLIC_SCREENS),
         ManageScreenEntityGuard('screen_id'),

@@ -55,7 +55,7 @@ from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminController,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import EventGuard, TournamentActionGuard
+from web.guards import BaseGuard, EventGuard, TournamentActionGuard
 from web.messages import Message
 from web.session import (
     SessionPrizesAddOtherActive,
@@ -214,7 +214,7 @@ class PrizeAdminWebContext(BaseEventAdminWebContext):
 class PrizeAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         TournamentActionGuard(AuthAction.VIEW_PRIZES_TAB),
     ]

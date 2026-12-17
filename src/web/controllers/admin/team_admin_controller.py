@@ -33,7 +33,7 @@ from web.controllers.admin.base_event_admin_controller import (
 )
 from web.controllers.admin.player_admin_controller import PlayerAdminController
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard, SetByeGuard
+from web.guards import BaseGuard, ActionGuard, EventGuard, SetByeGuard
 from web.messages import Message
 from web.session import (
     SessionTeamsAddOtherActive,
@@ -85,7 +85,7 @@ class TeamAdminWebContext(BaseEventAdminWebContext):
 class TeamAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.VIEW_TOURNAMENTS_TAB),
     ]

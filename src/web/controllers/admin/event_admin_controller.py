@@ -13,7 +13,7 @@ from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminWebContext,
 )
 from litestar.status_codes import HTTP_204_NO_CONTENT
-from web.guards import EventGuard
+from web.guards import BaseGuard, EventGuard
 from web.urls import (
     admin_event_pairings_url,
     admin_event_players_url,
@@ -24,7 +24,7 @@ from web.urls import (
 class EventAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard()]  # noqa: RUF012
+    guards: list[BaseGuard] = [EventGuard()]  # noqa: RUF012
 
     @classmethod
     def _admin_event_render(

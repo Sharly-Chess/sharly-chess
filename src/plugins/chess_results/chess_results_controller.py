@@ -26,7 +26,7 @@ from web.controllers.admin.tournament_admin_controller import (
     TournamentAdminWebContext,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import EventGuard, TournamentActionGuard, ActionGuard
+from web.guards import BaseGuard, EventGuard, TournamentActionGuard, ActionGuard
 from web.messages import Message
 
 get_data = partial(PluginUtils.get_plugin_data, PLUGIN_NAME)
@@ -71,7 +71,10 @@ class CRWebContext(AdminWebContext):
 class ChessResultsController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard(), TournamentActionGuard(AuthAction.PUBLISH_RESULTS)]  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
+        EventGuard(),
+        TournamentActionGuard(AuthAction.PUBLISH_RESULTS),
+    ]
 
     @get(
         path='/chess-results/chess-results-upload-modal/{event_uniq_id:str}',

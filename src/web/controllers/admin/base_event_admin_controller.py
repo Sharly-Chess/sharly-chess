@@ -22,7 +22,7 @@ from web.controllers.admin.base_admin_controller import (
     nav_count,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import EventGuard
+from web.guards import BaseGuard, EventGuard
 from web.messages import Message
 from web.session import SessionLastDisplayTab, SessionPrintLastTournaments
 from web.urls import data_transfer_item_url
@@ -363,7 +363,7 @@ class BaseEventAdminWebContext(AdminWebContext):
 class BaseEventAdminController(BaseAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard()]  # noqa: RUF012
+    guards: list[BaseGuard] = [EventGuard()]  # noqa: RUF012
 
     @staticmethod
     def _display_controller_destination_context(event: Event) -> dict[str, Any]:

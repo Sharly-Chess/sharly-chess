@@ -30,7 +30,7 @@ from web.controllers.admin.base_event_admin_controller import (
 )
 from web.controllers.admin.event_documents_controller import EventDocumentsController
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard
+from web.guards import BaseGuard, ActionGuard, EventGuard
 
 logger = get_logger()
 
@@ -38,7 +38,7 @@ logger = get_logger()
 class CustomUploadAdminEventController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = []  # noqa: RUF012
+    guards: list[BaseGuard] = []  # noqa: RUF012
 
     @staticmethod
     def _allowed_documents(

@@ -21,14 +21,14 @@ from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminWebContext,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard
+from web.guards import BaseGuard, ActionGuard, EventGuard
 from web.messages import Message
 
 
 class PrizeConfigAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard(), ActionGuard(AuthAction.MANAGE_PRIZES)]  # noqa: RUF012
+    guards: list[BaseGuard] = [EventGuard(), ActionGuard(AuthAction.MANAGE_PRIZES)]  # noqa: RUF012
 
     @classmethod
     def _prepare_modal_data(

@@ -27,6 +27,7 @@ from web.controllers.user.base_screen_user_controller import (
     ScreenEntityUserWebContext,
 )
 from web.guards import (
+    BaseGuard,
     EventGuard,
     ViewScreenGuard,
     TournamentActionGuard,
@@ -159,7 +160,7 @@ class InputUserController(BaseScreenUserController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ViewScreenGuard(),
         ViewDisplayControllerGuard(),

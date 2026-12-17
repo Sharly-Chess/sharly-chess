@@ -16,7 +16,7 @@ from database.sqlite.event.event_database import EventDatabase
 from web.controllers.admin.base_admin_controller import AdminWebContext
 from web.controllers.admin.base_event_admin_controller import BaseEventAdminWebContext
 from web.controllers.base_controller import WebContext, BaseController
-from web.guards import EventGuard
+from web.guards import BaseGuard, EventGuard
 from web.messages import Message
 from web.session import (
     SessionAdminTheme,
@@ -40,7 +40,7 @@ class ProfileWebContext(BaseEventAdminWebContext):
 class ProfileController(BaseController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard()]  # noqa: RUF012
+    guards: list[BaseGuard] = [EventGuard()]  # noqa: RUF012
 
     @classmethod
     def _render_profile_modal(

@@ -30,7 +30,7 @@ from web.controllers.admin.base_event_admin_controller import (
 )
 from web.channels import mark_screens_change_announced, publish_ws_event
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard
+from web.guards import BaseGuard, ActionGuard, EventGuard
 from web.messages import Message
 from web.session import SessionScreensTypeFilter
 
@@ -42,7 +42,7 @@ class ScreenAssistantAdminController(BaseEventAdminController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.MANAGE_SCREENS),
     ]

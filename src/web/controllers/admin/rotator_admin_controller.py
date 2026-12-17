@@ -26,7 +26,7 @@ from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminController,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import EventGuard, ActionGuard, ManageScreenEntityGuard
+from web.guards import BaseGuard, EventGuard, ActionGuard, ManageScreenEntityGuard
 from web.messages import Message
 from web.session import SessionRotatorsShowDetails
 from web.utils import RequestUtils, SelectOption, display_item_option
@@ -60,7 +60,7 @@ class RotatorAdminWebContext(BaseEventAdminWebContext):
 class RotatorAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.VIEW_PUBLIC_SCREENS),
         ManageScreenEntityGuard(RequestUtils.ROTATOR_ID_PARAM),

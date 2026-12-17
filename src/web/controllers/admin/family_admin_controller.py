@@ -30,7 +30,7 @@ from web.controllers.admin.screen_admin_controller import (
     ScreenAdminRenderer,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import EventGuard, ActionGuard
+from web.guards import BaseGuard, EventGuard, ActionGuard
 from web.messages import Message
 
 
@@ -110,7 +110,7 @@ class FamilyAdminWebContext(BaseEventAdminWebContext):
 class FamilyAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.MANAGE_SCREENS),
     ]

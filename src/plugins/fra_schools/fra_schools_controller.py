@@ -21,7 +21,7 @@ from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminController,
     BaseEventAdminWebContext,
 )
-from web.guards import EventGuard, ActionGuard
+from web.guards import BaseGuard, EventGuard, ActionGuard
 from web.utils import SelectOption
 
 get_data = partial(PluginUtils.get_plugin_data, PLUGIN_NAME)
@@ -52,7 +52,7 @@ class FraSchoolsWebContext(BaseEventAdminWebContext):
 class FRASchoolsController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = []  # noqa: RUF012
+    guards: list[BaseGuard] = []  # noqa: RUF012
     SEARCH_LIMIT = 25
 
     @classmethod

@@ -49,7 +49,7 @@ from web.controllers.admin.base_event_admin_controller import (
 )
 from web.controllers.base_controller import WebContext
 from web.controllers.document_pdf_source_controller import DocumentPdfSources
-from web.guards import EventGuard, ActionGuard, PrintGuard
+from web.guards import BaseGuard, EventGuard, ActionGuard, PrintGuard
 from web.session import SessionPrintLastTournaments
 from web.streaming_template import StreamingHTMXTemplate
 
@@ -106,7 +106,7 @@ def _attachment(filename: str) -> dict[str, str]:
 class EventDocumentsController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [  # noqa: RUF012
+    guards: list[BaseGuard] = [  # noqa: RUF012
         EventGuard(),
         ActionGuard(AuthAction.GENERATE_DOCUMENTS),
     ]

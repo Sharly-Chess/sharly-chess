@@ -35,7 +35,7 @@ from web.controllers.admin.base_admin_controller import (
     BaseAdminController,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard
+from web.guards import BaseGuard, ActionGuard
 
 logger: logging.Logger = get_logger()
 
@@ -53,7 +53,7 @@ class PlaceCardTemplateAdminController(BaseAdminController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [ActionGuard(AuthAction.MANAGE_APPLICATION_SETTINGS)]  # noqa: RUF012
+    guards: list[BaseGuard] = [ActionGuard(AuthAction.MANAGE_APPLICATION_SETTINGS)]  # noqa: RUF012
 
     @staticmethod
     def _type_options() -> dict[str, str]:

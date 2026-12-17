@@ -24,7 +24,7 @@ from web.controllers.admin.base_admin_controller import (
     AdminWebContext,
     BaseAdminController,
 )
-from web.guards import ActionGuard
+from web.guards import BaseGuard, ActionGuard
 from web.messages import Message
 
 logger: Logger = get_logger()
@@ -52,7 +52,7 @@ class PluginAdminController(BaseAdminController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [ActionGuard(AuthAction.MANAGE_APPLICATION_SETTINGS)]  # noqa: RUF012
+    guards: list[BaseGuard] = [ActionGuard(AuthAction.MANAGE_APPLICATION_SETTINGS)]  # noqa: RUF012
 
     @staticmethod
     def _get_plugin(plugin_id: str) -> Plugin:
