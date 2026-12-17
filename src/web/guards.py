@@ -115,6 +115,18 @@ class PlayerTournamentActionGuard(ActionGuard):
             )
 
 
+class TeamTournamentActionGuard(ActionGuard):
+    """Authorize an action against the team's tournament."""
+
+    def authorize_client(self, client: Client, request: HTMXRequest) -> None:
+        tournament = RequestUtils.get_team(request).tournament
+        if tournament is None:
+            raise NotFoundException('Team is not assigned to a tournament.')
+        self._authorize_tournament_action(
+            self.action, client, request, tournament=tournament
+        )
+
+
 class EventGuard(BaseGuard):
     """Guard validating if the client can access an event.
     requires: event_uniq_id"""
@@ -156,7 +168,10 @@ class SetByeGuard(BaseGuard):
     requires: event_uniq_id, result."""
 
     def authorize_client(self, client: Client, request: HTMXRequest) -> None:
-        result = RequestUtils.get_result(request)
+        try:
+            result = Result(int(request.query_params['result']))
+        except KeyError, ValueError, TypeError:
+            raise ClientException('Invalid or missing bye result.') from None
         if result == Result.HALF_POINT_BYE:
             action = AuthAction.SET_HPB
         elif result == Result.FULL_POINT_BYE:
@@ -165,7 +180,38 @@ class SetByeGuard(BaseGuard):
             action = AuthAction.SET_ZPB
         else:
             raise ClientException(f'Result [{result.value}] is not a bye')
+        self.authorize_bye_action(action, client, request)
+
+    def authorize_bye_action(
+        self, action: AuthAction, client: Client, request: HTMXRequest
+    ) -> None:
         self._authorize_action(action, client)
+
+
+class PlayerSetByeGuard(SetByeGuard):
+    """Check the bye permission on the player's tournament."""
+
+    def authorize_bye_action(
+        self, action: AuthAction, client: Client, request: HTMXRequest
+    ) -> None:
+        player = RequestUtils.get_player(request)
+        self._authorize_tournament_action(
+            action, client, request, tournament=player.single_tournament
+        )
+
+
+class TeamSetByeGuard(SetByeGuard):
+    """Check the bye permission on the team's tournament."""
+
+    def authorize_bye_action(
+        self, action: AuthAction, client: Client, request: HTMXRequest
+    ) -> None:
+        tournament = RequestUtils.get_team(request).tournament
+        if tournament is None:
+            raise NotFoundException('Team is not assigned to a tournament.')
+        self._authorize_tournament_action(
+            action, client, request, tournament=tournament
+        )
 
 
 class SupportsPublic(Protocol):

@@ -19,7 +19,11 @@ from collections.abc import Collection, Iterable
 import chardet
 from markupsafe import Markup, escape
 from litestar.di import NamedDependency
-from litestar.exceptions import NotFoundException, ClientException
+from litestar.exceptions import (
+    NotFoundException,
+    ClientException,
+    PermissionDeniedException,
+)
 
 from common.i18n.utils import normalized_key
 
@@ -112,7 +116,7 @@ from web.guards import (
     EventGuard,
     TournamentActionGuard,
     ActionGuard,
-    SetByeGuard,
+    PlayerSetByeGuard,
     PlayerTournamentActionGuard,
 )
 from web.messages import Message
@@ -209,7 +213,9 @@ class PlayerAdminWebContext(BaseEventAdminWebContext):
     def player_addable_tournaments(self) -> list[Tournament]:
         return [
             tournament
-            for tournament in self.allowed_tournaments
+            for tournament in self.client.allowed_tournaments_for_action(
+                AuthAction.ADD_PLAYERS
+            )
             if tournament.can_add_players
         ]
 
@@ -219,8 +225,20 @@ class PlayerAdminWebContext(BaseEventAdminWebContext):
         leaves."""
         return [
             tournament
-            for tournament in self.allowed_tournaments
+            for tournament in self.client.allowed_tournaments_for_action(
+                AuthAction.ADD_PLAYERS
+            )
             if tournament.can_add_replacements
+        ]
+
+    @property
+    def player_updateable_tournaments(self) -> list[Tournament]:
+        return [
+            tournament
+            for tournament in self.client.allowed_tournaments_for_action(
+                AuthAction.UPDATE_PLAYERS
+            )
+            if tournament.can_add_players
         ]
 
     @cached_property
@@ -489,6 +507,11 @@ class PlayerAdminController(BaseEventAdminController):
             'columns': web_context.column_handler.columns,
             'visible_columns': web_context.column_handler.visible_columns,
             'player_addable_tournaments': web_context.player_addable_tournaments,
+            'can_import_team_players': web_context.client.action_allowed_without_tournament(
+                AuthAction.ADD_PLAYERS
+            ),
+            'player_updateable_tournaments': web_context.player_updateable_tournaments,
+            'update_players_action': AuthAction.UPDATE_PLAYERS,
             'player_replaceable_tournaments': (
                 web_context.player_replaceable_tournaments
             ),
@@ -1130,7 +1153,11 @@ class PlayerAdminController(BaseEventAdminController):
             )
         if errors is None:
             errors = {}
-        tournaments = web_context.player_addable_tournaments
+        tournaments = (
+            web_context.player_addable_tournaments
+            if action == FormAction.CREATE
+            else web_context.player_updateable_tournaments
+        )
         replacement_contexts: dict[str, dict[str, Any]] = {}
         if action == FormAction.CREATE:
             for tournament in web_context.player_replaceable_tournaments:
@@ -1167,6 +1194,33 @@ class PlayerAdminController(BaseEventAdminController):
 
         team_options: dict[str, str | dict[str, str]] = {'': '-'}
         if event.is_team_event:
+            team_action = (
+                AuthAction.ADD_PLAYERS
+                if action == FormAction.CREATE
+                else AuthAction.UPDATE_PLAYERS
+            )
+            client = web_context.client
+            unrestricted = any(
+                (permission := client.permissions_by_access_level.get(level))
+                and permission.tournament_ids is None
+                for level in client.access_levels_by_action()[team_action]
+            )
+            allowed_teams = [
+                team
+                for team in event.sorted_teams
+                if (
+                    client.action_allowed_for_tournament(
+                        team_action, team.tournament_id
+                    )
+                    if team.tournament_id is not None
+                    else unrestricted
+                )
+            ]
+            selected_team_id = WebContext.form_data_to_int(data, 'team_id')
+            if selected_team_id and not any(
+                team.id == selected_team_id for team in allowed_teams
+            ):
+                data['team_id'] = ''
             # Group teams by tournament so the picker matches the
             # team-admin layout. Teams not yet attached to a tournament
             # land under "Unassigned".
@@ -1174,12 +1228,12 @@ class PlayerAdminController(BaseEventAdminController):
             unassigned_teams_found: bool = any(
                 team.tournament_id is None
                 or team.tournament_id not in tournaments_by_id
-                for team in event.sorted_teams
+                for team in allowed_teams
             )
             multi_labels: bool = len(tournaments_by_id) > 1 or unassigned_teams_found
             if multi_labels:
                 teams_by_tournament_label: dict[str, dict[str, str]] = {}
-                for team in event.sorted_teams:
+                for team in allowed_teams:
                     if (
                         team.tournament_id is not None
                         and team.tournament_id in tournaments_by_id
@@ -1196,7 +1250,7 @@ class PlayerAdminController(BaseEventAdminController):
                 for label in sorted(teams_by_tournament_label):
                     team_options[label] = teams_by_tournament_label[label]
             else:
-                for team in event.sorted_teams:
+                for team in allowed_teams:
                     team_options[str(team.id)] = team.name
         plugin_templates_by_section: dict[str, list[str]] = defaultdict(list)
         plugin_manager.hook_for_event(event, 'insert_player_form_fields_template')(
@@ -1807,6 +1861,21 @@ class PlayerAdminController(BaseEventAdminController):
         return event.tournaments_by_id.get(tournament_id) if tournament_id else None
 
     @classmethod
+    def _authorize_form_tournament(
+        cls,
+        web_context: PlayerAdminWebContext,
+        data: dict[str, str],
+        action: AuthAction,
+    ) -> None:
+        tournament = cls._form_tournament(web_context.get_admin_event(), data)
+        if tournament and not web_context.client.action_allowed_for_tournament(
+            action, tournament.id
+        ):
+            raise PermissionDeniedException(
+                'Action is not allowed for this tournament.'
+            )
+
+    @classmethod
     def _edited_rating_type(
         cls, event: Event, data: dict[str, str]
     ) -> PlayerRatingType:
@@ -1943,7 +2012,7 @@ class PlayerAdminController(BaseEventAdminController):
     @post(
         path='/player-create/{event_uniq_id:str}',
         name='admin-player-create',
-        guard=[TournamentActionGuard(AuthAction.ADD_PLAYERS, search_form=True)],
+        guards=[ActionGuard(AuthAction.ADD_PLAYERS)],
     )
     async def htmx_admin_player_create(
         self,
@@ -1956,6 +2025,7 @@ class PlayerAdminController(BaseEventAdminController):
         web_context = PlayerAdminWebContext(request)
         event = web_context.get_admin_event()
         action = FormAction.CREATE
+        self._authorize_form_tournament(web_context, data, AuthAction.ADD_PLAYERS)
         add_other = WebContext.resolve_add_other(
             data, SessionPlayersAddOtherActive(request)
         )
@@ -2083,6 +2153,7 @@ class PlayerAdminController(BaseEventAdminController):
         request = web_context.request
         event = web_context.get_admin_event()
         player = web_context.get_admin_player()
+        self._authorize_form_tournament(web_context, data, AuthAction.UPDATE_PLAYERS)
         stored_player, errors = self._read_player_form_data(web_context, action, data)
         if not stored_player:
             return self._render_players_form_modal(
@@ -2157,8 +2228,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-update/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-update',
-        guard=[
-            TournamentActionGuard(AuthAction.UPDATE_PLAYERS, search_form=True),
+        guards=[
             PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS),
         ],
     )
@@ -2178,8 +2248,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-replace/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-replace',
-        guard=[
-            TournamentActionGuard(AuthAction.UPDATE_PLAYERS, search_form=True),
+        guards=[
             PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS),
         ],
     )
@@ -2202,7 +2271,7 @@ class PlayerAdminController(BaseEventAdminController):
     @delete(
         path='/player-delete/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-delete',
-        guard=[PlayerTournamentActionGuard(AuthAction.DELETE_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.DELETE_PLAYERS)],
         status_code=HTTP_200_OK,
     )
     async def htmx_admin_player_delete(
@@ -2237,6 +2306,11 @@ class PlayerAdminController(BaseEventAdminController):
         client: Client, tournament_player: TournamentPlayer, round_: int
     ) -> dict[str, SelectOption]:
         tournament = tournament_player.tournament
+        zpb_disabled_message = (
+            None
+            if client.can_set_zero_point_bye(tournament.id)
+            else _('You are not allowed to set Zero-Point Byes.')
+        )
         hpb_disabled_message: str | None = None
         fpb_disabled_message: str | None = None
         if not client.can_set_half_point_bye(tournament.id):
@@ -2265,8 +2339,14 @@ class PlayerAdminController(BaseEventAdminController):
             hpb_disabled_message = message
             fpb_disabled_message = message
         bye_options: dict[Result, SelectOption] = {
-            Result.NO_RESULT: SelectOption('-'),
-            Result.ZERO_POINT_BYE: SelectOption(_('Zero-Point Bye')),
+            Result.NO_RESULT: SelectOption(
+                '-', tooltip=zpb_disabled_message, disabled=bool(zpb_disabled_message)
+            ),
+            Result.ZERO_POINT_BYE: SelectOption(
+                _('Zero-Point Bye'),
+                tooltip=zpb_disabled_message,
+                disabled=bool(zpb_disabled_message),
+            ),
             Result.HALF_POINT_BYE: SelectOption(
                 _('Half-Point Bye'),
                 tooltip=hpb_disabled_message,
@@ -2329,7 +2409,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/records/check-in-player/{event_uniq_id:str}/{player_id:int}',
         name='records-check-in-player',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_records_check_in_player(
         self,
@@ -2347,7 +2427,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/records/withdraw-player/{event_uniq_id:str}/{player_id:int}',
         name='records-withdraw-player',
-        guards=[TournamentActionGuard(AuthAction.SET_ZPB)],
+        guards=[PlayerTournamentActionGuard(AuthAction.SET_ZPB)],
     )
     async def htmx_withdraw_player(
         self,
@@ -2362,7 +2442,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/records/return-player/{event_uniq_id:str}/{player_id:int}',
         name='records-return-player',
-        guards=[TournamentActionGuard(AuthAction.SET_ZPB)],
+        guards=[PlayerTournamentActionGuard(AuthAction.SET_ZPB)],
     )
     async def htmx_return_player(
         self,
@@ -2377,7 +2457,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-set-bye/{event_uniq_id:str}/{player_id:int}/{round:int}',
         name='admin-player-set-bye',
-        guard=[SetByeGuard()],
+        guards=[PlayerSetByeGuard()],
     )
     async def htmx_player_set_bye(
         self,
@@ -2483,7 +2563,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-table/check-in-player/{event_uniq_id:str}/{player_id:int}',
         name='player-table-check-in-player',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_player_table_check_in_player(
         self,
@@ -2510,7 +2590,7 @@ class PlayerAdminController(BaseEventAdminController):
     @get(
         path='/check-in/player-modal/{event_uniq_id:str}/{player_id:int}',
         name='check-in-player-modal',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_check_in_player_modal(
         self,
@@ -2525,7 +2605,7 @@ class PlayerAdminController(BaseEventAdminController):
     @get(
         path='/check-in/tournament-reset-modal/{event_uniq_id:str}/{tournament_id:int}',
         name='check-in-tournament-reset-modal',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_check_in_tournament_reset_modal(
         self,
@@ -2540,7 +2620,7 @@ class PlayerAdminController(BaseEventAdminController):
     @post(
         path='/check-in/reset-tournament/{event_uniq_id:str}/{tournament_id:int}',
         name='check-in-reset-tournament',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_check_in_reset_tournament(
         self,
@@ -2565,7 +2645,7 @@ class PlayerAdminController(BaseEventAdminController):
     @post(
         path='/check-in/tournament-toggle-open/{event_uniq_id:str}/{tournament_id:int}',
         name='check-in-tournament-toggle-open',
-        guard=[PlayerTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TournamentActionGuard(AuthAction.OPEN_CLOSE_CHECK_IN)],
     )
     async def htmx_check_in_tournament_toggle_open(
         self,
@@ -3009,6 +3089,21 @@ class PlayerAdminController(BaseEventAdminController):
             web_context.template_context | template_context
         )
 
+    @staticmethod
+    def _authorize_player_import(
+        client: Client, tournament_id: int | None, overwrite: bool
+    ) -> None:
+        actions = [AuthAction.ADD_PLAYERS]
+        if overwrite:
+            actions.append(AuthAction.DELETE_PLAYERS)
+        for action in actions:
+            if tournament_id is not None:
+                allowed = client.action_allowed_for_tournament(action, tournament_id)
+            else:
+                allowed = client.action_allowed_without_tournament(action)
+            if not allowed:
+                raise PermissionDeniedException('Not authorized to import players.')
+
     @post(
         path='/players-import-diff-modal/{event_uniq_id:str}',
         name='players-import-diff-modal',
@@ -3026,6 +3121,11 @@ class PlayerAdminController(BaseEventAdminController):
         errors: dict[str, str] = {}
         tournament_id = web_context.form_data_to_int(
             normalized_data, field := 'tournament_id'
+        )
+        self._authorize_player_import(
+            web_context.client,
+            None if event.is_team_event else tournament_id,
+            WebContext.form_data_to_bool(normalized_data, 'overwrite_players'),
         )
         # Team events import at the event level — a team (not a
         # tournament) places each player — so no tournament is required.
@@ -3239,6 +3339,11 @@ class PlayerAdminController(BaseEventAdminController):
         assert file_path is not None
         row_indexes = WebContext.form_data_to_list_int(flat_data, 'row_indexes')
         overwrite_players = WebContext.form_data_to_bool(flat_data, 'overwrite_players')
+        self._authorize_player_import(
+            web_context.client,
+            None if event.is_team_event else tournament_id,
+            overwrite_players,
+        )
         if overwrite_players and self._overwrite_blocking_tournaments(
             event, tournament
         ):
@@ -3272,7 +3377,7 @@ class PlayerAdminController(BaseEventAdminController):
     @patch(
         path='/player-move/{event_uniq_id:str}/{player_id:int}/{tournament_id:int}',
         name='admin-player-move',
-        guard=[
+        guards=[
             TournamentActionGuard(AuthAction.UPDATE_PLAYERS),
             PlayerTournamentActionGuard(AuthAction.UPDATE_PLAYERS),
         ],
@@ -3565,7 +3670,14 @@ class PlayerAdminController(BaseEventAdminController):
         event = web_context.get_admin_event()
         player_ids = set(WebContext.form_data_to_list_int(flat_data, 'player_ids'))
         rating_check = await check_ratings(
-            event, self._ratings_check_players(web_context)
+            event,
+            [
+                player
+                for player in self._ratings_check_players(web_context)
+                if web_context.client.action_allowed_for_player(
+                    AuthAction.UPDATE_PLAYERS, player
+                )
+            ],
         )
         updated_players = rating_check.apply(player_ids)
         event.update_players(updated_players, _('the rating lists'))
@@ -3624,6 +3736,9 @@ class PlayerAdminController(BaseEventAdminController):
             player
             for player_id in player_ids
             if (player := allowed_players_by_id.get(player_id, None))
+            and web_context.client.action_allowed_for_player(
+                AuthAction.UPDATE_PLAYERS, player
+            )
         ]
         player_comparators = await data_source.get_player_comparators(
             players, fields, diff_only=True

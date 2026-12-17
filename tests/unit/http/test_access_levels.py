@@ -9,7 +9,6 @@ Every expectation below is stated once, in ``EXPECTATIONS``, so a level
 that gains or loses a right is a line of the table rather than a file.
 """
 
-from collections.abc import Iterator
 from dataclasses import dataclass
 
 import pytest
@@ -32,16 +31,14 @@ from data.access_levels.access_levels import (
 from data.loader import EventLoader
 from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
-from database.sqlite.event.event_store import StoredScreen
 from utils.enum import Result
-from tests.test_config import ScreenType, TestUtils
-from tests.unit.http.client import ApiClient
 
-PUBLIC_EVENT_ID = 'test-access-levels-public'
-PRIVATE_EVENT_ID = 'test-access-levels-private'
-TOURNAMENT_NAME = 'test-access-levels-tournament'
-UNPAIRED_TOURNAMENT_NAME = 'test-access-levels-unpaired'
-PASSWORD = 'test-password'
+from tests.unit.http.access_level_fixtures import (
+    Fixtures,
+    PASSWORD,
+    PRIVATE_EVENT_ID,
+    PUBLIC_EVENT_ID,
+)
 
 
 @dataclass(frozen=True)
@@ -107,72 +104,6 @@ EXPECTATIONS: dict[str, tuple[list[type[AccessLevel]], Rights]] = {
         Rights(True, True, True, True, True, True, True, True, True),
     ),
 }
-
-
-@dataclass
-class Fixtures:
-    public_screen: StoredScreen
-    private_screen: StoredScreen
-    check_in_screen: StoredScreen
-    tournament_id: int
-    unpaired_tournament_id: int
-
-
-@pytest.fixture(scope='module')
-def events(api: ApiClient) -> Iterator[Fixtures]:
-    """A public event with a paired tournament and three screens, and a
-    private event nobody outside the organisers may see."""
-    TestUtils.create_event(PUBLIC_EVENT_ID, overrides={'public': True})
-    TestUtils.create_event(PRIVATE_EVENT_ID, overrides={'public': False})
-    tournament = TestUtils.create_tournament(
-        PUBLIC_EVENT_ID,
-        TOURNAMENT_NAME,
-        json_file='test-screens',
-        overrides={'record_illegal_moves': 1},
-    )
-    unpaired = TestUtils.create_tournament(
-        PUBLIC_EVENT_ID,
-        UNPAIRED_TOURNAMENT_NAME,
-        json_file='test-screens-unpaired',
-    )
-    assert tournament.id is not None
-    assert unpaired.id is not None
-    record_an_illegal_move_on_the_second_board(PUBLIC_EVENT_ID, tournament.id)
-    yield Fixtures(
-        tournament_id=tournament.id,
-        unpaired_tournament_id=unpaired.id,
-        public_screen=TestUtils.create_screen(
-            api,
-            PUBLIC_EVENT_ID,
-            'Public input screen',
-            ScreenType.BOARDS,
-            {
-                'accepts_input': True,
-                'init_set_tournament_ids': [tournament.id],
-                'public': True,
-            },
-        ),
-        private_screen=TestUtils.create_screen(
-            api,
-            PUBLIC_EVENT_ID,
-            'Private input screen',
-            ScreenType.BOARDS,
-            {
-                'accepts_input': True,
-                'init_set_tournament_ids': [tournament.id],
-                'public': False,
-            },
-        ),
-        check_in_screen=TestUtils.create_screen(
-            api,
-            PUBLIC_EVENT_ID,
-            'Check-in screen',
-            ScreenType.CHECK_IN,
-            {'init_set_tournament_ids': [unpaired.id], 'public': True},
-        ),
-    )
-    TestUtils.delete_event(PUBLIC_EVENT_ID)
-    TestUtils.delete_event(PRIVATE_EVENT_ID)
 
 
 def sign_in(
@@ -361,18 +292,6 @@ def first_board_and_players(event_id: str, tournament_id: int) -> tuple[int, int
     board = sorted(tournament.get_round_boards(1), key=lambda one: one.index)[0]
     assert board.white_player_id is not None
     return board.id, board.white_player_id
-
-
-def record_an_illegal_move_on_the_second_board(
-    event_id: str, tournament_id: int
-) -> None:
-    EventLoader.unload_event(event_id)
-    event = EventLoader().load_event(event_id)
-    tournament: Tournament = event.tournaments_by_id[tournament_id]
-    tournament.set_for_round()
-    board = sorted(tournament.get_round_boards(1), key=lambda one: one.index)[1]
-    tournament.store_illegal_move(board.white_tournament_player)
-    EventLoader.unload_event(event_id)
 
 
 def first_player(event_id: str, tournament_id: int) -> int:
