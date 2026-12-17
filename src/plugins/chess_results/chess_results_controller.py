@@ -1,3 +1,4 @@
+import re
 from functools import partial, cached_property
 from logging import Logger
 from typing import Any, Annotated
@@ -843,6 +844,9 @@ class ChessResultsController(BaseEventAdminController):
             or WebContext.form_data_to_str(data, 'tnr_choice')
             or ''
         ).strip()
+        # The address of the tournament may be pasted: its number is taken.
+        if address := re.search(r'tnr(\d+)', tnr, re.IGNORECASE):
+            tnr = address.group(1)
         error: str | None = None
         if not tnr.isdigit() or int(tnr) <= 0:
             error = _(

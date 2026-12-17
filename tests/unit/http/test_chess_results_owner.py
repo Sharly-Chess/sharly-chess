@@ -246,6 +246,15 @@ def test_a_tournament_is_attached_by_its_number_and_let_go(
     assert plugin_data.tnr == '123456'
     assert plugin_data.creator_id
 
+    assert (
+        http.post(
+            url, data={'tnr': 'https://s3.chess-results.com/tnr654321.aspx?lan=1'}
+        ).status_code
+        == 200
+    )
+    assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr == '654321'
+    assert http.post(url, data={'tnr': '123456'}).status_code == 200
+
     with patch(f'{CHECKS}.check', return_value=CRTournamentState.TAKEN):
         modal = http.get(
             f'/chess-results/delete-tournament-modal/{EVENT_ID}/{tournament.id}'
