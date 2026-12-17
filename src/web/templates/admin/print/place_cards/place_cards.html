@@ -11,7 +11,7 @@
             {% for item in items %}
                 {% if item.back == side_back %}
                     {% if editor | default(false) %}
-                        <div class="pc-edit-item" data-section="{{ item.id }}" data-kind="{{ item.type }}" data-h-align="{{ item.h_align }}" data-v-align="{{ item.v_align }}" data-width="{{ item.width if item.width else '' }}">
+                        <div class="pc-edit-item" data-section="{{ item.id }}" data-kind="{{ item.type }}" data-h-align="{{ item.h_align }}" data-v-align="{{ item.v_align }}" data-width="{{ item.fixed_size or '' }}">
                             {{ item.render_html(event=event, tournament=tournament, player=player, board=board, pairing=pairing, team=team, preview=preview, editor=true) | safe }}
                         </div>
                     {% else %}

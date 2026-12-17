@@ -43,6 +43,29 @@
     <input type="hidden" name="section" value="{{ section }}">
     <input type="hidden" name="kind" value="{{ kind }}">
 
+    {% macro word_input(label, class, value, placeholder='', category='', name='', disabled=false) %}
+        <div class="input-group input-group-sm mt-1">
+            <span class="input-group-text pc-word-label text-truncate" title="{{ label }}">{{ label }}</span>
+            <input type="text" class="form-control {{ class }}"{% if name %} name="{{ name }}"{% endif %} value="{{ value }}" placeholder="{{ placeholder }}"{% if category %} data-category="{{ category }}"{% endif %}{% if disabled %} disabled{% endif %}>
+        </div>
+    {% endmacro %}
+
+    {% macro font_select() %}
+        <div class="mb-2">
+            <label class="form-label small mb-1" for="pc-font-family">{{ _('Font') }}</label>
+            <select class="form-select form-select-sm sharly-chess-select2" id="pc-font-family" name="font_family">
+                <option value="">{{ _('Default') }}</option>
+                {% for group in font_groups %}
+                    <optgroup label="{{ group.label }}">
+                        {% for font in group.fonts %}
+                            <option value="{{ font.value }}" {% if font.value == data.font_family %}selected{% endif %}>{{ font.label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endfor %}
+            </select>
+        </div>
+    {% endmacro %}
+
     {% if kind == 'image' %}
         <div class="mb-2">
             <label class="form-label small mb-1">{{ _('Image') }}</label>
@@ -79,6 +102,33 @@
             <label class="form-label small mb-1" for="pc-width">{{ _('Width') }}</label>
             <input type="number" step="{{ '0.001' if unit == 'in' else '0.1' }}" class="form-control form-control-sm" id="pc-width" name="width" value="{{ data.width }}" placeholder="{{ _('auto') }}">
         </div>
+    {% elif kind == 'square' %}
+        <div class="mb-2">
+            <label class="form-label small mb-1" for="pc-square">{{ _('Player') }}</label>
+            <select class="form-select form-select-sm sharly-chess-select2" id="pc-square" name="square">
+                <option value="first">{{ _('First player') }}</option>
+                <option value="second" {% if data.square == 'second' %}selected{% endif %}>{{ _('Second player') }}</option>
+            </select>
+            <div class="form-text small">{{ _('The first player is White, or the player of the first team in a team match.') }}</div>
+        </div>
+        <div class="mb-2">
+            <label class="form-label small mb-1" for="pc-square-size">{{ _('Size') }}</label>
+            <div class="input-group input-group-sm">
+                <input type="number" step="{{ '0.001' if unit == 'in' else '0.1' }}" min="0" class="form-control" id="pc-square-size" name="size" value="{{ data.size }}" placeholder="{{ data.default_size }}">
+                {{ components.button(_('Default size'), kind='outline-secondary', icon='bi-x-lg', size='sm', icon_only=true, class='rounded-start-0', attrs={'data-pc-clear-size': true}) }}
+            </div>
+        </div>
+        <div class="mb-2">
+            {{ word_input(_('Text if White'), 'pc-square-text', data.white_text, placeholder=square_letters[0], name='white_text', disabled=data.no_text) }}
+            {{ word_input(_('Text if Black'), 'pc-square-text', data.black_text, placeholder=square_letters[1], name='black_text', disabled=data.no_text) }}
+            <label class="small d-flex align-items-center mt-2 mb-1">
+                <input type="checkbox" class="form-check-input mt-0 me-1" name="no_text" {% if data.no_text %}checked{% endif %}>{{ _('No text') }}
+            </label>
+        </div>
+        {{ font_select() }}
+        {% call components.segmented(_('Style'), size='sm', class='mb-2') %}
+            {{ components.segment_checkbox('bold', _('Bold'), 'pc-bold', icon='bi-type-bold', icon_only=true, checked=data.bold == 'on') }}
+        {% endcall %}
     {% else %}
         {# Options for a field row's <select>: value is the inner expression. #}
         {% set field_options %}
@@ -153,13 +203,6 @@
             </div>
         {% endmacro %}
 
-        {% macro word_input(label, class, value, placeholder='', category='') %}
-            <div class="input-group input-group-sm mt-1">
-                <span class="input-group-text pc-word-label text-truncate" title="{{ label }}">{{ label }}</span>
-                <input type="text" class="form-control {{ class }}" value="{{ value }}" placeholder="{{ placeholder }}"{% if category %} data-category="{{ category }}"{% endif %}>
-            </div>
-        {% endmacro %}
-
         {% macro gendered_row(part) %}
             <div class="pc-part border rounded p-1 mb-1" data-part="g">
                 {{ part_header('bi-gender-ambiguous', _('Gendered text')) }}
@@ -199,7 +242,7 @@
             <label class="form-label small mb-1" for="pc-width">{{ _('Width') }}</label>
             <div class="input-group input-group-sm">
                 <input type="number" step="{{ '0.001' if unit == 'in' else '0.1' }}" min="0" class="form-control" id="pc-width" name="width" value="{{ data.width }}" placeholder="{{ _('Automatic') }}">
-                <button type="button" class="btn btn-outline-secondary" data-pc-clear-width title="{{ _('Auto-size') }}"><i class="bi-x-lg"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-pc-clear-size title="{{ _('Auto-size') }}"><i class="bi-x-lg"></i></button>
             </div>
         </div>
 
@@ -265,19 +308,7 @@
 
         <hr class="my-2">
 
-        <div class="mb-2">
-            <label class="form-label small mb-1" for="pc-font-family">{{ _('Font') }}</label>
-            <select class="form-select form-select-sm sharly-chess-select2" id="pc-font-family" name="font_family">
-                <option value="">{{ _('Default') }}</option>
-                {% for group in font_groups %}
-                    <optgroup label="{{ group.label }}">
-                        {% for font in group.fonts %}
-                            <option value="{{ font.value }}" {% if font.value == data.font_family %}selected{% endif %}>{{ font.label }}</option>
-                        {% endfor %}
-                    </optgroup>
-                {% endfor %}
-            </select>
-        </div>
+        {{ font_select() }}
         <div class="mb-2">
             <label class="form-label small mb-1" for="pc-font-size">{{ _('Size (pt)') }}</label>
             <input type="number" step="0.5" class="form-control form-control-sm" id="pc-font-size" name="font_size" value="{{ data.font_size }}">
@@ -329,19 +360,20 @@
         </div>
     {% endif %}
 
-    {# Border + opacity apply to every item kind. #}
-    <div class="row g-2 mb-2 small">
-        <label class="col-6 d-flex align-items-center gap-2 mb-0" for="pc-border-color">
-            {{ _('Border') }}
-            <span class="pc-swatch" style="background: {{ data.border_color or '#000000' }}" title="{{ _('Border colour') }}">
-                <input type="color" id="pc-border-color" name="border_color" value="{{ data.border_color or '#000000' }}">
-            </span>
-        </label>
-        <label class="col-6 d-flex align-items-center gap-2 mb-0" for="pc-border-width">
-            {{ _('Width') }}
-            <input type="number" step="{{ '0.001' if unit == 'in' else '0.1' }}" min="0" class="form-control form-control-sm flex-fill" style="min-width:0" id="pc-border-width" name="border_width" value="{{ data.border_width }}" placeholder="{{ _('None') }}" title="{{ _('Border width') }}">
-        </label>
-    </div>
+    {% if kind != 'square' %}
+        <div class="row g-2 mb-2 small">
+            <label class="col-6 d-flex align-items-center gap-2 mb-0" for="pc-border-color">
+                {{ _('Border') }}
+                <span class="pc-swatch" style="background: {{ data.border_color or '#000000' }}" title="{{ _('Border colour') }}">
+                    <input type="color" id="pc-border-color" name="border_color" value="{{ data.border_color or '#000000' }}">
+                </span>
+            </label>
+            <label class="col-6 d-flex align-items-center gap-2 mb-0" for="pc-border-width">
+                {{ _('Width') }}
+                <input type="number" step="{{ '0.001' if unit == 'in' else '0.1' }}" min="0" class="form-control form-control-sm flex-fill" style="min-width:0" id="pc-border-width" name="border_width" value="{{ data.border_width }}" placeholder="{{ _('None') }}" title="{{ _('Border width') }}">
+            </label>
+        </div>
+    {% endif %}
 
     <div class="mb-2">
         <label class="form-label small mb-1">{{ _('Opacity') }}: <span class="pc-opacity-val">{{ (data.opacity | float * 100) | round | int }}%</span></label>

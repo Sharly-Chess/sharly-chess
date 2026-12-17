@@ -162,6 +162,8 @@
         box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); cursor: ew-resize;
         display: none; touch-action: none;
     }
+    /* Grabbed from a little around the knob too. */
+    #pc-resize-handle::after { content: ''; position: absolute; inset: -5px; }
     /* Filled once the item has a fixed width; hollow while auto-sized. */
     #pc-resize-handle.pc-set { background: #0d6efd; }
     /* Colour swatch (text + fill): our span shows the colour (or a transparent
@@ -240,6 +242,9 @@
             <h6 class="text-uppercase text-body-secondary small">{{ _('Add') }}</h6>
             {{ components.button(_('Text'), icon='bi-fonts', size='sm', class='w-100 mb-2', attrs={'data-pc-add': 'text'}) }}
             {{ components.button(_('Image'), icon='bi-image', size='sm', class='w-100', attrs={'data-pc-add': 'image'}) }}
+            {% if has_colour_squares %}
+                {{ components.button(_('Colour square'), icon='bi-square-half', size='sm', class='w-100 mt-2', tooltip=_('A white or black square with the letter of the colour of one of the two players'), attrs={'data-pc-add': 'square'}) }}
+            {% endif %}
 
             <hr />
 
@@ -272,4 +277,4 @@
 </div>
 
 <div id="pc-drag-badge"></div>
-<div id="pc-resize-handle" title="{{ _('Drag to set width') }}"></div>
+<div id="pc-resize-handle" title="{{ _('Drag to resize') }}"></div>

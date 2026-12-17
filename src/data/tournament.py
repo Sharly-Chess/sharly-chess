@@ -1248,6 +1248,17 @@ class Tournament:
     def color_pattern(self) -> str | None:
         return self.stored_tournament.color_pattern
 
+    def team_a_colour(self, board_index: int) -> BoardColor:
+        """The colour team A takes on the 0-based *board_index* of its
+        matches: the one of the colour pattern, alternating from White past
+        its end."""
+        pattern = self.color_pattern or ''
+        if 0 <= board_index < len(pattern):
+            team_a_is_white = pattern[board_index] == BoardColor.WHITE.value
+        else:
+            team_a_is_white = board_index % 2 == 0
+        return BoardColor.WHITE if team_a_is_white else BoardColor.BLACK
+
     @cached_property
     def point_adjustments(self) -> PointAdjustments:
         return PointAdjustments(self)

@@ -5,7 +5,7 @@ creator = "Sharly Chess <support@sharly-chess.com>"
 width = 116
 
 [number]
-text = "{{ _('Board %(number)s', number=board.number) }}"
+text = "{{ _('Board %(number)s', number=board.full_number) }}"
 font_size = 56.0
 bold = true
 h_align = "center"

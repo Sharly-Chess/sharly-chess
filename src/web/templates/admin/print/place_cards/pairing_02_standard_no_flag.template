@@ -12,7 +12,7 @@ text_align = "center"
 v_align = "top"
 
 [number]
-text = "{{ pairing.number }}"
+text = "{{ pairing.full_number }}"
 font_size = 60.0
 bold = true
 h_align = "center"
@@ -33,7 +33,7 @@ bold = true
 h_align = "left"
 v_align = "top"
 text_align = "center"
-v_pos = 5.0
+v_pos = 10.0
 
 [white_first_name]
 text = "{{ pairing.white_player.first_name }}"
@@ -42,7 +42,7 @@ bold = true
 h_align = "left"
 v_align = "top"
 text_align = "center"
-v_pos = 10.0
+v_pos = 15.0
 
 [white_rating]
 text = "{% if pairing.white_player.title %}{{ pairing.white_player.title }} {% endif %}{{ pairing.white_player.rating }}{{ pairing.white_player.rating_type }}"
@@ -51,7 +51,7 @@ bold = true
 h_align = "left"
 v_align = "top"
 text_align = "center"
-v_pos = 15.0
+v_pos = 20.0
 
 [white_club_team]
 text = "{% if pairing.white_player.team_name %}{{ pairing.white_player.team_name }}{% elif pairing.white_player.club %}{{ pairing.white_player.club }}{% endif %}"
@@ -60,7 +60,7 @@ width = 60.0
 h_align = "left"
 v_align = "bottom"
 text_align = "center"
-v_pos = 15.5
+v_pos = 10.5
 
 [white_federation]
 text = "{{ pairing.white_player.federation }}"
@@ -69,18 +69,14 @@ width = 60.0
 h_align = "left"
 v_align = "bottom"
 text_align = "center"
-v_pos = 11.0
+v_pos = 6.0
 
 [white_color]
-text = """<span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background-color: {{ pairing.white_player.color_background }}; color: {{ pairing.white_player.color_text }};">{{ pairing.white_player.color }}</span>"""
-font_size = 16
-width = 7
-height = 7
+square = "first"
+size = 7.9
 bold = true
-css = "border: solid 2px #000;"
 h_align = "left"
 v_align = "top"
-text_align = "center"
 v_pos = 0.0
 
 [black_last_name]
@@ -90,7 +86,7 @@ bold = true
 h_align = "right"
 v_align = "top"
 text_align = "center"
-v_pos = 5.0
+v_pos = 10.0
 
 [black_first_name]
 text = "{{ pairing.black_player.first_name }}"
@@ -99,7 +95,7 @@ bold = true
 h_align = "right"
 v_align = "top"
 text_align = "center"
-v_pos = 10.0
+v_pos = 15.0
 
 [black_rating]
 text = "{% if pairing.black_player.title %}{{ pairing.black_player.title }} {% endif %}{{ pairing.black_player.rating }}{{ pairing.black_player.rating_type }}"
@@ -108,7 +104,7 @@ bold = true
 h_align = "right"
 v_align = "top"
 text_align = "center"
-v_pos = 15.0
+v_pos = 20.0
 
 [black_club_team]
 text = "{% if pairing.black_player.team_name %}{{ pairing.black_player.team_name }}{% elif pairing.black_player.club %}{{ pairing.black_player.club }}{% endif %}"
@@ -117,7 +113,7 @@ width = 60.0
 h_align = "right"
 v_align = "bottom"
 text_align = "center"
-v_pos = 15.5
+v_pos = 10.5
 
 [black_federation]
 text = "{{ pairing.black_player.federation }}"
@@ -126,16 +122,12 @@ width = 60.0
 h_align = "right"
 v_align = "bottom"
 text_align = "center"
-v_pos = 11.0
+v_pos = 6.0
 
 [black_color]
-text = """<span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background-color: {{ pairing.black_player.color_background }}; color: {{ pairing.black_player.color_text }};">{{ pairing.black_player.color }}</span>"""
-font_size = 16
-width = 7
-height = 7
+square = "second"
+size = 7.9
 bold = true
-css = "border: solid 2px #000;"
 h_align = "right"
 v_align = "top"
-text_align = "center"
 v_pos = 0.0

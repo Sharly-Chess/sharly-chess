@@ -1,6 +1,6 @@
-"""The Jinja filters that word a place card in the card's language: ordinals
-('1st', '1er') and the words whose form follows a number ('1 point',
-'2 points')."""
+"""The wording of a place card in the card's language: the Jinja filters for
+ordinals ('1st', '1er') and the words whose form follows a number ('1 point',
+'2 points'), and the letters of the colours ('W', 'B')."""
 
 import re
 from typing import Any
@@ -9,7 +9,7 @@ from jinja2 import pass_context
 from jinja2.runtime import Context
 from markupsafe import Markup
 
-from common.i18n import get_locale
+from common.i18n import get_locale, locales, pgettext
 from common.i18n.utils import has_ordinals, ordinal_integer, plural_category
 
 _FRACTIONS: dict[str, float] = {'¼': 0.25, '½': 0.5, '¾': 0.75}
@@ -56,3 +56,13 @@ def plural(context: Context, value: Any, **forms: str) -> str:
     if number is None:
         return other
     return forms.get(plural_category(number, card_language(context))) or other
+
+
+def colour_letters(language: str) -> tuple[str, str]:
+    """The letters of White and Black in *language*, or in the interface's
+    when it is not translated."""
+    locale = language if language in locales else None
+    return (
+        pgettext('white color for place cards', 'W', locale),
+        pgettext('black color for place cards', 'B', locale),
+    )

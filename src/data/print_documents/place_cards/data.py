@@ -12,7 +12,7 @@ from data.player import TournamentPlayer
 from data.tournament import Tournament
 from utils import Utils
 from utils.date_time import format_date, format_time
-from utils.enum import PlayerGender
+from utils.enum import BoardColor, PlayerGender
 
 logger: logging.Logger = get_logger()
 
@@ -135,6 +135,35 @@ class PlaceCardPrize:
         self.name: str = name
 
 
+class PlaceCardColour:
+    """The colour of one of the two players of a board. Without a colour, every
+    attribute is empty."""
+
+    def __init__(self, colour: BoardColor | None = None):
+        self.color: str = ''
+        self.color_background: str = ''
+        self.color_text: str = ''
+        match colour:
+            case BoardColor.WHITE:
+                self.color = pgettext('white color for place cards', 'W')
+                self.color_background = '#fff'
+                self.color_text = '#000'
+            case BoardColor.BLACK:
+                self.color = pgettext('black color for place cards', 'B')
+                self.color_background = '#000'
+                self.color_text = '#fff'
+
+
+# The table of the team matches shown in the previews.
+SAMPLE_TABLE: int = 3
+
+
+def _full_number(number: int, table: int | str) -> str:
+    """'3.1' for the first board of table 3, '12' for a board outside a team
+    match."""
+    return f'{table}.{number}' if table else str(number)
+
+
 class PlaceCardBoard:
     """A utility class to pass unmodifiable boards' data to print documents."""
 
@@ -142,11 +171,27 @@ class PlaceCardBoard:
         self,
         number: int,
         table: int | None = None,
+        first_colour: BoardColor | None = None,
     ):
+        """*first_colour* is the colour of the first player, the one of the
+        first team in a team match. None when it changes between rounds."""
         self.number: int = number
         # Team events: the match table the board belongs to. Empty for
         # individual events.
         self.table: int | str = table if table is not None else ''
+        second_colour: BoardColor | None = None
+        if first_colour:
+            second_colour = (
+                BoardColor.BLACK
+                if first_colour == BoardColor.WHITE
+                else BoardColor.WHITE
+            )
+        self.first: PlaceCardColour = PlaceCardColour(first_colour)
+        self.second: PlaceCardColour = PlaceCardColour(second_colour)
+
+    @property
+    def full_number(self) -> str:
+        return _full_number(self.number, self.table)
 
 
 class PlaceCardTeam:
@@ -171,6 +216,8 @@ class PlaceCardPairing:
         round_start: datetime | None = None,
     ):
         self.number: int
+        # Team matches: the table of the match. Empty otherwise.
+        self.table: int | str = ''
         self.round: int = round_
         # Empty when the round is not scheduled.
         self.round_date: str = format_date(round_start.date()) if round_start else ''
@@ -181,6 +228,8 @@ class PlaceCardPairing:
             self.number = board.number
             team_board = board.team_board
             if team_board is not None:
+                self.number = board.index + 1
+                self.table = team_board.display_number or ''
                 # Team events: the card shows the table seats — team A's
                 # player on the left, team B's on the right, like the
                 # pairings table. The colour marker shows each player's
@@ -234,6 +283,10 @@ class PlaceCardPairing:
             self.number = 0
             self.white_player = PlaceCardPlayer()
             self.black_player = PlaceCardPlayer()
+
+    @property
+    def full_number(self) -> str:
+        return _full_number(self.number, self.table)
 
 
 class PlaceCardDate:
