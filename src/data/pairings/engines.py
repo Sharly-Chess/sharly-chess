@@ -150,16 +150,7 @@ class PairingEngine(ABC):
         colour team_a takes on board *i*."""
         if team_board.team_b is None:
             return None
-        pattern = tournament.color_pattern or ''
-        if 0 <= board_index < len(pattern):
-            team_a_color = pattern[board_index]
-        else:
-            team_a_color = (
-                BoardColor.WHITE.value
-                if board_index % 2 == 0
-                else BoardColor.BLACK.value
-            )
-        team_a_is_white = team_a_color == BoardColor.WHITE.value
+        team_a_is_white = tournament.team_a_colour(board_index) == BoardColor.WHITE
         team_a_owns = (
             team_a_is_white if physical_side == 'white' else not team_a_is_white
         )
@@ -1240,21 +1231,11 @@ class TeamPairingEngine(PairingEngine, ABC):
         n = tournament.team_player_count or 0
         slots_a = team_a.effective_round_slots(stb.round_)
         slots_b = team_b.effective_round_slots(stb.round_) if team_b else [None] * n
-        pattern = tournament.color_pattern or ''
         boards: list[StoredBoard] = []
         for board_index in range(n):
             player_a = slots_a[board_index] if board_index < len(slots_a) else None
             player_b = slots_b[board_index] if board_index < len(slots_b) else None
-            if board_index < len(pattern):
-                team_a_color_char = pattern[board_index]
-            else:
-                team_a_color_char = (
-                    BoardColor.WHITE.value
-                    if board_index % 2 == 0
-                    else BoardColor.BLACK.value
-                )
-            team_a_is_white = team_a_color_char == BoardColor.WHITE.value
-            if team_a_is_white:
+            if tournament.team_a_colour(board_index) == BoardColor.WHITE:
                 white_id = player_a.id if player_a else None
                 black_id = player_b.id if player_b else None
             else:

@@ -3,6 +3,7 @@ import logging
 import re
 import shutil
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -66,6 +67,7 @@ ITEM_STR_FIELDS: tuple[str, ...] = (
 )
 ITEM_FLOAT_FIELDS: tuple[str, ...] = (
     'font_size',
+    'size',
     'h_pos',
     'v_pos',
     'opacity',
@@ -83,9 +85,20 @@ UNIT_SCALED_PROPS: tuple[str, ...] = (
     'height',
     'padding',
     'max_width',
+    'size',
     'h_pos',
     'v_pos',
     'border_width',
+)
+
+# What a new colour square takes from the squares already on the card.
+SQUARE_STYLE_PROPS: tuple[str, ...] = (
+    'size',
+    'white_text',
+    'black_text',
+    'no_text',
+    'bold',
+    'font_family',
 )
 
 _MM_PER_INCH: float = 25.4
@@ -606,6 +619,11 @@ class PlaceCardTemplateEditor:
 
     # -------------------------------------------------------------- item CRUD
 
+    @staticmethod
+    def _item_kind(props: Iterable[str]) -> str:
+        """The kind of an item, which is also the name of its main property."""
+        return next((kind for kind in ('image', 'square') if kind in props), 'text')
+
     @classmethod
     def list_items(cls, template_id: str) -> list[dict[str, str]]:
         """Return the editable items (sections) of a template, in file order."""
@@ -618,10 +636,8 @@ class PlaceCardTemplateEditor:
             if section in RESERVED_SECTIONS:
                 continue
             props = container.get_section_properties(section)
-            kind = 'image' if 'image' in props else 'text'
-            summary = container.get_str(
-                'image' if kind == 'image' else 'text', section=section, default=''
-            )
+            kind = cls._item_kind(props)
+            summary = container.get_str(kind, section=section, default='')
             items.append({'id': section, 'kind': kind, 'summary': summary})
         return items
 
@@ -649,7 +665,7 @@ class PlaceCardTemplateEditor:
         if section not in container.get_sections():
             raise PlaceCardTemplateEditorItemNotFoundError(section)
         props = container.get_section_properties(section)
-        kind = 'image' if 'image' in props else 'text'
+        kind = cls._item_kind(props)
         data: dict[str, str] = {'section': section, 'kind': kind}
         for field in ITEM_STR_FIELDS:
             str_value = container.get_opt_str(field, section=section)
@@ -666,6 +682,9 @@ class PlaceCardTemplateEditor:
         data['side'] = 'back' if side == 'back' else 'front'
         if kind == 'image':
             data['image'] = container.get_str('image', section=section, default='')
+        elif kind == 'square':
+            for field in ('square', 'white_text', 'black_text'):
+                data[field] = container.get_str(field, section=section, default='')
         else:
             data['text'] = container.get_str('text', section=section, default='')
             data['preview_text'] = container.get_str(
@@ -715,6 +734,11 @@ class PlaceCardTemplateEditor:
                     _('Invalid image filename [{name}].').format(name=image)
                 )
             item['image'] = image
+        elif kind == 'square':
+            item['square'] = values.get('square') or 'first'
+            for field in ('white_text', 'black_text', 'font_family', 'no_text'):
+                if value := values.get(field):
+                    item[field] = value
         else:
             item['text'] = values.get('text', '') or ''
             preview_text = (values.get('preview_text') or '').strip()
@@ -771,6 +795,8 @@ class PlaceCardTemplateEditor:
             # the user picks or uploads one.
             values['image'] = ''
             values['width'] = 20.0
+        elif kind == 'square':
+            values |= cls._default_square(template_id, values.get('side', 'front'))
         else:
             values['text'] = text or _('Text')
         cls.save_item(template_id, section, kind, values)
@@ -782,6 +808,51 @@ class PlaceCardTemplateEditor:
             cls._move_section(container, section, 'back')
             container.save()
         return section
+
+    @classmethod
+    def _default_square(cls, template_id: str, face: str) -> dict[str, Any]:
+        """The settings of a new colour square: those of the square already on
+        the card, and the place opposite to it if it is alone on its face."""
+        source_file = cls._source_file(template_id)
+        if source_file is None:
+            raise PlaceCardTemplateEditorTemplateNotFoundError(template_id)
+        container = TOMLContainer(source_file)
+        squares = [
+            section
+            for section in container.get_sections()
+            if cls._item_kind(container.get_section_properties(section)) == 'square'
+        ]
+        values: dict[str, Any] = {'square': 'first', 'bold': 'yes'}
+        if face == 'back':
+            # Read from across the table, where the first player is on the right.
+            values['h_align'] = 'right'
+        if not squares:
+            return values
+        facing = [
+            section
+            for section in squares
+            if container.get_str('side', section=section, default='front') == face
+        ]
+        model = (facing or squares)[-1]
+        stored = container.data[model]
+        assert isinstance(stored, dict)
+        values |= {prop: stored[prop] for prop in SQUARE_STYLE_PROPS if prop in stored}
+        values['bold'] = 'yes' if stored.get('bold') else 'no'
+        if len(facing) != 1:
+            return values
+        if stored['square'] == 'first':
+            values['square'] = 'second'
+        opposite = {'left': 'right', 'right': 'left'}.get(
+            container.get_str('h_align', section=model, default='left')
+        )
+        if opposite:
+            values['h_align'] = opposite
+            values['v_align'] = container.get_str(
+                'v_align', section=model, default='top'
+            )
+            for prop in ('h_pos', 'v_pos'):
+                values[prop] = container.get_float(prop, section=model, default=0.0)
+        return values
 
     @classmethod
     def patch_item(

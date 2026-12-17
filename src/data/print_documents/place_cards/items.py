@@ -3,12 +3,13 @@ import logging
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Self, TYPE_CHECKING
+from typing import Any, Self, TYPE_CHECKING
 from xml.etree.ElementTree import ElementTree
 
+from markupsafe import Markup
 from PIL import Image, UnidentifiedImageError
 
-from common.i18n import _
+from common.i18n import _, get_locale
 from common.i18n.utils import parse_jinja_string
 from common.logger import get_logger
 from data.print_documents.place_cards.data import (
@@ -16,11 +17,14 @@ from data.print_documents.place_cards.data import (
     PlaceCardTournament,
     PlaceCardPlayer,
     PlaceCardBoard,
+    PlaceCardColour,
     PlaceCardPairing,
     PlaceCardTeam,
+    SAMPLE_TABLE,
 )
 from data.print_documents.place_cards.item_style import PlaceCardItemStyle
 from data.print_documents.place_cards.toml_container import TOMLContainer
+from data.print_documents.place_cards.wording import colour_letters
 from utils.file import image_file_inline_url
 
 if TYPE_CHECKING:
@@ -28,6 +32,9 @@ if TYPE_CHECKING:
 
 
 logger: logging.Logger = get_logger()
+
+# The default size of the colour squares, in each unit of the cards.
+COLOUR_SQUARE_SIZES: dict[str, float] = {'mm': 10.0, 'in': 0.4}
 
 
 class PlaceCardItem(PlaceCardItemStyle, ABC):
@@ -93,6 +100,11 @@ class PlaceCardItem(PlaceCardItemStyle, ABC):
     @abstractmethod
     def type(self) -> str:
         """Returns a string corresponding to the type of the item."""
+
+    @property
+    def fixed_size(self) -> float | None:
+        """The size set for the item, None when it takes its default one."""
+        return self.width
 
     def allowed_properties(
         self,
@@ -214,6 +226,14 @@ class PlaceCardItem(PlaceCardItemStyle, ABC):
             item_css['border'] = f'{self.border_width}{unit} solid {self.border_color}'
         return item_css
 
+    def _font_family_css(self) -> str:
+        """The CSS font-family for this item. A bundled font file (``*.ttf``) is
+        referenced by its embedded @font-face name; anything else is treated as a
+        ready-made CSS font stack (a generic or web-safe family)."""
+        if self.font_family.lower().endswith('.ttf'):
+            return f'"{Path(self.font_family).stem}", sans-serif'
+        return self.font_family
+
     def _inner_css_properties(
         self,
         unit: str,
@@ -310,28 +330,38 @@ class PlaceCardText(PlaceCardItem):
     ) -> str:
         if not self.display:
             return ''
-        content: str = parse_jinja_string(
+        context: dict[str, Any] = {
+            'event': event,
+            'tournament': tournament,
+            'player': player,
+            'prize': player.prize if player else None,
+            'board': board,
+            'pairing': pairing,
+            'team': team,
+            'card_language': self.card_language,
+        }
+        content: str = self._render_text(context, preview)
+        # In the editor an item that resolves to nothing (e.g. a field with no
+        # value) would be invisible and impossible to select or drag. Show a
+        # dimmed placeholder so it stays visible and editable: what the item
+        # shows in a team match, if that is what it lacks.
+        if editor and not content.strip():
+            for name in ('board', 'pairing'):
+                if context[name]:
+                    context[name] = copy.copy(context[name])
+                    context[name].table = SAMPLE_TABLE
+            placeholder = self._render_text(context, preview).strip() or _('Text')
+            content = f'<span class="pc-empty-placeholder">{placeholder}</span>'
+        return f'<div class="card-item {self.css_class}">{content}</div>'
+
+    def _render_text(self, context: dict[str, Any], preview: bool) -> str:
+        return parse_jinja_string(
             template_string=self.preview_text
             if preview and self.preview_text
             else self.raw_text,
-            context={
-                'event': event,
-                'tournament': tournament,
-                'player': player,
-                'prize': player.prize if player else None,
-                'board': board,
-                'pairing': pairing,
-                'team': team,
-                'card_language': self.card_language,
-            },
+            context=context,
             on_error=self.render_error('Jinja error'),
         )
-        # In the editor an item that resolves to nothing (e.g. a field with no
-        # value) would be invisible and impossible to select or drag. Show a
-        # dimmed placeholder so it stays visible and editable.
-        if editor and not content.strip():
-            content = f'<span class="pc-empty-placeholder">{_("Text")}</span>'
-        return f'<div class="card-item {self.css_class}">{content}</div>'
 
     def _item_css_properties(
         self,
@@ -391,16 +421,160 @@ class PlaceCardText(PlaceCardItem):
             f'font-size: {self.font_size * 0.6:.2f}pt;\n}}\n'
         )
 
-    def _font_family_css(self) -> str:
-        """The CSS font-family for this item. A bundled font file (``*.ttf``) is
-        referenced by its embedded @font-face name; anything else is treated as a
-        ready-made CSS font stack (a generic or web-safe family)."""
-        if self.font_family.lower().endswith('.ttf'):
-            return f'"{Path(self.font_family).stem}", sans-serif'
-        return self.font_family
-
     def __str__(self) -> str:
         return f'{self.__class__.__name__}({self.raw_text=}, {self.back=})'
+
+
+class PlaceCardColourSquare(PlaceCardItem):
+    """A square of the colour of one of the two players, holding the
+    letter of the colour in the card's language, other texts or none."""
+
+    # The height of the square, in ems of its text.
+    HEIGHT_EM: float = 1.4
+
+    def __init__(
+        self,
+        data: TOMLContainer,
+        section: str,
+        template: PlaceCardTemplate,
+    ):
+        super().__init__(data, section, template)
+        self.player: str = data.get_str(
+            section=section, prop='square', default='first', values=['first', 'second']
+        )
+        self.stored_size: float | None = data.get_opt_float(
+            section=section, prop='size', default=None
+        )
+        self.default_size: float = COLOUR_SQUARE_SIZES[template.unit]
+        # Empty for the letters of the colours.
+        self.white_text: str = data.get_str(
+            section=section, prop='white_text', default=''
+        )
+        self.black_text: str = data.get_str(
+            section=section, prop='black_text', default=''
+        )
+        self.no_text: bool = data.get_bool(
+            section=section, prop='no_text', default=False
+        )
+
+    @property
+    def type(self) -> str:
+        return 'square'
+
+    @property
+    def size(self) -> float:
+        return self.stored_size or self.default_size
+
+    @property
+    def fixed_size(self) -> float | None:
+        return self.stored_size
+
+    def allowed_properties(
+        self,
+    ) -> set[str]:
+        return (
+            super()
+            .allowed_properties()
+            .union({'square', 'size', 'white_text', 'black_text', 'no_text'})
+        )
+
+    @property
+    def texts(self) -> tuple[str, str]:
+        """The texts of the square when it is white and when it is black."""
+        if self.no_text:
+            return '', ''
+        white, black = colour_letters(self.card_language or get_locale())
+        return self.white_text or white, self.black_text or black
+
+    def mirror(
+        self,
+        mirror_rotate: bool,
+    ) -> Self:
+        mirror_item = super().mirror(mirror_rotate)
+        if mirror_rotate:
+            # The square stays at the same place on the back, which is read from
+            # across the table: the other player sits there.
+            mirror_item.player = 'second' if self.player == 'first' else 'first'
+        return mirror_item
+
+    def _colour(
+        self, board: PlaceCardBoard | None, pairing: PlaceCardPairing | None
+    ) -> PlaceCardColour | PlaceCardPlayer | None:
+        """The colour of the player the square stands for."""
+        is_first = self.player == 'first'
+        if board:
+            return board.first if is_first else board.second
+        if pairing:
+            return pairing.white_player if is_first else pairing.black_player
+        return None
+
+    def _inner_html(
+        self,
+        event: PlaceCardEvent,
+        tournament: PlaceCardTournament,
+        player: PlaceCardPlayer | None = None,
+        board: PlaceCardBoard | None = None,
+        pairing: PlaceCardPairing | None = None,
+        team: PlaceCardTeam | None = None,
+        preview: bool = False,
+        editor: bool = False,
+    ) -> str:
+        colour = self._colour(board, pairing)
+        if not self.display or not colour or not colour.color:
+            return ''
+        is_black = colour.color_background == '#000'
+        # The hidden text of the other colour keeps the square as wide for both.
+        texts = Markup('').join(
+            Markup('<span{}>{}</span>').format(
+                Markup('')
+                if shown
+                else Markup(' style="visibility: hidden;" aria-hidden="true"'),
+                text,
+            )
+            for text, shown in zip(self.texts, (not is_black, is_black), strict=True)
+        )
+        return Markup(
+            '<div class="card-item {}" style="background-color: {}; color: {};">'
+            '{}</div>'
+        ).format(self.css_class, colour.color_background, colour.color_text, texts)
+
+    def _item_css_properties(
+        self,
+        unit: str,
+        preview: bool,
+    ) -> dict[str, str]:
+        is_word = any(len(text) > 1 for text in self.texts)
+        item_css: dict[str, str] = {
+            'font-size': f'{self.size / self.HEIGHT_EM:.4f}{unit}',
+            'font-weight': 'bold' if self.bold else 'normal',
+            'line-height': '1',
+            'white-space': 'nowrap',
+            'display': 'grid',
+            'place-items': 'center',
+            'place-content': 'center',
+            'box-sizing': 'border-box',
+            'width': 'auto',
+            'min-width': f'{self.HEIGHT_EM}em',
+            'height': f'{self.HEIGHT_EM}em',
+            'padding': '0 0.3em' if is_word else '0',
+            'border': '0.09em solid #000',
+        }
+        if self.font_family:
+            item_css['font-family'] = self._font_family_css()
+        return super()._item_css_properties(unit, preview) | item_css
+
+    def _inner_css_properties(
+        self,
+        unit: str,
+    ) -> dict[str, str]:
+        inner_css: dict[str, str] = {
+            'grid-area': '1 / 1',
+            # Centres the capitals, not the line, which has more room under them.
+            'text-box': 'trim-both cap alphabetic',
+        }
+        if self.font_family:
+            inner_css['font-family'] = self._font_family_css()
+        return super()._inner_css_properties(unit) | inner_css
 
 
 class PlaceCardImage(PlaceCardItem):

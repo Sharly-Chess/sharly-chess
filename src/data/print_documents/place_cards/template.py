@@ -28,10 +28,12 @@ from data.print_documents.place_cards.data import (
     PlaceCardTournament,
     PlaceCardPairing,
     PlaceCardTeam,
+    SAMPLE_TABLE,
 )
 from data.print_documents.place_cards.item_style import PlaceCardItemStyle
 from data.print_documents.place_cards.items import (
     PlaceCardItem,
+    PlaceCardColourSquare,
     PlaceCardImage,
     PlaceCardText,
 )
@@ -131,23 +133,14 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         items: list[PlaceCardItem] = []
         for section in custom_data.get_sections():
             if section == 'default':
-                pass
-            elif 'image' in custom_data.get_section_properties(section):
-                items.append(
-                    PlaceCardImage(
-                        custom_data,
-                        section=section,
-                        template=self,
-                    )
-                )
-            else:
-                items.append(
-                    PlaceCardText(
-                        custom_data,
-                        section=section,
-                        template=self,
-                    )
-                )
+                continue
+            props = custom_data.get_section_properties(section)
+            item_class: type[PlaceCardItem] = PlaceCardText
+            if 'image' in props:
+                item_class = PlaceCardImage
+            elif 'square' in props:
+                item_class = PlaceCardColourSquare
+            items.append(item_class(custom_data, section=section, template=self))
         # Declaration order is paint order: the last item of the file is drawn
         # on top. The editor reorders the sections to change the stacking.
         self.items: list[PlaceCardItem] = items
@@ -431,13 +424,17 @@ class PlaceCardTemplate(PlaceCardItemStyle):
             preview=False,
         )
 
-    def preview(self, crop_marks: bool = True) -> str:
+    def preview(self, crop_marks: bool = True, team_match: bool = False) -> str:
         """Returns a string to preview the template with mock data. With
         ``crop_marks`` (the hover tooltip) the card renders at half-scale with
         corner crop marks and a 1mm bleed margin, mimicking the printed sheet.
         Without them (the library thumbnail) it renders edge-to-edge, no marks."""
         faces = 2 if self.is_two_sided else 1
         margin = (1.0 if crop_marks else 0.0) * (1.0 if self.unit == 'mm' else 1 / 25.4)
+        boards = self.type.preview_boards()
+        pairings = self.type.preview_pairings()
+        if team_match:
+            self._seat_in_team_match(boards, pairings, number=1)
         return parse_jinja_template(
             '/admin/print/place_cards/tooltip_preview.html',
             self._template_context(
@@ -451,13 +448,14 @@ class PlaceCardTemplate(PlaceCardItemStyle):
                     else NonePlaceCardCropMarks()
                 ),
                 players=self.type.preview_players(),
-                boards=self.type.preview_boards(),
-                pairings=self.type.preview_pairings(),
+                boards=boards,
+                pairings=pairings,
                 teams=self.type.preview_teams(),
                 card_width=f'{self.width / 2 + margin}{self.unit}',
                 card_height=f'{faces * self.height / 2 + margin}{self.unit}',
                 preview=True,
-            ),
+            )
+            | {'bleed': f'{margin / 2}{self.unit}'},
         )
 
     def editor_card_html(self, example: int = 0) -> str:
@@ -516,6 +514,29 @@ class PlaceCardTemplate(PlaceCardItemStyle):
         player.national_id = f'{10_000 + example}'
         player.team_name = _EXAMPLE_TEAM_NAMES[example % len(_EXAMPLE_TEAM_NAMES)]
 
+    @staticmethod
+    def _seat_in_team_match(
+        boards: list[PlaceCardBoard],
+        pairings: list[PlaceCardPairing],
+        number: int,
+    ) -> None:
+        """Turn the sample boards and pairings into board *number* of the
+        match of the sample table, the colours alternating from board to board."""
+        numbered: list[PlaceCardBoard | PlaceCardPairing] = [*boards, *pairings]
+        for card in numbered:
+            card.number = number
+            card.table = SAMPLE_TABLE
+        if number % 2:
+            return
+        for board in boards:
+            board.first, board.second = board.second, board.first
+        for pairing in pairings:
+            left, right = pairing.white_player, pairing.black_player
+            for attribute in ('color', 'color_background', 'color_text'):
+                left_value = getattr(left, attribute)
+                setattr(left, attribute, getattr(right, attribute))
+                setattr(right, attribute, left_value)
+
     def _apply_example(
         self,
         example: int,
@@ -534,8 +555,12 @@ class PlaceCardTemplate(PlaceCardItemStyle):
                 self._name_player(pairing.white_player, example)
             if pairing.black_player:
                 self._name_player(pairing.black_player, example + 1)
-        for offset, board in enumerate(boards):
-            board.number = example + 1 + offset
+        if example < 2:
+            numbered: list[PlaceCardBoard | PlaceCardPairing] = [*boards, *pairings]
+            for card in numbered:
+                card.number = example + 1
+        else:
+            self._seat_in_team_match(boards, pairings, number=example - 1)
         for offset, team in enumerate(teams):
             team.name = _EXAMPLE_TEAM_NAMES[
                 (example + offset) % len(_EXAMPLE_TEAM_NAMES)
@@ -562,9 +587,9 @@ class PlaceCardTemplate(PlaceCardItemStyle):
             pairing = pairings[0]
             white = pairing.white_player.full_name if pairing.white_player else '?'
             black = pairing.black_player.full_name if pairing.black_player else '?'
-            return f'{white} – {black}'
+            return f'{pairing.full_number}: {white} – {black}'
         if boards:
-            return _('Board {number}').format(number=boards[0].number)
+            return _('Board {number}').format(number=boards[0].full_number)
         if teams:
             return teams[0].name
         return str(example + 1)

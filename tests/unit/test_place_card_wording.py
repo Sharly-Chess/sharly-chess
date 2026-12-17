@@ -2,7 +2,12 @@ from jinja2 import Environment
 
 from common.i18n.utils import plural_categories
 from data.print_documents.place_cards.data import PlaceCardPlayer
-from data.print_documents.place_cards.wording import ordinal, plural, to_number
+from data.print_documents.place_cards.wording import (
+    colour_letters,
+    ordinal,
+    plural,
+    to_number,
+)
 from utils.enum import PlayerGender
 
 
@@ -77,3 +82,9 @@ def test_gendered():
     assert player.gendered(man='he', woman='she', unknown='they') == 'she'
     player.set_gender(PlayerGender.MAN)
     assert player.gendered(man='he', woman='she', unknown='they') == 'he'
+
+
+def test_colour_letters():
+    assert colour_letters('en') == ('W', 'B')
+    assert colour_letters('fr') == ('B', 'N')
+    assert colour_letters('de') == ('W', 'B')

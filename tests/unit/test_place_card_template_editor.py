@@ -289,6 +289,63 @@ def test_add_default_image_item(custom_dir):
     assert item['image'] == ''
 
 
+def test_the_first_colour_square(custom_dir):
+    template_id = _new_template(custom_dir)
+    section = PlaceCardTemplateEditor.add_default_item(template_id, 'square')
+    assert section == 'square'
+    assert _read(custom_dir, template_id)[section] == {
+        'square': 'first',
+        'bold': True,
+        'h_align': 'left',
+        'v_align': 'top',
+        'h_pos': 2.0,
+        'v_pos': 2.0,
+    }
+    assert PlaceCardTemplateEditor.list_items(template_id) == [
+        {'id': 'square', 'kind': 'square', 'summary': 'first'}
+    ]
+
+
+@pytest.mark.parametrize(
+    ('player', 'h_align', 'other_player', 'other_h_align'),
+    [('first', 'left', 'second', 'right'), ('second', 'left', 'first', 'right')],
+)
+def test_the_second_colour_square_faces_the_first(
+    custom_dir, player, h_align, other_player, other_h_align
+):
+    template_id = _new_template(custom_dir)
+    settings = {
+        'size': 15.0,
+        'white_text': 'White',
+        'black_text': 'Black',
+        'bold': False,
+        'v_align': 'bottom',
+        'h_pos': 3.0,
+        'v_pos': 4.0,
+    }
+    first = PlaceCardTemplateEditor.add_default_item(template_id, 'square')
+    PlaceCardTemplateEditor.patch_item(
+        template_id,
+        first,
+        settings | {'square': player, 'h_align': h_align},
+    )
+    second = PlaceCardTemplateEditor.add_default_item(template_id, 'square')
+    assert _read(custom_dir, template_id)[second] == settings | {
+        'square': other_player,
+        'h_align': other_h_align,
+    }
+
+
+def test_a_colour_square_added_on_the_other_face_keeps_the_style(custom_dir):
+    template_id = _new_template(custom_dir)
+    first = PlaceCardTemplateEditor.add_default_item(template_id, 'square')
+    PlaceCardTemplateEditor.patch_item(template_id, first, {'size': 15.0})
+    back = PlaceCardTemplateEditor.add_default_item(template_id, 'square', side='back')
+    item = _read(custom_dir, template_id)[back]
+    assert (item['size'], item['square'], item['side']) == (15.0, 'first', 'back')
+    assert item['h_align'] == 'right'
+
+
 def test_move_item_sets_edges_and_preserves_other_keys(custom_dir):
     template_id = _new_template(custom_dir)
     PlaceCardTemplateEditor.save_item(
@@ -408,6 +465,9 @@ def test_unit_change_converts_every_length(custom_dir):
         'text',
         {'text': 'x', 'h_pos': 25.4, 'v_pos': 12.7, 'width': 76.2},
     )
+    PlaceCardTemplateEditor.save_item(
+        template_id, 'square', 'square', {'square': 'first', 'size': 12.7}
+    )
     PlaceCardTemplateEditor.patch_metadata(
         template_id,
         {'unit': 'in', 'width': 4.0, 'height': 2.0, 'padding': 0.2},
@@ -421,6 +481,7 @@ def test_unit_change_converts_every_length(custom_dir):
     assert data['name']['h_pos'] == 1.0
     assert data['name']['v_pos'] == 0.5
     assert data['name']['width'] == 3.0
+    assert data['square']['size'] == 0.5
     assert data['name']['text'] == 'x'
 
 
