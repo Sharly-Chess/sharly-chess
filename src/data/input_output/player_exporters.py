@@ -14,6 +14,7 @@ from data.columns.handlers import PlayerDatasheetColumnHandler
 from data.event import Event
 from data.player import Player
 from utils.entity import IdentifiableEntity
+from utils.spreadsheet import text_cell
 
 
 class PlayerExporter(IdentifiableEntity, ABC):
@@ -108,7 +109,9 @@ class XlsxPlayerExporter(PlayerTabularExporter):
 
     def _get_tabular_file_path(self, header: list[str], data: list[list[Any]]) -> Path:
         temp_file = NamedTemporaryFile(delete=False, mode='wb', suffix='.xlsx')
-        workbook = xlsxwriter.Workbook(temp_file)
+        workbook = xlsxwriter.Workbook(
+            temp_file, {'strings_to_formulas': False, 'strings_to_urls': False}
+        )
         worksheet = workbook.add_worksheet()
         worksheet.add_table(
             0,
@@ -140,7 +143,7 @@ class CsvPlayerExporter(PlayerTabularExporter):
         )
         writer = csv.writer(temp_file)
         writer.writerow(header)
-        writer.writerows(data)
+        writer.writerows([text_cell(value) for value in row] for row in data)
         return Path(temp_file.name)
 
 

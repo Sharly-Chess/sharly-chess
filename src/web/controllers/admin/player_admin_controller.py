@@ -106,6 +106,7 @@ from utils.enum import (
     CheckInStatus,
 )
 from plugins.manager import plugin_manager
+from utils.spreadsheet import read_text_cell
 from web.controllers.admin.base_admin_controller import nav_count
 from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminWebContext,
@@ -2804,7 +2805,7 @@ class PlayerAdminController(BaseEventAdminController):
                     if any(row[header] for header in reader.fieldnames):
                         for header in reader.fieldnames:
                             content_by_column[header].append(
-                                (row[header] or '').strip()
+                                read_text_cell((row[header] or '').strip())
                             )
         return content_by_column
 
