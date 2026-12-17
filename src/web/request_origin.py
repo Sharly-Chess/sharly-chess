@@ -61,9 +61,6 @@ class RequestOriginMiddleware:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope['type'] not in (ScopeType.HTTP, ScopeType.WEBSOCKET):
-            await self.app(scope, receive, send)
-            return
         connection: ASGIConnection = ASGIConnection(scope)
         reason = self._refusal_reason(connection)
         if reason is None:

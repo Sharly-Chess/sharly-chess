@@ -25,7 +25,7 @@ def download(tmp_path, checksums: dict[str, str]):
     response.raw = BytesIO(b'content')
     path = tmp_path / 'library.js'
     with (
-        patch.object(tool_installer.requests, 'get', return_value=response),
+        patch('common.tool_installer.requests.get', return_value=response),
         patch.object(tool_installer, 'TOOL_CHECKSUMS', checksums),
     ):
         ToolInstaller.download_file(URL, path)
@@ -74,7 +74,7 @@ def test_the_fingerprint_of_each_library_is_known(installer):
 def test_the_fingerprint_of_each_tool_is_known(
     monkeypatch, installer, platform: str, machine: str
 ):
-    monkeypatch.setattr(tool_installer.sys, 'platform', platform)
+    monkeypatch.setattr('common.tool_installer.sys.platform', platform)
     monkeypatch.setenv('BUILD_ARCH', machine)
     archive = type(installer)().system_handler.archive_filename
     assert any(

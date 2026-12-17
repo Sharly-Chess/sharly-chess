@@ -1727,8 +1727,8 @@ class PairingsAdminController(BaseEventAdminController):
                 )
         assert result is not None
         if result.is_adjourned:
-            web_context = BaseEventAdminWebContext(request)
-            if not web_context.client.action_allowed_for_tournament(
+            client = BaseEventAdminWebContext(request).client
+            if not client.action_allowed_for_tournament(
                 AuthAction.SET_SPECIAL_RESULTS, tournament_id
             ):
                 raise PermissionDeniedException(

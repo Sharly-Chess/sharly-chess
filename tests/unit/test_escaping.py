@@ -1,6 +1,7 @@
 """The names given by the users stay text wherever they are shown."""
 
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -27,8 +28,8 @@ def test_a_style_sheet_holds_any_title():
 @pytest.mark.unit
 def test_the_name_of_a_team_is_text_and_its_label_is_marked():
     team_type = ClubIndividualTeamType()
-    team_type.get_team_base_name = lambda _entity: NAME  # type: ignore[method-assign]
-    name = team_type.build_team_name(SimpleNamespace(), 'A')  # type: ignore[arg-type]
+    with patch.object(team_type, 'get_team_base_name', return_value=NAME):
+        name = team_type.build_team_name(SimpleNamespace(), 'A')  # type: ignore[arg-type]
     assert '<img' not in name
     assert '<span class="team-label">A</span>' in name
 

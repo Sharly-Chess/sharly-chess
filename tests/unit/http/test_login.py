@@ -5,8 +5,8 @@ from litestar.testing import TestClient
 
 from data.access_levels.access_levels import ResultsEntryAccessLevel
 from database.sqlite.event.event_database import EventDatabase
-from tests.unit.http.access_level_fixtures import PUBLIC_EVENT_ID
-from tests.unit.http.test_access_levels import PASSWORD, sign_in
+from tests.unit.http.access_level_fixtures import PASSWORD, PUBLIC_EVENT_ID
+from tests.unit.http.test_access_levels import sign_in
 from web.login_attempts import MAX_ATTEMPTS, login_attempts
 
 SESSION_COOKIE = 'sharly-chess-session'

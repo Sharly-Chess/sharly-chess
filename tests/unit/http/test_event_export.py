@@ -43,6 +43,7 @@ def event():
         }
         database.update_stored_tournament(stored_tournament)
         for period in database.load_tournament_stored_periods(stored_tournament.id):
+            assert period.id is not None
             database.set_tournament_period_plugin_data(
                 period.id,
                 {FFE_PLUGIN_NAME: {'ffe_id': 2, 'password': PERIOD_FFE_PASSWORD}},
