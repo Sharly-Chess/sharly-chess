@@ -475,6 +475,8 @@ class SharlyChessServerToga(toga.App):
 
         # Setup content, displayed while the settings have not been set
         self.federation_field: toga.Widget | None = None
+        self.setup_federation_label: toga.Label | None = None
+        self.setup_message_label: toga.Label | None = None
         self.setup_start_button: toga.Button | None = None
         self.settings_labels: list[toga.Label] = []
         self.settings_fields: list[toga.Widget] = []
@@ -516,6 +518,8 @@ class SharlyChessServerToga(toga.App):
     setup_logo_width = 96
     #: The number of federations the list of the selection displays.
     federation_visible_items = 12
+    #: The colour of the label of a field that must be set before starting.
+    required_field_color = '#e53935'
 
     @property
     def base_compact_view_width(self) -> int:
@@ -1134,9 +1138,15 @@ class SharlyChessServerToga(toga.App):
         self.setup_start_button = toga.Button(
             _('Start Sharly Chess'),
             on_press=self._on_setup_done,
-            enabled=bool(SharlyChessConfig().stored_config.federation),
             font_weight='bold',
         )
+        self.setup_message_label = toga.Label('', text_align='center')
+        federation_row = self._settings_row(
+            _('{string}:').format(string=_('Federation')),
+            self._build_federation_select(none_text=_('Please choose a federation')),
+        )
+        self.setup_federation_label = federation_row.children[0]
+        self._update_setup_federation_state()
         self.main_box.add(
             toga.ImageView(
                 image=toga.Image(self.images_dir / 'sharly-chess.png'),
@@ -1145,17 +1155,9 @@ class SharlyChessServerToga(toga.App):
             toga.Label(
                 _('Welcome to Sharly Chess!'), font_weight='bold', text_align='center'
             ),
-            toga.Label(
-                _('Confirm your settings to start.'),
-                text_align='center',
-            ),
+            self.setup_message_label,
             self._settings_row(_('Language:'), self._build_locale_select()),
-            self._settings_row(
-                _('{string}:').format(string=_('Federation')),
-                self._build_federation_select(
-                    none_text=_('Please choose a federation')
-                ),
-            ),
+            federation_row,
             self._settings_row(_('Date format:'), self._build_date_formatter_select()),
             self._settings_row(_('Name format:'), self._build_name_formatter_select()),
             self._capitalise_last_name_row(),
@@ -1165,6 +1167,25 @@ class SharlyChessServerToga(toga.App):
         self.main_window.content = self.main_box
         self._align_settings_labels()
         self._request_window_size(self.compact_size)
+
+    def _update_setup_federation_state(self) -> None:
+        """Shows on the setup screen whether the federation, without which the
+        application can not start, is still to be chosen."""
+        if self.setup_start_button is None:
+            return
+        assert self.setup_federation_label is not None
+        assert self.setup_message_label is not None
+        is_federation_set = bool(SharlyChessConfig().stored_config.federation)
+        self.setup_start_button.enabled = is_federation_set
+        if is_federation_set:
+            del self.setup_federation_label.style.color
+        else:
+            self.setup_federation_label.style.color = self.required_field_color
+        self.setup_message_label.text = (
+            _('Confirm your settings to start.')
+            if is_federation_set
+            else _('Choose your federation to start.')
+        )
 
     def _rebuild_content(self) -> None:
         """Builds the content again, so that it is displayed in the language
@@ -1197,8 +1218,7 @@ class SharlyChessServerToga(toga.App):
     def _on_federation_change(self, widget: toga.Selection, **kwargs: Any) -> None:
         federation = getattr(widget.value, 'federation') or None  # noqa: B009
         self._update_config('federation', federation)
-        if self.setup_start_button is not None:
-            self.setup_start_button.enabled = federation is not None
+        self._update_setup_federation_state()
 
     def _on_date_formatter_change(self, widget: toga.Selection, **kwargs: Any) -> None:
         self._update_config('date_formatter', getattr(widget.value, 'date_formatter'))  # noqa: B009
@@ -1231,6 +1251,8 @@ class SharlyChessServerToga(toga.App):
             return
         self._update_config('force_edit', False)
         self.setup_start_button = None
+        self.setup_federation_label = None
+        self.setup_message_label = None
         self.active_view_name = None
         self._build_content()
         self.active_view_name = 'home'
@@ -1940,6 +1962,14 @@ class SharlyChessServerToga(toga.App):
         if SharlyChessConfig().force_edit:
             # The application only starts once its settings have been set, so
             # that it is never reachable half configured (see _on_setup_done()).
+            if SharlyChessConfig().stored_config.federation:
+                logger.info(
+                    'Waiting for the settings to be confirmed in the Sharly Chess window before starting the server…'
+                )
+            else:
+                logger.info(
+                    'Waiting for the federation to be chosen in the Sharly Chess window before starting the server…'
+                )
             return
         self._start()
 

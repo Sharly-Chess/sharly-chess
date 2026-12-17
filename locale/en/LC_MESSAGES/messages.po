@@ -2572,6 +2572,9 @@ msgstr ""
 msgid "Choose when the countdown ends."
 msgstr ""
 
+msgid "Choose your federation to start."
+msgstr ""
+
 msgid "Clear"
 msgstr ""
 

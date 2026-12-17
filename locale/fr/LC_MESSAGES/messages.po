@@ -2572,6 +2572,9 @@ msgstr "Choisissez ce qui est affiché"
 msgid "Choose when the countdown ends."
 msgstr "Choisir quand le compte à rebours se termine."
 
+msgid "Choose your federation to start."
+msgstr "Choisissez votre fédération pour démarrer."
+
 msgid "Clear"
 msgstr "Vider"
 

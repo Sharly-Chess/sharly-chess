@@ -859,7 +859,7 @@ class ChampionshipAdminController(BaseAdminController):
             (source for source in championship.sources if not source.broken), None
         )
         rule_containers_by_type = cls._rule_containers_by_type()
-        context = AdminWebContext(request).template_context | {
+        context: dict[str, Any] = AdminWebContext(request).template_context | {
             'championship': championship,
             'rule': rule,
             'data': default_data | form_data,
@@ -1238,7 +1238,7 @@ class ChampionshipAdminController(BaseAdminController):
             for stored_criterion in category.stored_criteria
             if criterion is None or stored_criterion.id != criterion.id
         }
-        context = AdminWebContext(request).template_context | {
+        context: dict[str, Any] = AdminWebContext(request).template_context | {
             'championship': championship,
             'category': category,
             'criterion': criterion,
