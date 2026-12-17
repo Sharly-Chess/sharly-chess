@@ -11440,11 +11440,11 @@ msgstr "Alignement du texte"
 msgid "Text colour"
 msgstr "Couleur du texte"
 
-msgid "Text if black"
-msgstr "Si noirs"
+msgid "Text if Black"
+msgstr "Si Noirs"
 
-msgid "Text if white"
-msgstr "Si blancs"
+msgid "Text if White"
+msgstr "Si Blancs"
 
 msgctxt "thursday"
 msgid "Th"

@@ -11438,10 +11438,10 @@ msgstr ""
 msgid "Text colour"
 msgstr ""
 
-msgid "Text if black"
+msgid "Text if Black"
 msgstr ""
 
-msgid "Text if white"
+msgid "Text if White"
 msgstr ""
 
 msgctxt "thursday"

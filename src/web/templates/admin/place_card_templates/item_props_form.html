@@ -119,8 +119,8 @@
             </div>
         </div>
         <div class="mb-2">
-            {{ word_input(_('Text if white'), 'pc-square-text', data.white_text, placeholder=square_letters[0], name='white_text', disabled=data.no_text) }}
-            {{ word_input(_('Text if black'), 'pc-square-text', data.black_text, placeholder=square_letters[1], name='black_text', disabled=data.no_text) }}
+            {{ word_input(_('Text if White'), 'pc-square-text', data.white_text, placeholder=square_letters[0], name='white_text', disabled=data.no_text) }}
+            {{ word_input(_('Text if Black'), 'pc-square-text', data.black_text, placeholder=square_letters[1], name='black_text', disabled=data.no_text) }}
             <label class="small d-flex align-items-center mt-2 mb-1">
                 <input type="checkbox" class="form-check-input mt-0 me-1" name="no_text" {% if data.no_text %}checked{% endif %}>{{ _('No text') }}
             </label>
