@@ -40,6 +40,7 @@ from database.sqlite.event.event_store import (
     StoredTournamentPlayer,
 )
 from plugins.fra_schools.fra_schools import FRASchoolsPlugin
+from plugins.fra_schools.utils import FRASchoolsUtils
 from plugins.manager import plugin_manager
 from plugins.sce import PLUGIN_NAME, SCE_BASE_URL, SCE_CLIENT_ID
 from plugins.sce.sce_batch import SCEBatchBuilder, is_stale_result
@@ -141,6 +142,8 @@ class SCESession(Session):
         # Ops of the last sync refused because another computer changed the
         # registration first
         self.stale_count: int = 0
+        # The plugins enabled in the application to create the event
+        self.newly_enabled_plugins: list[Plugin] = []
 
     @property
     def tokens(self) -> SCETokens:
@@ -1231,6 +1234,13 @@ class SCESession(Session):
                 plugin.id
                 for plugin in plugin_manager.get_plugins_with_dependencies(plugins)
             ]
+            # Enabled before the players are created: the plugins read their own
+            # fields of the registrations, such as the school. The plugin data of
+            # the event is loaded again with the one of these plugins.
+            self.newly_enabled_plugins = plugin_manager.enable_missing_plugins(
+                stored_event.enabled_plugins
+            )
+            self.event.__dict__.pop('plugin_data', None)
             stored_event.organiser_name = data['organizer']['name']
             stored_event.prize_currency = data['currency']
             stored_event.timer_delays = SharlyChessConfig.default_timer_delays  # type: ignore[assignment]
@@ -1243,6 +1253,12 @@ class SCESession(Session):
             tournament_data['id']: tournament_data['name']
             for tournament_data in data['tournaments']
         }
+        # None until the organiser chooses on the site: the event keeps its own
+        # value, which stays editable
+        school_competition: bool | None = data.get('school_competition')
+        plugin_data.school_competition_from_site = school_competition is not None
+        if school_competition is not None:
+            FRASchoolsUtils.set_school_competition(self.event, school_competition)
         SCEUtils.update_event_plugin_data(self.event, plugin_data, write=False)
 
         if (
