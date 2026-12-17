@@ -33,7 +33,12 @@ from web.controllers.admin.base_event_admin_controller import (
 )
 from web.controllers.admin.player_admin_controller import PlayerAdminController
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard, SetByeGuard
+from web.guards import (
+    ActionGuard,
+    EventGuard,
+    TeamSetByeGuard,
+    TeamTournamentActionGuard,
+)
 from web.messages import Message
 from web.session import (
     SessionTeamsAddOtherActive,
@@ -557,7 +562,7 @@ class TeamAdminController(BaseEventAdminController):
     @patch(
         path='/records/check-in-team/{event_uniq_id:str}/{team_id:int}',
         name='records-check-in-team',
-        guards=[ActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TeamTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_records_check_in_team(
         self, request: HTMXRequest, channels: NamedDependency[ChannelsPlugin]
@@ -658,7 +663,7 @@ class TeamAdminController(BaseEventAdminController):
     @patch(
         path='/team-set-bye/{event_uniq_id:str}/{team_id:int}/{round:int}',
         name='admin-team-set-bye',
-        guards=[SetByeGuard()],
+        guards=[TeamSetByeGuard()],
     )
     async def htmx_team_set_bye(
         self,
@@ -851,7 +856,7 @@ class TeamAdminController(BaseEventAdminController):
     @patch(
         path='/team-toggle-check-in/{event_uniq_id:str}/{team_id:int}',
         name='admin-team-toggle-check-in',
-        guards=[ActionGuard(AuthAction.CHECK_IN_PLAYERS)],
+        guards=[TeamTournamentActionGuard(AuthAction.CHECK_IN_PLAYERS)],
     )
     async def htmx_admin_team_toggle_check_in(
         self, request: HTMXRequest, channels: NamedDependency[ChannelsPlugin]

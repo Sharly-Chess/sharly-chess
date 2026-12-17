@@ -115,6 +115,18 @@ class PlayerTournamentActionGuard(ActionGuard):
             )
 
 
+class TeamTournamentActionGuard(ActionGuard):
+    """Authorize an action against the team's tournament."""
+
+    def authorize_client(self, client: Client, request: HTMXRequest) -> None:
+        tournament = RequestUtils.get_team(request).tournament
+        if tournament is None:
+            raise NotFoundException('Team is not assigned to a tournament.')
+        self._authorize_tournament_action(
+            self.action, client, request, tournament=tournament
+        )
+
+
 class EventGuard(BaseGuard):
     """Guard validating if the client can access an event.
     requires: event_uniq_id"""
@@ -182,6 +194,20 @@ class PlayerSetByeGuard(SetByeGuard):
         player = RequestUtils.get_player(request)
         self._authorize_tournament_action(
             action, client, request, tournament=player.single_tournament
+        )
+
+
+class TeamSetByeGuard(SetByeGuard):
+    """Check the bye permission on the team's tournament."""
+
+    def authorize_bye_action(
+        self, action: AuthAction, client: Client, request: HTMXRequest
+    ) -> None:
+        tournament = RequestUtils.get_team(request).tournament
+        if tournament is None:
+            raise NotFoundException('Team is not assigned to a tournament.')
+        self._authorize_tournament_action(
+            action, client, request, tournament=tournament
         )
 
 

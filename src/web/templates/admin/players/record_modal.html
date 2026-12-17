@@ -15,7 +15,8 @@
                     {% if not tournament_player.has_withdrawn and not admin_event.is_team_event %}
                         {% set status = tournament_player.check_in_status_no_bye %}
                         <i
-                            class="{{ status.icon_classes }} cursor-pointer ps-1 fs-4"
+                            class="{{ status.icon_classes }} {% if client.can_check_in_players(tournament.id) %}cursor-pointer{% endif %} ps-1 fs-4"
+                            {% if client.can_check_in_players(tournament.id) %}
                             {% set click_detail = _(
                                 'Click to mark as &quot;%(status)s&quot;',
                                 status=_('Present') if status == 4 else _('Absent')
@@ -30,6 +31,7 @@
                                 player_id=tournament_player.id,
                             ) }}"
                             onclick="ignoreNextRefreshMessage()"
+                            {% endif %}
                         ></i>
                     {% endif %}
 {% endblock %}
@@ -140,6 +142,7 @@
                 <tbody id="record-table-body">
                     <input type="hidden" name="max_byes" value="{{ tournament_player.tournament.max_byes }}"/>
                     {% set can_set_hpb = client.can_set_half_point_bye(tournament_player.tournament.id) %}
+                    {% set can_set_zpb = client.can_set_zero_point_bye(tournament_player.tournament.id) %}
                     {% set can_set_fpb = client.can_set_full_point_bye(tournament_player.tournament.id) %}
                     {% set k, k_is_estimated = tournament_player.fide_rating_coefficient %}
                     {% set ns = namespace(delta=0) %}
@@ -250,10 +253,13 @@
                                             select_options=get_bye_options(client, tournament_player, round),
                                             tooltip_select=true,
                                             disabled=(
-                                                (pairing.half_point_bye and not can_set_hpb)
+                                                (pairing.zero_point_bye and not can_set_zpb)
+                                                or (pairing.half_point_bye and not can_set_hpb)
                                                 or (pairing.full_point_bye and not can_set_fpb)
                                             ),
                                             input_tooltip=(
+                                                _('You are not allowed to modify Zero-Point Byes.')
+                                                if (pairing.zero_point_bye and not can_set_zpb) else
                                                 _('You are not allowed to modify Half-Point Byes.')
                                                 if (pairing.half_point_bye and not can_set_hpb) else
                                                 _('You are not allowed to modify Full-Point Byes.')

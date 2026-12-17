@@ -24,8 +24,16 @@ from database.sqlite.event.event_store import (
     StoredTeam,
     StoredTournamentPlayer,
 )
-from tests.test_config import TestUtils
+from tests.test_config import ScreenType, TestUtils
 from tests.unit.http.client import ApiClient
+from tests.unit.http.access_level_fixtures import (
+    Fixtures,
+    PUBLIC_EVENT_ID,
+    PRIVATE_EVENT_ID,
+    TOURNAMENT_NAME,
+    UNPAIRED_TOURNAMENT_NAME,
+    record_an_illegal_move_on_the_second_board,
+)
 from utils.enum import EventType, Result
 from web.server_engine import ServerEngine
 
@@ -155,3 +163,60 @@ def team_round_robin() -> Iterator[int]:
     yield stored.id
     EventLoader.unload_event(TEAM_EVENT_ID)
     TestUtils.delete_event(TEAM_EVENT_ID)
+
+
+@pytest.fixture(scope='module')
+def events(api: ApiClient) -> Iterator[Fixtures]:
+    """A public event with a paired tournament and three screens, and a
+    private event nobody outside the organisers may see."""
+    TestUtils.create_event(PUBLIC_EVENT_ID, overrides={'public': True})
+    TestUtils.create_event(PRIVATE_EVENT_ID, overrides={'public': False})
+    tournament = TestUtils.create_tournament(
+        PUBLIC_EVENT_ID,
+        TOURNAMENT_NAME,
+        json_file='test-screens',
+        overrides={'record_illegal_moves': 1},
+    )
+    unpaired = TestUtils.create_tournament(
+        PUBLIC_EVENT_ID,
+        UNPAIRED_TOURNAMENT_NAME,
+        json_file='test-screens-unpaired',
+    )
+    assert tournament.id is not None
+    assert unpaired.id is not None
+    record_an_illegal_move_on_the_second_board(PUBLIC_EVENT_ID, tournament.id)
+    yield Fixtures(
+        tournament_id=tournament.id,
+        unpaired_tournament_id=unpaired.id,
+        public_screen=TestUtils.create_screen(
+            api,
+            PUBLIC_EVENT_ID,
+            'Public input screen',
+            ScreenType.BOARDS,
+            {
+                'accepts_input': True,
+                'init_set_tournament_ids': [tournament.id],
+                'public': True,
+            },
+        ),
+        private_screen=TestUtils.create_screen(
+            api,
+            PUBLIC_EVENT_ID,
+            'Private input screen',
+            ScreenType.BOARDS,
+            {
+                'accepts_input': True,
+                'init_set_tournament_ids': [tournament.id],
+                'public': False,
+            },
+        ),
+        check_in_screen=TestUtils.create_screen(
+            api,
+            PUBLIC_EVENT_ID,
+            'Check-in screen',
+            ScreenType.CHECK_IN,
+            {'init_set_tournament_ids': [unpaired.id], 'public': True},
+        ),
+    )
+    TestUtils.delete_event(PUBLIC_EVENT_ID)
+    TestUtils.delete_event(PRIVATE_EVENT_ID)
