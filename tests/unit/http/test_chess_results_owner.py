@@ -259,6 +259,22 @@ def test_a_tournament_is_attached_by_its_number_and_let_go(
     assert CRUtils.get_tournament_plugin_data(EVENT.tournament()).tnr is None
 
 
+def test_an_event_with_a_tournament_attached_before_connecting_chooses_its_owner(
+    http: TestClient, tournament: Tournament
+) -> None:
+    with patch('web.sharly_chess_account.requests.request', _site):
+        CRUtils.attach_tournament(tournament, '777')
+    _sign_in()
+    CONNECTED.clear()
+    with patch('web.sharly_chess_account.requests.request', _site):
+        panel = http.get(f'/chess-results/account-panel/{EVENT_ID}')
+        assert 'name="owner"' in panel.text
+
+        http.post(f'/chess-results/connect/{EVENT_ID}', data={'owner': 'user:u1'})
+    assert CONNECTED[0]['owner_id'] == 'u1'
+    assert CRUtils.get_event_plugin_data(EVENT.load()).upload_key == 'crk_u1'
+
+
 def test_who_the_event_uploads_as_stays_once_a_tournament_is_online(
     http: TestClient, tournament: Tournament
 ) -> None:

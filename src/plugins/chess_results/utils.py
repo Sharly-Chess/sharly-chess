@@ -283,8 +283,13 @@ class CRUtils:
     def owner_locked(cls, event: Event) -> bool:
         """Whether the owner of the event can no longer change: once one of
         its tournaments is on Chess-Results.com, under the owner's creator ID
-        for good."""
-        return any(
+        for good.
+
+        An event no owner was chosen for, whose tournaments were uploaded or
+        attached under the creator ID of this computer, has an owner chosen
+        like any other.
+        """
+        return cls.get_event_plugin_data(event).owner is not None and any(
             cls.get_tournament_plugin_data(tournament).tnr
             for tournament in event.tournaments
         )
