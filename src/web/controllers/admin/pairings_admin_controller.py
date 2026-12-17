@@ -2,7 +2,11 @@ import asyncio
 from operator import attrgetter
 
 from litestar.di import NamedDependency
-from litestar.exceptions import NotFoundException, ClientException
+from litestar.exceptions import (
+    ClientException,
+    NotFoundException,
+    PermissionDeniedException,
+)
 
 from common import experimental_features_enabled
 
@@ -1201,7 +1205,7 @@ class PairingsAdminController(BaseEventAdminController):
     ) -> Template:
         web_context = PairingsAdminWebContext(request, tournament_id, round)
         tournament = web_context.get_admin_tournament()
-        team = tournament.event.teams_by_id.get(team_id)
+        team = tournament.teams_by_id.get(team_id)
         if team is None or team.tournament_id != tournament.id:
             raise NotFoundException(f'Team {team_id} not found.')
         return self._admin_event_pairings_render(
@@ -1234,7 +1238,7 @@ class PairingsAdminController(BaseEventAdminController):
     ) -> Template:
         web_context = PairingsAdminWebContext(request, tournament_id, round)
         tournament = web_context.get_admin_tournament()
-        team = tournament.event.teams_by_id.get(team_id)
+        team = tournament.teams_by_id.get(team_id)
         if team is None or team.tournament_id != tournament.id:
             raise NotFoundException(f'Team {team_id} not found.')
         event = web_context.get_admin_event()
@@ -1611,7 +1615,7 @@ class PairingsAdminController(BaseEventAdminController):
         tournament = web_context.get_admin_tournament()
         tournament.knockout.set_team_match_winner(team_board_id, team_id or None)
         if (team_board := tournament.team_boards_by_id.get(team_board_id)) is not None:
-            team = tournament.event.teams_by_id.get(team_id) if team_id else None
+            team = tournament.teams_by_id.get(team_id) if team_id else None
             tournament.record(
                 JournalAction.KNOCKOUT_WINNER,
                 round,
@@ -1722,6 +1726,14 @@ class PairingsAdminController(BaseEventAdminController):
                     re_swap='none',
                 )
         assert result is not None
+        if result.is_adjourned:
+            web_context = BaseEventAdminWebContext(request)
+            if not web_context.client.action_allowed_for_tournament(
+                AuthAction.SET_SPECIAL_RESULTS, tournament_id
+            ):
+                raise PermissionDeniedException(
+                    f'This client cannot record the result [{result.value}].'
+                )
         validate_result = data['validate_result'] == 'true'
         if not validate_result:
             web_context = PairingsAdminWebContext(
@@ -2260,7 +2272,7 @@ class PairingsAdminController(BaseEventAdminController):
             raise NotFoundException(
                 'Team status is not editable for this pairing system.'
             )
-        team = admin_tournament.event.teams_by_id.get(team_id)
+        team = admin_tournament.teams_by_id.get(team_id)
         if team is None:
             raise NotFoundException(f'Team {team_id} not found.')
         exempt_team_board = next(
@@ -2308,7 +2320,7 @@ class PairingsAdminController(BaseEventAdminController):
             raise NotFoundException(
                 'Team byes are not available for this pairing system.'
             )
-        team = admin_tournament.event.teams_by_id.get(team_id)
+        team = admin_tournament.teams_by_id.get(team_id)
         if team is None:
             raise NotFoundException(f'Team {team_id} not found.')
         await web_context.snapshot_before_breach(SnapshotReason.BEFORE_BYE_CHANGE)
@@ -2372,7 +2384,7 @@ class PairingsAdminController(BaseEventAdminController):
             '{tournament_id:int}/{team_id:int}/{round:int}'
         ),
         name='pairings-set-team-fpb',
-        guards=[TournamentActionGuard(AuthAction.SET_HPB)],
+        guards=[TournamentActionGuard(AuthAction.SET_FPB)],
     )
     async def htmx_set_team_fpb(
         self,
@@ -2438,7 +2450,7 @@ class PairingsAdminController(BaseEventAdminController):
         pairing_round = web_context.admin_round or 1
         tournament = web_context.get_admin_tournament()
         await web_context.snapshot_before_breach(SnapshotReason.BEFORE_MANUAL_PAIRING)
-        team = tournament.event.teams_by_id.get(team_id)
+        team = tournament.teams_by_id.get(team_id)
         if team is None:
             raise NotFoundException(f'Team {team_id} not found.')
         exempt_team_board = next(
@@ -3616,6 +3628,7 @@ class PairingsAdminController(BaseEventAdminController):
         path='/pairings/unlock/{event_uniq_id:str}/{tournament_id:int}'
         '/{round:int}/{action:str}',
         name='admin-pairings-unlock',
+        guards=[TournamentActionGuard(AuthAction.UPDATE_RESULTS)],
     )
     async def admin_pairings_unlock(
         self,
@@ -3748,7 +3761,7 @@ class PairingsAdminController(BaseEventAdminController):
     ) -> Template:
         web_context = PairingsAdminWebContext(request, tournament_id, round)
         tournament = web_context.get_admin_tournament()
-        team = tournament.event.teams_by_id.get(team_id)
+        team = tournament.teams_by_id.get(team_id)
         if team is None:
             raise NotFoundException(f'Team {team_id} not found.')
         tournament.check_in_team(team, not team.check_in)
@@ -5471,6 +5484,7 @@ class PairingsAdminController(BaseEventAdminController):
     @patch(
         path='/manual-tiebreak/update/{event_uniq_id:str}/{tournament_id:int}',
         name='admin-manual-tiebreak-update',
+        guards=[TournamentActionGuard(AuthAction.UPDATE_RESULTS)],
     )
     async def htmx_admin_manual_tiebreak_update(
         self,
@@ -5551,6 +5565,7 @@ class PairingsAdminController(BaseEventAdminController):
     @post(
         path='/manual-tiebreak/reset/{event_uniq_id:str}/{tournament_id:int}',
         name='admin-manual-tiebreak-reset',
+        guards=[TournamentActionGuard(AuthAction.UPDATE_RESULTS)],
     )
     async def htmx_admin_manual_tiebreak_reset(
         self,
