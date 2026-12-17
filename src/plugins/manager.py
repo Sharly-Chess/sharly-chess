@@ -1,7 +1,7 @@
 import copy
 from functools import cached_property
 from pathlib import Path
-from typing import Any, TypeVar, TYPE_CHECKING
+from typing import Any, TypeVar, TYPE_CHECKING, cast
 
 from apluggy import PluginManager
 
@@ -225,4 +225,4 @@ class LazyPluginManager:
         return getattr(get_plugin_manager(), name)
 
 
-plugin_manager: AppPluginManager = LazyPluginManager()  # type: ignore[assignment]
+plugin_manager = cast(AppPluginManager, LazyPluginManager())

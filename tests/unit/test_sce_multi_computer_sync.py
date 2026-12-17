@@ -115,13 +115,9 @@ class SyncHarness:
     def run(self, data: dict) -> Any:
         event = EventLoader().load_event(EVENT_UNIQ_ID)
         session = SCESession(event)
-        session._sync_tournament = MagicMock(  # type: ignore[method-assign]
-            return_value=self.tournament_sync_result
-        )
-        session._get_event_data = MagicMock(return_value=data)  # type: ignore[method-assign]
-        session._run_with_token_validation = MagicMock(  # type: ignore[method-assign]
-            side_effect=self._answer
-        )
+        session._sync_tournament = MagicMock(return_value=self.tournament_sync_result)
+        session._get_event_data = MagicMock(return_value=data)
+        session._run_with_token_validation = MagicMock(side_effect=self._answer)
         return session.sync_event()
 
     def _answer(self, request_function: Any, skip_validation: bool = False) -> Any:

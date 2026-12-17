@@ -17,3 +17,11 @@
 ## Championships
 
 - The wins and the direct encounters only count the rounds that are ranked, like the points: while a round is being played, the results already entered no longer move the ranking of the championship ahead of those of its tournaments (5.4.0)
+
+## _Chess-Results.com_
+
+- New tournaments are uploaded under a creator ID that _Sharly-Chess.com_ gives each person and organiser, so that no two users share one and tournaments stay reachable after a computer or event is lost. To upload a new tournament, sign in to _Sharly-Chess.com_ once per event and choose whether it uploads as you or one of your organisations; tournaments already on _Chess-Results.com_ keep uploading as they are (5.4.0)
+- An event on _Sharly-Chess.com_ uploads as its organiser, without signing in. Several computers holding the same event update the same tournament (5.4.0)
+- _Sharly-Chess.com_ lists the _Chess-Results.com_ tournaments of each person and organiser, with a link to manage each one (5.4.0)
+- A tournament can be deleted from _Chess-Results.com_ from its card, and who an event uploads as can still be changed once its tournaments are online, by deleting them. A tournament deleted on _Chess-Results.com_ is found when the _Chess-Results.com_ window opens, and its next upload creates a new one (5.4.0)
+- A tournament can be attached to one already on _Chess-Results.com_, for example in a restored copy of an event (5.4.0)

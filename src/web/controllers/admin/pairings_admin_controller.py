@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Callable, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from data.access_levels.actions import AuthAction
 from data.input_output import DataSourceManager
@@ -1789,7 +1789,7 @@ class PairingsAdminController(BaseEventAdminController):
     ) -> Template:
         if side not in ('W', 'B'):
             raise ClientException(f'Invalid side [{side}].')
-        this_side: str = 'white' if side == 'W' else 'black'
+        this_side: Literal['white', 'black'] = 'white' if side == 'W' else 'black'
         try:
             new_player_id = int(data.get('new_player_id', '0') or '0')
         except ValueError:
@@ -1945,7 +1945,9 @@ class PairingsAdminController(BaseEventAdminController):
             tournament, team_board, side_team, this_board.index
         )
         w_id = this_board.stored_board.white_player_id
-        physical_side: str = 'white' if side_player_id == w_id else 'black'
+        physical_side: Literal['white', 'black'] = (
+            'white' if side_player_id == w_id else 'black'
+        )
         side_tp = tournament.tournament_players_by_id[side_player_id]
         with EventDatabase(event.uniq_id, write=True) as database:
             # The boards are the lineup once the round is paired: a
@@ -2004,7 +2006,7 @@ class PairingsAdminController(BaseEventAdminController):
         this_board: Board,
         team_board: TeamBoard,
         side_team: Team,
-        physical_side: str,
+        physical_side: Literal['white', 'black'],
         new_player_tp: TournamentPlayer,
     ) -> None:
         """Put ``new_player_tp`` on the ``physical_side`` of
@@ -2033,7 +2035,7 @@ class PairingsAdminController(BaseEventAdminController):
             side_team.set_round_lineup(round_, lineup_slots, database)
             this_board.replace_player(
                 new_player_tp,
-                physical_side,  # type: ignore[arg-type]
+                physical_side,
             )
             database.update_stored_board(this_board.stored_board)
             new_pairing = new_player_tp.pairings_by_round[round_]

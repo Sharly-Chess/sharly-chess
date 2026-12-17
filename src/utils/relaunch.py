@@ -20,12 +20,13 @@ def relaunch() -> None:
     one goes now rather than through the usual shutdown, which keeps the log
     file open to the end.
     """
-    arguments: dict[str, object] = {'close_fds': True}
     if sys.platform == 'win32':
-        arguments['creationflags'] = (
-            subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        subprocess.Popen(
+            relaunch_command(),
+            close_fds=True,
+            creationflags=subprocess.DETACHED_PROCESS
+            | subprocess.CREATE_NEW_PROCESS_GROUP,
         )
     else:
-        arguments['start_new_session'] = True
-    subprocess.Popen(relaunch_command(), **arguments)  # type: ignore[call-overload]
+        subprocess.Popen(relaunch_command(), close_fds=True, start_new_session=True)
     os._exit(0)

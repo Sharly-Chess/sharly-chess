@@ -1,0 +1,109 @@
+{#
+    Deleting a tournament from Chess-Results.com, after asking Chess-Results.com
+    about it (cr_state): a tournament still open to changes is deleted there; a
+    finished one can no longer be, and can only be forgotten; one already gone
+    has just been forgotten.
+#}
+{% extends '/admin/components/modal.html' %}
+
+{% block title %}{{ _('Delete from Chess-Results.com') }}{% endblock %}
+
+{% block subtitle %}{{ tournament.name }}{% endblock %}
+
+{% block body %}
+    {% if cr_state == 'deletable' %}
+        {{ components.note(
+            'warning',
+            _(
+                'Delete tournament %(tnr)s from Chess-Results.com? Its page disappears '
+                'from Chess-Results.com, automatic upload is turned off, and the next '
+                'upload creates a new tournament with a new address.',
+                tnr=cr_tnr,
+            ),
+            icon='warning',
+        ) }}
+    {% elif cr_state == 'finished' %}
+        {{ components.note(
+            'info',
+            _(
+                'Tournament %(tnr)s is finished: Chess-Results.com no longer lets it be '
+                'changed nor deleted. You can forget it: it stays on Chess-Results.com '
+                'as it is, and the next upload creates a new tournament.',
+                tnr=cr_tnr,
+            ),
+        ) }}
+    {% elif cr_forgotten %}
+        {{ components.note(
+            'info',
+            _(
+                'Tournament %(tnr)s is no longer on Chess-Results.com: it has been '
+                'forgotten, and the next upload creates a new tournament.',
+                tnr=cr_tnr,
+            ),
+        ) }}
+    {% elif cr_state in ('deleted', 'taken') %}
+        {{ components.note(
+            'warning',
+            _(
+                'Chess-Results.com does not know tournament %(tnr)s under creator ID '
+                '%(id)s. Forget it if it was attached to the wrong tournament: the next '
+                'upload then creates a new one.',
+                tnr=cr_tnr,
+                id=cr_utils.get_tournament_plugin_data(tournament).creator_id,
+            ),
+        ) }}
+    {% else %}
+        {{ components.note(
+            'warning',
+            _(
+                'Chess-Results.com could not tell whether tournament %(tnr)s can be '
+                'deleted. Try again later, or delete it from its settings page on '
+                'Chess-Results.com.',
+                tnr=cr_tnr,
+            ),
+        ) }}
+        <p class="mb-0">
+            <a href="{{ cr_utils.tournament_private_url(tournament) }}" target="_blank">
+                {{ _('Settings page of tournament %(tnr)s', tnr=cr_tnr) }}
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            </a>
+        </p>
+    {% endif %}
+    {% if not cr_forgotten %}
+        <form
+            id="modal-form"
+            hx-post="{{ url_for(
+                'chess-results-delete-tournament' if cr_state == 'deletable' else 'chess-results-forget-tournament',
+                event_uniq_id=admin_event.uniq_id,
+                tournament_id=tournament.id,
+            ) }}"
+            hx-target="body"
+            hx-indicator="#please-wait"
+        ></form>
+    {% endif %}
+{% endblock %}
+
+{% block footer %}
+    {% if cr_forgotten %}
+        {{ components.cancel_button(_('Close')) }}
+    {% else %}
+        {{ components.cancel_button() }}
+        {% if cr_state == 'deletable' %}
+            {{ components.button(
+                _('Delete'),
+                kind='danger',
+                icon='delete',
+                type='submit',
+                attrs={'form': 'modal-form'},
+            ) }}
+        {% else %}
+            {{ components.button(
+                _('Forget'),
+                kind='primary',
+                icon='bi-arrow-counterclockwise',
+                type='submit',
+                attrs={'form': 'modal-form'},
+            ) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}

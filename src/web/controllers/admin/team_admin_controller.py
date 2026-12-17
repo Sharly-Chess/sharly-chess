@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from litestar import delete, get, patch, post
 from litestar.channels import ChannelsPlugin
@@ -1221,7 +1221,7 @@ class TeamAdminController(BaseEventAdminController):
             new_tp = tournament.tournament_players_by_id.get(new_pid)
             if new_tp is None:
                 continue
-            physical_side = (
+            physical_side: Literal['white', 'black'] = (
                 'white'
                 if PairingsAdminController._team_owning_side(
                     tournament, team_board, board.index, 'W'
@@ -1261,7 +1261,7 @@ class TeamAdminController(BaseEventAdminController):
 
         round_boards = tournament.get_round_boards(round_)
         boards_by_index = {board.index: board for board in round_boards}
-        board_side_by_player: dict[int, tuple[Board, str]] = {}
+        board_side_by_player: dict[int, tuple[Board, Literal['white', 'black']]] = {}
         for board in round_boards:
             if board.stored_board.white_player_id is not None:
                 board_side_by_player[board.stored_board.white_player_id] = (
@@ -1306,7 +1306,7 @@ class TeamAdminController(BaseEventAdminController):
                     old_slots[slot] = pid
                     break
 
-        def _hole_seat(slot: int) -> tuple[Board, str] | None:
+        def _hole_seat(slot: int) -> tuple[Board, Literal['white', 'black']] | None:
             """The board seat the table assigns to this team slot,
             provided that seat is currently a hole (don't stomp an
             occupied seat; honors boards whose colours were permuted
@@ -1378,7 +1378,7 @@ class TeamAdminController(BaseEventAdminController):
                     else None
                 )
                 if new_tp is not None:
-                    board.replace_player(new_tp, side)  # type: ignore[arg-type]
+                    board.replace_player(new_tp, side)
                     new_pairing = new_tp.pairings_by_round[round_]
                     new_pairing.stored_pairing.result = Result.NO_RESULT.value
                     new_pairing.stored_pairing.board_id = board.id

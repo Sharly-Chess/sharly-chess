@@ -155,10 +155,8 @@ class TestSynchronisingARestoredEvent(TestCase):
         gives back the operations sent to it."""
         event = EventLoader().load_event(EVENT_UNIQ_ID)
         session = SCESession(event)
-        session._sync_tournament = MagicMock(return_value=True)  # type: ignore[method-assign]
-        session._get_event_data = MagicMock(  # type: ignore[method-assign]
-            return_value=event_data(registrations)
-        )
+        session._sync_tournament = MagicMock(return_value=True)
+        session._get_event_data = MagicMock(return_value=event_data(registrations))
         sent: list[dict] = []
 
         def run(request_function, *args, **kwargs):
@@ -175,7 +173,7 @@ class TestSynchronisingARestoredEvent(TestCase):
             }
             return response
 
-        session._run_with_token_validation = MagicMock(side_effect=run)  # type: ignore[method-assign]
+        session._run_with_token_validation = MagicMock(side_effect=run)
         session.new_check_in_player_ids_by_tournament_sce_id = defaultdict(set)
         session.sync_event()
         EventLoader.unload_event(EVENT_UNIQ_ID)

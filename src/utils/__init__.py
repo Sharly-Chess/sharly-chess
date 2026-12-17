@@ -7,7 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from functools import lru_cache, cache
 from subprocess import CompletedProcess
-from typing import Any, Protocol, TYPE_CHECKING, cast, ClassVar
+from typing import Any, TYPE_CHECKING, cast, ClassVar
 from collections.abc import Iterable, Hashable, Collection
 
 import iso4217parse
@@ -362,11 +362,7 @@ class Utils:
         return f'{text[:head]}…{text[len(text) - (kept - head) :]}'
 
 
-class SupportsEquals(Protocol):  # noqa: PLW1641
-    def __eq__(self, other: object) -> bool: ...
-
-
-class CoreMapper[OuterType: Hashable, CoreType: SupportsEquals](ABC):
+class CoreMapper[OuterType: Hashable, CoreType](ABC):
     """Class mapping non-application values to objects of the core.
     Example: map values of a database to their representation."""
 

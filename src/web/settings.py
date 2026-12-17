@@ -6,7 +6,7 @@ import posixpath
 import sqlite3
 import typing as t
 from pathlib import Path, PurePosixPath
-from collections.abc import Sequence
+from collections.abc import Sequence, Callable
 
 import aiosqlite
 from aiosqlitepool import SQLiteConnectionPool
@@ -79,6 +79,9 @@ from web.controllers.admin.prize_config_admin_controller import (
     PrizeConfigAdminController,
 )
 from web.controllers.profile_controller import ProfileController
+from web.controllers.sharly_chess_account_controller import (
+    SharlyChessAccountController,
+)
 from web.controllers.admin.rotator_admin_controller import RotatorAdminController
 from web.controllers.admin.menu_admin_controller import MenuAdminController
 from web.controllers.admin.screen_config_admin_controller import (
@@ -153,6 +156,7 @@ _route_handlers: Sequence[ControllerRouterHandler] = [
     AccountAdminController,
     JournalAdminController,
     ProfileController,
+    SharlyChessAccountController,
     *([ComponentGalleryAdminController] if DEVEL_ENV else []),
     static_files_router,
     # Plugin controllers
@@ -334,6 +338,9 @@ class SharlyChessEnvironment(Environment):
     - use a loader that accepts relative path with ..
     - load the gettext methods"""
 
+    # Added to the environment by the i18n extension.
+    install_gettext_callables: Callable[..., None]
+
     def __init__(
         self,
         directories: list[Path],
@@ -350,7 +357,7 @@ class SharlyChessEnvironment(Environment):
         self.context_class = ReleasableJinjaContext
         self.template_class = ProfiledJinjaTemplate
         self.add_extension('jinja2.ext.i18n')
-        self.install_gettext_callables(  # type: ignore[attr-defined]
+        self.install_gettext_callables(
             gettext=gettext,
             ngettext=ngettext,
             newstyle=True,
