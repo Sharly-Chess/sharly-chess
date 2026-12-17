@@ -3,7 +3,8 @@
     'age-category-base-date',
     'age-categories',
     'age-category-change-month'
-] + ([] if has_multi_tournament_players else ['allow-multi-tournament-players']) %}
+] + ([] if has_multi_tournament_players else ['allow-multi-tournament-players'])
+  + (['school-competition'] if admin_event.plugin_data.sce.school_competition_from_site else []) %}
 
 var sceTooltipByFieldId = {};
 $('#{{ plugin.form_key }}').change(function () {
@@ -11,10 +12,12 @@ $('#{{ plugin.form_key }}').change(function () {
         const message = `{{ _('This field is controlled from Sharly-Chess.com.') }}`
         {% for id in field_ids %}
             var inputContainer = document.getElementById('{{ id }}-input-container');
-            sceTooltipByFieldId['{{ id }}'] = new bootstrap.Tooltip(inputContainer, {
-                title: message,
-                placement: 'top',
-            });
+            if (inputContainer) {
+                sceTooltipByFieldId['{{ id }}'] = new bootstrap.Tooltip(inputContainer, {
+                    title: message,
+                    placement: 'top',
+                });
+            }
             $('#{{ id }}').prop('disabled', true);
             $('#{{ id }}-hidden').prop('disabled', false);
         {% endfor %}

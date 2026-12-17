@@ -167,9 +167,9 @@ class AppPluginManager(PluginManager):
 
     @staticmethod
     def _publish_plugins_updated() -> None:
-        from web.channels import publish_ws_event
+        from web.channels import publish_ws_event, run_on_server_loop
 
-        publish_ws_event('plugins-updated')
+        run_on_server_loop(lambda: publish_ws_event('plugins-updated'))
 
     def set_event_is_enabled_by_default(self, plugin: Plugin, is_enabled: bool) -> None:
         from database.sqlite.config.config_database import ConfigDatabase

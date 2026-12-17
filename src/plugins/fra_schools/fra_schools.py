@@ -4,6 +4,7 @@ from collections.abc import Iterable
 
 from packaging.version import Version
 
+from common.exception import SharlyChessException
 from common.i18n import _, ngettext
 from common.logger import get_logger
 from data.columns import player_table, player_datasheet
@@ -665,10 +666,19 @@ class FRASchoolsPlugin(Plugin):
                 if school:
                     school_id = school.id
                 else:
-                    with FRASchoolsDatabase() as schools_database:
-                        school = schools_database.get_school_by_code(sce_school.code)
+                    # The database is still downloading when the plugin has just
+                    # been enabled
+                    if FRASchoolsDatabase.file_path().exists():
+                        with FRASchoolsDatabase() as schools_database:
+                            school = schools_database.get_school_by_code(
+                                sce_school.code
+                            )
                     if not school:
-                        school = FRASchool.from_label(sce_school.label)
+                        try:
+                            school = FRASchool.from_label(sce_school.label)
+                        except SharlyChessException:
+                            # A school typed by the organiser, in their own words
+                            school = FRASchool(name=sce_school.label)
                         school.code = sce_school.code
                     school_id = FRASchoolsUtils.add_event_school(
                         event, school, database=database
