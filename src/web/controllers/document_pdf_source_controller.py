@@ -1,3 +1,4 @@
+import re
 import secrets
 from typing import ClassVar
 
@@ -6,6 +7,24 @@ from litestar.exceptions import NotFoundException
 from litestar.params import FromPath
 
 from web.controllers.base_controller import BaseController
+
+
+# What a document may load when it is rendered: its styles, its fonts and its
+# images. The web engine runs on this computer, which has the rights of the
+# administrator, and a document comes from any client allowed to print it.
+_CONTENT_SECURITY_POLICY = '; '.join(
+    (
+        "default-src 'none'",
+        "style-src http: https: 'unsafe-inline'",
+        'font-src http: https: data:',
+        'img-src http: https: data: blob:',
+        "form-action 'none'",
+    )
+)
+
+# The attribute that makes an element act as a header, among which the one
+# leading to another page, which no policy prevents.
+_HEADER_ATTRIBUTE = re.compile('http-equiv', re.IGNORECASE)
 
 
 class DocumentPdfSources:
@@ -40,4 +59,8 @@ class DocumentPdfSourceController(BaseController):
         html = DocumentPdfSources.get(token)
         if html is None:
             raise NotFoundException()
-        return Response(content=html, media_type='text/html')
+        return Response(
+            content=_HEADER_ATTRIBUTE.sub('data-http-equiv', html),
+            media_type='text/html',
+            headers={'Content-Security-Policy': _CONTENT_SECURITY_POLICY},
+        )
