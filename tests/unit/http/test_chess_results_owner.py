@@ -411,6 +411,32 @@ def test_a_tournament_on_chess_results_is_uploaded_without_connecting(
     assert ' disabled' not in _upload_button(page)
 
 
+def test_a_failed_upload_from_the_card_is_reported(
+    http: TestClient, tournament: Tournament
+) -> None:
+    plugin_data = CRUtils.get_tournament_plugin_data(tournament)
+    plugin_data.tnr = '777'
+    plugin_data.creator_id = '23456'
+    CRUtils.update_tournament_plugin_data(tournament, plugin_data)
+
+    def fail(event_uniq_id: str, tournament_id: int) -> None:
+        failed = EVENT.load().tournaments_by_id[tournament_id]
+        failed_data = CRUtils.get_tournament_plugin_data(failed)
+        failed_data.upload_failure_id = 'UNEXPECTED_FAILURE'
+        CRUtils.update_tournament_plugin_data(failed, failed_data)
+
+    with patch(
+        'plugins.chess_results.chess_results_controller.CRBackgroundUploader.upload_tournament',
+        fail,
+    ):
+        response = http.post(
+            f'/chess-results/upload-tournament-from-card/{EVENT_ID}/{tournament.id}'
+        )
+    assert response.status_code == 200
+    assert 'Tournament upload failed' in response.text
+    assert 'Tournament successfully uploaded.' not in response.text
+
+
 def _uploaded(tournament: Tournament, tnr: str = '1566767') -> None:
     plugin_data = CRUtils.get_tournament_plugin_data(tournament)
     plugin_data.tnr = tnr

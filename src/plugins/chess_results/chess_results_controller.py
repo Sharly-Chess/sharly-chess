@@ -245,6 +245,10 @@ class ChessResultsController(BaseEventAdminController):
                 TournamentAdminWebContext(request)
             )
         CRBackgroundUploader.upload_tournament(tournament.event.uniq_id, tournament.id)
+        # The upload stores its outcome in the event, read again to know it.
+        tournament = CRWebContext(
+            request, tournament_id, reload_event=True
+        ).get_tournament()
         if CRUtils.get_tournament_plugin_data(tournament).upload_failure_id:
             Message.error(
                 request,
