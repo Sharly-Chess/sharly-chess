@@ -62,7 +62,7 @@ from database.sqlite.event import migrations
 from database.sqlite.migration_database import MigrationDatabase
 from plugins.manager import plugin_manager
 from utils.enum import Extension, EventOrigin, EventType
-from utils.file import rename_when_released
+from utils.file import file_in, rename_when_released
 
 if TYPE_CHECKING:
     from data.loader import EventBackup
@@ -487,7 +487,7 @@ class EventDatabase(MigrationDatabase):
 
     @staticmethod
     def event_database_path(uniq_id: str) -> Path:
-        return EVENTS_DIR / f'{uniq_id}.{Extension.EVENT_DB}'
+        return file_in(EVENTS_DIR, uniq_id, Extension.EVENT_DB)
 
     def delete(self) -> Path:
         """Soft-deletes the event database file by archiving it."""
