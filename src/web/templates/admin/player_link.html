@@ -34,7 +34,7 @@
             class="player-link{% if secondary_link %} player-secondary-link{% endif %}"
             {{ components.modal_trigger_attrs(url_for('admin-record-modal', event_uniq_id=admin_event.uniq_id, player_id=tournament_player.id)) }}
         >{{ full_name }}{{ rating_suffix }}</a>
-    {%- elif player is defined and player and client.can_update_players -%}
+    {%- elif player is defined and player and client.can_update_player(player) -%}
         {# Event-level player (no tournament): no record to show, so the
            name opens the edit modal instead. #}
         <a

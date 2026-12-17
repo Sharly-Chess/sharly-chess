@@ -375,12 +375,6 @@ class Client:
             AuthAction.UPDATE_PLAYERS_HISTORY, tournament_id
         )
 
-    @property
-    def can_delete_players(self) -> bool:
-        """Returns true if the client can delete players of the event
-        (it may be impossible, e.g. if they have no game)."""
-        return AuthAction.DELETE_PLAYERS in self.allowed_actions
-
     # ---------------------------------------------------------------------------------
     # Check-in
     # ---------------------------------------------------------------------------------
