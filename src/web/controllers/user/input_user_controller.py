@@ -145,6 +145,10 @@ class TeamUserWebContext(UserInputWebContext):
     def __init__(self, request: HTMXRequest):
         super().__init__(request)
         self.team = RequestUtils.get_team(request)
+        if self.team.id not in self.tournament.teams_by_id:
+            raise NotFoundException(
+                f'Team [{self.team.id}] not found in tournament [{self.tournament.name}].'
+            )
 
     @property
     def template_context(self) -> dict[str, Any]:

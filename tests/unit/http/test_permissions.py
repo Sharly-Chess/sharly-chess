@@ -6,11 +6,14 @@ import pytest
 from litestar.testing import TestClient
 
 from common.exception import SharlyChessException
-from data.access_levels.access_levels import DeputyChiefArbitrationAccessLevel
+from data.access_levels.access_levels import (
+    DeputyChiefArbitrationAccessLevel,
+    SectorArbitrationAccessLevel,
+)
 from plugins.sce.sce_admin_controller import PendingOAuth, SCEAdminController
 from plugins.sce.sce_session import SCESession
 from tests.unit.http.access_level_fixtures import PUBLIC_EVENT_ID
-from tests.unit.http.test_access_levels import sign_in
+from tests.unit.http.test_access_levels import first_board_and_players, sign_in
 
 
 URLENCODED = {'Content-Type': 'application/x-www-form-urlencoded'}
@@ -113,6 +116,21 @@ def test_a_deputy_arbiter_does_not_read_the_connection_of_the_uploads(
     forbidden(
         lan.get(
             f'/custom-upload/configuration-modal/{PUBLIC_EVENT_ID}',
+            follow_redirects=False,
+        )
+    )
+
+
+@pytest.mark.unit
+def test_a_sector_arbiter_does_not_adjourn_a_game_with_the_keyboard(
+    http: TestClient, lan: TestClient, events
+):
+    sign_in(http, lan, [SectorArbitrationAccessLevel])
+    board_id, _white = first_board_and_players(PUBLIC_EVENT_ID, events.tournament_id)
+    forbidden(
+        lan.put(
+            f'/pairing/set-result-hotkey/{PUBLIC_EVENT_ID}/{events.tournament_id}/1',
+            data={'board_id': board_id, 'key': 'KeyA', 'validate_result': 'false'},
             follow_redirects=False,
         )
     )

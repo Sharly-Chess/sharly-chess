@@ -42,6 +42,7 @@
 - Player imports, player and team check-in, and byes are restricted to the tournaments where each staff account has the required permission (5.3.8)
 - Every action and window asks for the matching permission of the staff account, for the tournament concerned (5.3.8)
 - The connection of the custom upload is shown only to those who can update the event (5.3.8)
+- The key marking a game as adjourned asks for the permission to enter special results (5.3.8)
 
 ## Screens
 
