@@ -1,7 +1,9 @@
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from litestar.plugins.htmx import HTMXRequest, HTMXTemplate
+from litestar.types import Guard
 
 from common.i18n import _, pgettext
 from data.access_levels.actions import AuthAction
@@ -361,9 +363,9 @@ class BaseEventAdminWebContext(AdminWebContext):
 
 
 class BaseEventAdminController(BaseAdminController):
-    # Litestar declares `guards` on `Controller` as an instance variable, so
-    # it cannot be narrowed to a class variable here.
-    guards = [EventGuard()]  # noqa: RUF012
+    # The type of Litestar's `Controller` is repeated so that subclasses can
+    # list any guard, not only the ones of this class.
+    guards: Sequence[Guard] | None = [EventGuard()]
 
     @staticmethod
     def _display_controller_destination_context(event: Event) -> dict[str, Any]:
