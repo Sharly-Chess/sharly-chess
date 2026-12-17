@@ -120,9 +120,7 @@ class TestUploadLocalTournament(TestCase):
     def upload(self, harness: UploadHarness) -> int:
         self.event = EventLoader().load_event(EVENT_UNIQ_ID)
         session = SCESession(self.event)
-        session._run_with_token_validation = MagicMock(  # type: ignore[method-assign]
-            side_effect=harness.answer
-        )
+        session._run_with_token_validation = MagicMock(side_effect=harness.answer)
         return session.create_sce_tournament(
             self.event.tournaments_by_id[self.tournament_id]
         )

@@ -194,8 +194,8 @@ class TestSyncEventDeleteRetry(TestCase):
         session = SCESession(event)
 
         # Skip tournament sync — focus on player flow.
-        session._sync_tournament = MagicMock(return_value=True)  # type: ignore[method-assign]
-        session._get_event_data = MagicMock(  # type: ignore[method-assign]
+        session._sync_tournament = MagicMock(return_value=True)
+        session._get_event_data = MagicMock(
             return_value=_canned_event_data(sce_player_id=sce_player_id)
         )
 
@@ -204,9 +204,7 @@ class TestSyncEventDeleteRetry(TestCase):
         canned_resp = MagicMock()
         canned_resp.status_code = 207
         canned_resp.json.return_value = batch_response
-        session._run_with_token_validation = MagicMock(  # type: ignore[method-assign]
-            return_value=canned_resp
-        )
+        session._run_with_token_validation = MagicMock(return_value=canned_resp)
         # PublishNewCheckin would call into web channels; stub it out.
         session.new_check_in_player_ids_by_tournament_sce_id = defaultdict(set)
         return session
@@ -383,7 +381,7 @@ class TestSyncEventLocalMove(TestCase):
         event = EventLoader().load_event(MOVE_EVENT_UNIQ_ID)
         session = SCESession(event)
 
-        session._sync_tournament = MagicMock(return_value=True)  # type: ignore[method-assign]
+        session._sync_tournament = MagicMock(return_value=True)
         # SC says player is still in SCE-T1.
         sc_event_data = _canned_event_data(sce_player_id=None)
         sc_event_data['tournaments'] = [
@@ -394,7 +392,7 @@ class TestSyncEventLocalMove(TestCase):
             },
             {'id': 'SCE-T2', 'name': 'T2', 'registrations': []},
         ]
-        session._get_event_data = MagicMock(return_value=sc_event_data)  # type: ignore[method-assign]
+        session._get_event_data = MagicMock(return_value=sc_event_data)
 
         # Capture the batch POST body without actually hitting HTTP.
         captured_bodies: list[dict] = []
@@ -417,7 +415,7 @@ class TestSyncEventLocalMove(TestCase):
             }
             return resp
 
-        session._run_with_token_validation = MagicMock(side_effect=fake_runner)  # type: ignore[method-assign]
+        session._run_with_token_validation = MagicMock(side_effect=fake_runner)
 
         session.sync_event()
 
@@ -476,10 +474,10 @@ class TestSyncEventPayment(TestCase):
     def _sync(self, registration: dict) -> None:
         event = EventLoader().load_event(PAYMENT_EVENT_UNIQ_ID)
         session = SCESession(event)
-        session._sync_tournament = MagicMock(return_value=True)  # type: ignore[method-assign]
+        session._sync_tournament = MagicMock(return_value=True)
         event_data = _canned_event_data()
         event_data['tournaments'][0]['registrations'] = [registration]
-        session._get_event_data = MagicMock(return_value=event_data)  # type: ignore[method-assign]
+        session._get_event_data = MagicMock(return_value=event_data)
 
         def fake_runner(fn, skip_validation=False):
             ops = fn.keywords['ops']
@@ -491,7 +489,7 @@ class TestSyncEventPayment(TestCase):
             }
             return resp
 
-        session._run_with_token_validation = MagicMock(side_effect=fake_runner)  # type: ignore[method-assign]
+        session._run_with_token_validation = MagicMock(side_effect=fake_runner)
         session.sync_event()
 
     @staticmethod
@@ -587,11 +585,11 @@ class TestSyncEventAnnouncements(TestCase):
     def _sync(self, registrations: list[dict]) -> None:
         event = EventLoader().load_event(ANNOUNCE_EVENT_UNIQ_ID)
         session = SCESession(event)
-        session._sync_tournament = MagicMock(return_value=True)  # type: ignore[method-assign]
+        session._sync_tournament = MagicMock(return_value=True)
         event_data = _canned_event_data()
         event_data['tournaments'][0]['registrations'] = registrations
-        session._get_event_data = MagicMock(return_value=event_data)  # type: ignore[method-assign]
-        session._run_with_token_validation = MagicMock()  # type: ignore[method-assign]
+        session._get_event_data = MagicMock(return_value=event_data)
+        session._run_with_token_validation = MagicMock()
         self.announced.clear()
 
         def announce(_channels, tournament, player_ids) -> None:

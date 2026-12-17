@@ -307,6 +307,11 @@ module = [
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# Tests replace methods with mocks, on objects they built for the purpose.
+module = ["tests.*"]
+disable_error_code = ["method-assign"]
+
+[[tool.mypy.overrides]]
 # Every package under `src` is annotated, and kept that way. `tests` and
 # `scripts` are not, which is why this is a per-module setting.
 module = [

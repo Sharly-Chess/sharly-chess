@@ -108,8 +108,8 @@ class SitePagesTestCase(TestCase):
             posted.update(data)
             return page('group.html')
 
-        session._get = fake_get  # type: ignore[method-assign]
-        session._post = fake_post  # type: ignore[method-assign]
+        session._get = fake_get
+        session._post = fake_post
         session.save_report(
             4310,
             MatchReportData(
@@ -196,9 +196,9 @@ class SitePagesTestCase(TestCase):
         session = FFETeamSession(tournament=None)
         posted: list[str] = []
         form = page('match_report_form.html')
-        session._get = lambda url: form  # type: ignore[method-assign]
-        session._post = lambda url, data: posted.append(url)  # type: ignore[method-assign]
-        session._report_holds = lambda parser, post_data: True  # type: ignore[method-assign]
+        session._get = lambda url: form
+        session._post = lambda url, data: posted.append(url)
+        session._report_holds = lambda parser, post_data: True
         data = MatchReportData(
             round=1,
             number=1,
