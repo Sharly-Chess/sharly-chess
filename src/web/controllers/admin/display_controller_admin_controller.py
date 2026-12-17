@@ -372,6 +372,7 @@ class DisplayControllerAdminController(BaseEventAdminController):
     @get(
         path='/display-controller-modal/create/{event_uniq_id:str}',
         name='admin-display-controller-create-modal',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
     )
     async def htmx_admin_display_controller_create_modal(
         self, request: HTMXRequest
@@ -539,6 +540,7 @@ class DisplayControllerAdminController(BaseEventAdminController):
     @post(
         path='/display-controller-create/{event_uniq_id:str}',
         name='admin-display-controller-create',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
     )
     async def htmx_admin_display_controller_create(
         self,

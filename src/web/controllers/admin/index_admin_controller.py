@@ -2144,6 +2144,7 @@ class IndexAdminController(BaseAdminController):
     @patch(
         path='/locale-update/{locale:str}',
         name='admin-locale-update',
+        guards=[ActionGuard(AuthAction.MANAGE_APPLICATION_SETTINGS)],
     )
     async def htmx_admin_locale_update(
         self, request: HTMXRequest, locale: FromPath[str]
