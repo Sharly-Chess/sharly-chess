@@ -5440,7 +5440,7 @@ msgctxt "inactive account"
 msgid "Inactive"
 msgstr ""
 
-msgid "Include IDs and passwords for uploading results"
+msgid "Include IDs and passwords (uploading of results, accounts)"
 msgstr ""
 
 msgid "Include beta versions in updates"
@@ -11609,6 +11609,9 @@ msgstr ""
 msgid "The configuration has been saved."
 msgstr ""
 
+msgid "The contents of the archive are too large."
+msgstr ""
+
 msgid "The criteria the standings are ranked on, as TRF26 acronyms, comma-separated."
 msgstr ""
 
@@ -13125,6 +13128,9 @@ msgstr ""
 msgid "Too few teams to generate the pairings (minimum: {min})."
 msgstr ""
 
+msgid "Too many attempts. Please try again in a few minutes."
+msgstr ""
+
 #, python-brace-format
 msgid "Too many byes for player [{player_name}]."
 msgstr ""
@@ -14280,6 +14286,9 @@ msgid "You are not allowed to create tournaments."
 msgstr ""
 
 msgid "You are not allowed to decide what becomes of the absent players."
+msgstr ""
+
+msgid "You are not allowed to delete players."
 msgstr ""
 
 msgid "You are not allowed to delete the tournament."

@@ -5440,8 +5440,8 @@ msgctxt "inactive account"
 msgid "Inactive"
 msgstr "Inactif"
 
-msgid "Include IDs and passwords for uploading results"
-msgstr "Inclure les identifiants et mots de passe nécessaires à la mise en ligne des résultats"
+msgid "Include IDs and passwords (uploading of results, accounts)"
+msgstr "Inclure les identifiants et mots de passe (mise en ligne des résultats, comptes)"
 
 msgid "Include beta versions in updates"
 msgstr "Inclure les versions bêta dans les mises à jour"
@@ -11611,6 +11611,9 @@ msgstr "Les compétiteurs ont été séparés."
 msgid "The configuration has been saved."
 msgstr "La configuration a été enregistrée."
 
+msgid "The contents of the archive are too large."
+msgstr "Le contenu de l'archive est trop volumineux."
+
 msgid "The criteria the standings are ranked on, as TRF26 acronyms, comma-separated."
 msgstr "Les critères du classement, en acronymes TRF26 séparés par des virgules."
 
@@ -13127,6 +13130,9 @@ msgstr "Trop peu de joueur·euses pour générer les appariements (minimum : {m
 msgid "Too few teams to generate the pairings (minimum: {min})."
 msgstr "Trop peu d'équipes pour générer les appariements (minimum : {min})."
 
+msgid "Too many attempts. Please try again in a few minutes."
+msgstr "Trop de tentatives. Veuillez réessayer dans quelques minutes."
+
 #, python-brace-format
 msgid "Too many byes for player [{player_name}]."
 msgstr "Trop de byes pour le·la joueurÏeuse [{player_name}]."
@@ -14283,6 +14289,9 @@ msgstr "Vous n'êtes pas autorisé·e à créer des tournois."
 
 msgid "You are not allowed to decide what becomes of the absent players."
 msgstr "Vous n'êtes pas autorisé·e à décider du sort des joueur·euses absent·es."
+
+msgid "You are not allowed to delete players."
+msgstr "Vous n'êtes pas autorisé·e à supprimer des joueur·euses."
 
 msgid "You are not allowed to delete the tournament."
 msgstr "Vous n'êtes pas autorisé·e à supprimer le tournoi."

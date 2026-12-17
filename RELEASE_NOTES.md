@@ -10,6 +10,9 @@
 - On Windows, _Sharly Chess_ starts again when Smart App Control is turned on: the libraries it ships are now all signed, where some of them were not and were blocked with "DLL load failed while importing [...]: An Application Control policy has blocked this file" (5.3.4)
 - More windows and tabs of the administration link to their page of the documentation, with a "Documentation" button beside the title (5.3.6)
 - The championship pages, the lists of events and championships, the event form opened to edit an event and the windows of the channels, paged screens, rotators, menus, prizes settings, team rosters and check-ins also have a "Documentation" button (5.3.7)
+- The application refuses the requests a web page of another site sends to it from the browser of the administrator (5.3.8)
+- An event exported without its connection data no longer holds the passwords of the accounts nor those of the rating periods, and nothing left out of the file can be read in it any more (5.3.8)
+- On Windows, the file of an update is compared with the published one before it is installed (5.3.8)
 
 ## Tournaments
 
@@ -25,6 +28,7 @@
 - The players update window reminds that updating the players only updates their information, not their ratings, with a button opening the ratings update, so the ratings can be checked right after the player data is updated from a data source (5.3.0)
 - A player search lists the players of a compound last name with the players whose last name the search starts: "le her" lists LE HER first, where it came after every HER… and every first name starting with Her, and "her" lists LE HER with the first names starting with Her (5.3.3)
 - Fix 403 errors raised when arbiters have different access levels on tournaments (5.3.8)
+- A name or a note starting like a formula is written as text in the files exported for spreadsheets (5.3.8)
 
 ## Pairings
 
@@ -40,6 +44,8 @@
 - Choosing a person among the search results of the account form no longer fails with an error when a role has already been given for several tournaments (5.3.0)
 - When no account can be used to log in to an event (no active account with a password), the profile window says so instead of showing an account and password form that could not work (5.3.6)
 - Player imports, player and team check-in, and byes are restricted to the tournaments where each staff account has the required permission (5.3.8)
+- Every action and window asks for the matching permission of the staff account, for the tournament concerned. Exporting an event is reserved to those who manage the events, the connection of the custom upload and the ChessEvent password are shown only to those who can update the event, and the key marking a game as adjourned asks for the permission to enter special results (5.3.8)
+- After ten wrong passwords in five minutes, a computer has to wait before trying to log in to the same account again (5.3.8)
 
 ## Screens
 
