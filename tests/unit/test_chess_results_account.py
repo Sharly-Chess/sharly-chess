@@ -369,6 +369,24 @@ class ChessResultsAccountTestCase(TestCase):
         self.assertEqual(chess_results.getkey_calls, 0)
         self.assertEqual(CRUtils.get_tournament_plugin_data(self._load()).tnr, '555')
 
+    def test_a_tournament_attached_under_an_unknown_creator_is_not_recreated(
+        self,
+    ) -> None:
+        self._connect()
+        refused = (
+            '<chessresults><result status="ERROR"/><messages>'
+            '<message Text="CreatorID 41191 for source 13 not found"/>'
+            '</messages></chessresults>'
+        )
+        chess_results = _ChessResults(upload_answer=refused)
+        site = _Site(claim=(500, {}))
+        with patch('web.sharly_chess_account.requests.request', site.request):
+            CRUtils.attach_tournament(self._load(), '555')
+        status = self._upload(self._load(), chess_results, site)
+        self.assertIsInstance(status, AttachMismatchFailureCRUploadStatus)
+        self.assertEqual(chess_results.getkey_calls, 0)
+        self.assertEqual(CRUtils.get_tournament_plugin_data(self._load()).tnr, '555')
+
     def test_attaching_takes_the_creator_id_the_site_recorded(self) -> None:
         self._connect()
         site = _Site(claim=(500, {}), known_creator_ids={555: 1234})

@@ -928,6 +928,14 @@ class ChessResultsSession(Session):
                 CRUtils.forget_tournament(self.tournament, deleted=True)
                 return DeletedFailureCRUploadStatus()
 
+            # Chess-Results.com does not know the creator ID a tournament
+            # attached by hand was given: it was created under another one.
+            if tournament_plugin_data.attached_unconfirmed and re.search(
+                r'CreatorID \S+ for source \S+ not found', error_text
+            ):
+                logger.error(error_text)
+                return AttachMismatchFailureCRUploadStatus()
+
             logger.error(error_text)
         else:
             logger.error('No message received from Chess-Results.com.')
