@@ -12813,6 +12813,9 @@ msgstr[1] "Ce plug-in est utilisé par %(num)d évènements."
 msgid "This prize bracket"
 msgstr "Ce groupe non cumulable"
 
+msgid "This rotator is empty."
+msgstr "Cet écran rotatif est vide."
+
 msgid "This rotator is private (not visible by the spectators)."
 msgstr "Cet écran rotatif est privé (non visible des spectateur·ices)."
 

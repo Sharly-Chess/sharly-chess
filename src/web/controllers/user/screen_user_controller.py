@@ -16,6 +16,7 @@ from web.controllers.user.base_screen_user_controller import (
     MenuWaitingWebContext,
     PagedScreenUserWebContext,
     RotatorUserWebContext,
+    RotatorWaitingWebContext,
     ScreenUserWebContext,
     ScreenEntityUserWebContext,
 )
@@ -113,6 +114,11 @@ class ScreenUserController(BaseScreenUserController):
         rotator_screen_index: FromPath[int] = 0,
     ) -> Template | Reswap:
         web_context = RotatorUserWebContext(request, rotator_screen_index)
+        if not web_context.has_screen:
+            return HTMXTemplate(
+                template_name='user/waiting.html',
+                context=RotatorWaitingWebContext(request).template_context,
+            )
         return self._user_rotating_screen_render(request, web_context)
 
     @head(
