@@ -23,7 +23,7 @@ from common.background import (
     inline_image_data,
     uploaded_image_is_an_image,
 )
-from common.i18n import _
+from common.i18n import _, get_locale, locale_set_to
 from common.remote_file import get_remote_file
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
@@ -1147,10 +1147,18 @@ class ScreenAdminController(ScreenAdminRenderer):
 
         event = web_context.get_admin_event()
         # The validation checks that a background image URL answers, and
-        # reads the colour the image is laid on.
-        stored_screen: StoredScreen = await asyncio.to_thread(
-            self._admin_validate_screen_update_data, action, web_context, data
-        )
+        # reads the colour the image is laid on. It runs in a worker thread,
+        # which is given the locale of the request (the locale is
+        # thread-local) for its error messages.
+        locale = get_locale()
+
+        def validate() -> StoredScreen:
+            with locale_set_to(locale):
+                return self._admin_validate_screen_update_data(
+                    action, web_context, data
+                )
+
+        stored_screen: StoredScreen = await asyncio.to_thread(validate)
         display_controller_ids = self._read_display_controller_ids(
             data, stored_screen.errors, event
         )
