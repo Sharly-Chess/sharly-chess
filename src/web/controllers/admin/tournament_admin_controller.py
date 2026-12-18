@@ -134,6 +134,7 @@ from web.controllers.admin.base_event_admin_controller import (
 from web.controllers.base_controller import WebContext
 from web.guards import EventGuard, ActionGuard, TournamentActionGuard
 from web.messages import Message
+from web.uploads import discard_upload
 from web.session import (
     SessionTieBreaksUnlocked,
     SessionTournamentsShowDetails,
@@ -254,6 +255,14 @@ class TournamentAdminController(BaseEventAdminController):
         EventGuard(),
         TournamentActionGuard(AuthAction.VIEW_TOURNAMENTS_TAB),
     ]
+
+    @staticmethod
+    def _finish_import(importer: TournamentImporter) -> None:
+        """Ends an import, discarding the uploaded file it was made from."""
+        importer.on_import_finished()
+        for option in importer.options:
+            if isinstance(option, FileOption) and option.value:
+                discard_upload(option.value)
 
     @classmethod
     def _admin_event_tournaments_render(
@@ -2650,7 +2659,7 @@ class TournamentAdminController(BaseEventAdminController):
             logger.exception(f'Tournament importer [{importer.id}] error: {error}')
             errors['alert'] = _('An error occurred. Consult the logs for more details.')
         finally:
-            importer.on_import_finished()
+            self._finish_import(importer)
         template_context = self._tournament_import_modal_context(
             event,
             importer_id,
@@ -2724,7 +2733,7 @@ class TournamentAdminController(BaseEventAdminController):
             logger.exception(f'Tournament importer [{importer.id}] error: {error}')
             message = _('An error occurred. Consult the logs for more details.')
         finally:
-            importer.on_import_finished()
+            self._finish_import(importer)
         return HTMXTemplate(
             template_name='/common/alert.html' if message else '/common/empty.html',
             re_swap='innerHTML',
