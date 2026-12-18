@@ -5440,7 +5440,7 @@ msgctxt "inactive account"
 msgid "Inactive"
 msgstr ""
 
-msgid "Include IDs and passwords for uploading results"
+msgid "Include IDs and passwords (uploading of results, accounts)"
 msgstr ""
 
 msgid "Include beta versions in updates"

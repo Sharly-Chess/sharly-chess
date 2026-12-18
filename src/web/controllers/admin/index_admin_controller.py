@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 from typing import Annotated, Any, Literal
 
 from litestar import delete, get, patch, post
+from litestar.background_tasks import BackgroundTask
 from litestar.enums import RequestEncodingType
 from litestar.exceptions import ClientException, NotFoundException
 from litestar.params import Body, FromPath, FromQuery
@@ -98,6 +99,7 @@ from web.controllers.admin.base_admin_controller import (
 from web.controllers.base_controller import WebContext
 from web.guards import ActionGuard
 from web.messages import Message
+from web.uploads import discard_upload
 from web.session import (
     SessionEventsShowDetails,
     SessionTagsAddOtherActive,
@@ -1677,6 +1679,7 @@ class IndexAdminController(BaseAdminController):
         else:
             try:
                 event_uniq_id = EventLoader().import_event(file_path)
+                discard_upload(file_path)
                 self._enable_missing_plugins(request, event_uniq_id)
                 Message.success(
                     request,
@@ -1693,7 +1696,7 @@ class IndexAdminController(BaseAdminController):
                     message = _('An unexpected error occurred.')
                 error_message = message + ' ' + _('Consult the logs for more details.')
         Message.error(request, error_message)
-        file_path.unlink(missing_ok=True)
+        discard_upload(file_path)
         return self._admin_render(web_context)
 
     @staticmethod
@@ -2023,6 +2026,7 @@ class IndexAdminController(BaseAdminController):
     @get(
         path='/event-export/{event_uniq_id:str}',
         name='admin-event-export',
+        guards=[ActionGuard(AuthAction.MANAGE_EVENTS)],
     )
     async def admin_event_export(
         self,
@@ -2065,11 +2069,15 @@ class IndexAdminController(BaseAdminController):
                 plugin_manager.hook.on_event_duplicated(
                     event_database=tmp_event_database
                 )
+                tmp_event_database.delete_account_passwords()
+            # What was deleted is still readable in the file until then.
+            tmp_event_database.vacuum_after_commit()
 
         try:
             return File(
                 path=temp_file.name,
                 filename=database.file.resolve().name,
+                background=BackgroundTask(Path(temp_file.name).unlink, missing_ok=True),
             )
         except Exception as exception:
             logger.exception(

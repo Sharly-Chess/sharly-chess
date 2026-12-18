@@ -29,7 +29,7 @@ from data.print_documents.managers import (
 )
 from data.print_documents import options
 from data.print_documents.options import ArbiterNormForm, PrintOption
-from data.print_documents.page_layout import css_string, page_number_content
+from data.print_documents.page_layout import page_number_content
 from data.print_documents.place_cards.data import PlaceCardBoard, PlaceCardTournament
 from data.print_documents.place_cards.editor import PlaceCardTemplateEditor
 from data.print_documents.place_cards.items import PlaceCardColourSquare
@@ -47,6 +47,7 @@ from database.sqlite.event.event_store import (
     StoredTournamentPlayer,
 )
 from tests.test_config import TestUtils
+from utils.css import css_string
 from utils.date_time import format_date, format_time
 from utils.enum import (
     BoardColor,

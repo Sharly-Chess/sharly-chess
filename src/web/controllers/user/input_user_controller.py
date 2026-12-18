@@ -263,19 +263,6 @@ class InputUserController(BaseScreenUserController):
         )
         return self._user_screen_render(web_context)
 
-    @staticmethod
-    def _shown_value(request: HTMXRequest) -> int | None:
-        """The value the screen showed when the user acted on it, sent with
-        the request so that a request built from an outdated screen, or sent
-        twice, does not apply again."""
-        shown = request.query_params.get('shown')
-        if shown is None:
-            return None
-        try:
-            return int(shown)
-        except ValueError:
-            raise ClientException(f'Invalid shown value [{shown}].') from None
-
     def _delete_or_add_illegal_move(
         self, request: HTMXRequest, channels: ChannelsPlugin, add: bool
     ) -> Template:
@@ -283,7 +270,7 @@ class InputUserController(BaseScreenUserController):
         web_context.require_input(results=True)
         tournament = web_context.tournament
         player = web_context.tournament_player
-        shown_count = self._shown_value(request)
+        shown_count = RequestUtils.get_shown_value(request)
         if (
             shown_count is not None
             and shown_count != player.pairings[tournament.current_round].illegal_moves
@@ -370,7 +357,7 @@ class InputUserController(BaseScreenUserController):
             '{tournament_id:int}/{round:int}/{board_id:int}/{result:int}',
         ],
         name='user-update-result',
-        guards=[SetResultGuard()],
+        guards=[SetResultGuard(from_screen=True)],
     )
     async def htmx_user_update_result(
         self,
@@ -388,7 +375,7 @@ class InputUserController(BaseScreenUserController):
             raise ClientException(
                 f'Round [{round_}] of tournament [{tournament.id}] is not published.'
             )
-        shown_result = self._shown_value(request)
+        shown_result = RequestUtils.get_shown_value(request)
         if shown_result is not None and board.result not in (shown_result, result):
             Message.warning(
                 request,

@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from common.exception import InvalidFileNameException
+
 
 def sqlite_file_uri(file: Path, mode: str) -> str:
     r"""The `file:` URI a SQLite database is opened through, for `mode` (`ro`
@@ -44,6 +46,19 @@ def is_within(path: Path, directory: Path) -> bool:
     return path_str == directory_str or path_str.startswith(
         directory_str.rstrip(os.sep) + os.sep
     )
+
+
+def child_path(directory: Path, name: str) -> Path:
+    """The file or folder called `name` in a folder. The name may come from a
+    request, and one that would lead to another folder is refused."""
+    if name in ('', '.', '..') or any(char in name for char in '/\\:\0'):
+        raise InvalidFileNameException(f'Invalid file name [{name}].')
+    return directory / name
+
+
+def file_in(directory: Path, name: str, extension: str) -> Path:
+    """The file called `name`, with that extension, in a folder."""
+    return child_path(directory, f'{name}.{extension}')
 
 
 def overlap(first: Path, second: Path) -> bool:
