@@ -33,6 +33,7 @@ from data.journal import (
     source_label,
 )
 from database.sqlite.event.event_database import EventDatabase
+from utils.spreadsheet import text_cell
 from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminController,
     BaseEventAdminWebContext,
@@ -479,7 +480,8 @@ class JournalAdminController(BaseEventAdminController):
         )
         for entry in reversed(load_journal(event.uniq_id)):
             writer.writerow(
-                [
+                text_cell(value)
+                for value in (
                     entry.at.isoformat(sep=' ', timespec='seconds'),
                     web_context.tournament_label(entry) or '',
                     entry.round or '',
@@ -489,7 +491,7 @@ class JournalAdminController(BaseEventAdminController):
                     web_context.author_label(entry.author),
                     source_label(entry.source),
                     entry.host or '',
-                ]
+                )
             )
         return Response(
             # The BOM lets spreadsheets read the file as UTF-8.
