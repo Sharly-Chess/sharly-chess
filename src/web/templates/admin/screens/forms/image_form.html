@@ -43,7 +43,8 @@
             ></div>
         </div>
         {% if _uploaded and errors.get('background_image') %}
-            <div class="invalid-feedback d-block">{{ errors.get('background_image') }}</div>
+            {# The id the URL field gives its own error, which is not shown. #}
+            <div class="invalid-feedback d-block" id="background-image-error">{{ errors.get('background_image') }}</div>
         {% endif %}
     </div>
 </div>
