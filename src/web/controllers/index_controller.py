@@ -17,7 +17,11 @@ from litestar import (
 from litestar.channels import ChannelsPlugin
 from litestar.config.response_cache import CACHE_FOREVER
 from litestar.di import NamedDependency
-from litestar.exceptions import HTTPException, WebSocketDisconnect
+from litestar.exceptions import (
+    HTTPException,
+    NotFoundException,
+    WebSocketDisconnect,
+)
 from litestar.params import Body, FromPath, FromQuery
 from litestar.plugins.htmx import ClientRedirect, HTMXRequest, HTMXTemplate
 from litestar.response import Redirect, Template
@@ -28,13 +32,14 @@ from common.i18n import _
 from common.logger import get_logger
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
+from data.access_levels.client import Client
 from web.channels import APP_CHANNEL, event_admin_channel, event_channel
 from web.controllers.admin.base_admin_controller import AdminWebContext
 from web.controllers.admin.index_admin_controller import IndexAdminController
 from web.controllers.base_controller import BaseController, WebContext
 from web.guards import ActionGuard, EventGuard
 from web.session import SessionEventsShowDetails
-from web.utils import MovedScreenException
+from web.utils import MovedScreenException, RequestUtils
 
 
 logger: Logger = get_logger()
@@ -147,7 +152,7 @@ class IndexController(BaseController):
                 error_message = _('An unexpected error occurred.')
         return HTMXTemplate(
             template_name='error.html',
-            context=WebContext(request).template_context
+            context=IndexController._error_page_context(request)
             | {
                 'reload_message': reload_message,
                 'error_title': title,
@@ -155,6 +160,17 @@ class IndexController(BaseController):
             },
             re_target='body',
         )
+
+    @staticmethod
+    def _error_page_context(request: HTMXRequest) -> dict:
+        """The context of an error page. The error page of an event that
+        does not exist (an unknown or forged name in the URL) is drawn without
+        the event: looking it up again would fail inside the error handler."""
+        try:
+            return WebContext(request).template_context
+        except NotFoundException:
+            request.state[RequestUtils.REQUEST_CLIENT_ATTR] = Client(request, None)
+            return WebContext(request).template_context
 
     @classmethod
     def handle_exception(
@@ -183,6 +199,12 @@ class IndexController(BaseController):
         # the raised DatabaseInaccessibleException is mapped to the 423 page here
         # rather than surfacing as a generic 500 error.
         return cls._render_error(request, status_codes.HTTP_423_LOCKED)
+
+    @classmethod
+    def handle_invalid_file_name(
+        cls, request: HTMXRequest, exception: Exception
+    ) -> Redirect | HTMXTemplate:
+        return cls._render_error(request, status_codes.HTTP_404_NOT_FOUND)
 
     @classmethod
     def _render_error(

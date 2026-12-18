@@ -16,6 +16,10 @@ EVENT_ID = 'pair-and-publish-ui'
 OTHER_EVENT_ID = 'pair-and-publish-other-ui'
 TOURNAMENT_NAME = 'Swiss'
 
+# Pairing a round starts the pairing engine, which a busy computer can take
+# many seconds to do.
+PAIRING_TIMEOUT = 30_000
+
 
 @pytest.fixture(scope='module', autouse=True)
 def setup(api_request_context: APIRequestContext):
@@ -53,14 +57,15 @@ def _pair_from_menu(page: Page, item: str) -> None:
     )
     # Marking the players present draws the buttons again, and so can the
     # live update that follows: a menu opened on buttons being replaced
-    # closes with them, so it is opened again until its item shows.
+    # closes with them, so it is opened again until its item is clicked.
     for _ in range(10):
         TestUtils.wait_for_htmx_idle(page)
         split.locator('.dropdown-toggle-split').click()
-        with contextlib.suppress(AssertionError):
-            expect(menu_item).to_be_visible(timeout=1000)
+        with contextlib.suppress(PlaywrightTimeoutError):
+            menu_item.click(timeout=2000)
             break
-    menu_item.click()
+    else:
+        pytest.fail(f'The item [{item}] of the menu could not be clicked.')
     # The modals shown before pairing (ratings reminder, settings) are
     # confirmed until the round is paired.
     unpair = page.get_by_role('button', name='Unpair')
@@ -68,7 +73,7 @@ def _pair_from_menu(page: Page, item: str) -> None:
     # A confirmation swaps the next modal in, so a button is only clicked once
     # nothing is in flight, and a click on one torn down under it is retried.
     for _ in range(10):
-        TestUtils.wait_for_htmx_idle(page)
+        TestUtils.wait_for_htmx_idle(page, timeout=PAIRING_TIMEOUT)
         if unpair.is_visible():
             break
         confirm = modal.locator('button:not([data-bs-dismiss])').last

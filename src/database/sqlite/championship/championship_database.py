@@ -19,6 +19,7 @@ from database.sqlite.championship.championship_store import (
 )
 from database.sqlite.migration_database import MigrationDatabase
 from utils.enum import Extension
+from utils.file import file_in
 
 if TYPE_CHECKING:
     from database.sqlite.migration import DatabaseMigrationManager
@@ -75,7 +76,7 @@ class ChampionshipDatabase(MigrationDatabase):
 
     @staticmethod
     def championship_database_path(uniq_id: str) -> Path:
-        return CHAMPIONSHIPS_DIR / f'{uniq_id}.{Extension.CHAMPIONSHIP_DB}'
+        return file_in(CHAMPIONSHIPS_DIR, uniq_id, Extension.CHAMPIONSHIP_DB)
 
     def rename(self, new_uniq_id: str) -> None:
         """Move the championship file to the one for ``new_uniq_id``."""

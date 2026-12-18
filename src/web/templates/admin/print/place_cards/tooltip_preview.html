@@ -46,6 +46,7 @@
 {% endset %}
 <iframe
     title="{{ _('Preview') }}"
-    srcdoc="{{ pc | forceescape }}"
+    sandbox="allow-scripts"
+    {{ 'data-srcdoc' if in_tooltip else 'srcdoc' }}="{{ pc | forceescape }}"
     style="display: block; width: {{ card_width }}; max-width: 100%; height: auto; aspect-ratio: {{ card_width | replace(unit, '') }} / {{ card_height | replace(unit, '') }};"
 ></iframe>

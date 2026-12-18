@@ -39,6 +39,7 @@ from plugins.manager import plugin_manager
 from utils import Utils
 from utils.date_time import get_date_timestamp, format_datetime
 from utils.enum import EventOrigin, Extension
+from utils.file import file_in
 
 logger: Logger = get_logger()
 
@@ -108,6 +109,10 @@ class EventLoader:
 
     @classmethod
     def _load_event_ids(cls, uniq_id: str | None) -> dict[str, EventMetadata]:
+        if uniq_id is not None:
+            # Refused before it is recorded as an invalid event, which the next
+            # scans would look for again.
+            cls.event_file_path(uniq_id)
         event_ids = [uniq_id] if uniq_id is not None else cls.all_event_ids()
         cls._clean_not_existing_event_database_files(cls._valid_event_ids)
         cls._clean_not_existing_event_database_files(cls._invalid_uniq_ids)
@@ -492,7 +497,7 @@ class ArchiveLoader:
 
     @staticmethod
     def get_archive_path(archive_name: str) -> Path:
-        return ARCHIVES_DIR / f'{archive_name}.{Extension.ARCHIVE}'
+        return file_in(ARCHIVES_DIR, archive_name, Extension.ARCHIVE)
 
 
 @dataclass
