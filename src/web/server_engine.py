@@ -45,6 +45,7 @@ from web.settings import (
     exception_handlers,
     listeners,
 )
+from web.uploads import remove_stale_uploads
 
 logger = get_logger()
 
@@ -219,6 +220,7 @@ class ServerEngine:
             on_startup=[
                 lambda _: bind_server_loop(),
                 lambda _: LocalSourceDatabaseManager().start_checking(),
+                lambda _: remove_stale_uploads(),
             ],
         )
 

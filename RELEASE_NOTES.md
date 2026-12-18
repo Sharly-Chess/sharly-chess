@@ -10,6 +10,7 @@
 - On Windows, _Sharly Chess_ starts again when Smart App Control is turned on: the libraries it ships are now all signed, where some of them were not and were blocked with "DLL load failed while importing [...]: An Application Control policy has blocked this file" (5.3.4)
 - More windows and tabs of the administration link to their page of the documentation, with a "Documentation" button beside the title (5.3.6)
 - The championship pages, the lists of events and championships, the event form opened to edit an event and the windows of the channels, paged screens, rotators, menus, prizes settings, team rosters and check-ins also have a "Documentation" button (5.3.7)
+- The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 - On Windows, the log file goes on being written when it reaches its maximum size while another program (OneDrive, an antivirus, an editor) holds it open: nothing was written to it any more until that program let go of it, and the file is now renamed once it can be (5.3.8)
 
 ## Events

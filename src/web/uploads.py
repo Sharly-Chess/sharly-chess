@@ -1,11 +1,18 @@
 """Where the files sent with a form are kept until they are used."""
 
+import shutil
 import tempfile
+import time
 from pathlib import Path, PurePath, PureWindowsPath
 
 from pathvalidate import sanitize_filename
 
 UPLOAD_DIR_PREFIX = 'sharly-chess-upload-'
+
+# An uploaded file can be used by a later request (the players of a file are
+# imported once their columns are chosen): the folders left behind are only
+# removed once they have been left alone for this long.
+STALE_UPLOAD_AGE: float = 24 * 60 * 60  # seconds
 
 
 def store_upload(filename: str, content: bytes) -> Path:
@@ -35,3 +42,23 @@ def uploaded_file(path: str) -> Path | None:
     ):
         return None
     return Path(path)
+
+
+def discard_upload(file: Path) -> None:
+    """Remove an uploaded file, and the folder it was stored in."""
+    file.unlink(missing_ok=True)
+    if uploaded_file(str(file)) is not None:
+        shutil.rmtree(file.parent, ignore_errors=True)
+
+
+def remove_stale_uploads() -> None:
+    """Remove the folders of the uploaded files that were left behind: by a
+    form not sent to its end, a file used without being removed, a server
+    stopped meanwhile."""
+    oldest = time.time() - STALE_UPLOAD_AGE
+    for folder in Path(tempfile.gettempdir()).glob(f'{UPLOAD_DIR_PREFIX}*'):
+        try:
+            if folder.is_dir() and folder.stat().st_mtime < oldest:
+                shutil.rmtree(folder, ignore_errors=True)
+        except OSError:
+            pass
