@@ -35,6 +35,7 @@
 - A player search lists the players of a compound last name with the players whose last name the search starts: "le her" lists LE HER first, where it came after every HER… and every first name starting with Her, and "her" lists LE HER with the first names starting with Her (5.3.3)
 - Fix 403 errors raised when arbiters have different access levels on tournaments (5.3.8)
 - A name or a note starting like a formula is written as text in the files exported for spreadsheets (5.3.8)
+- "Delete unpaired players", in the actions menu of a tournament, lists the players to be deleted and asks for a confirmation before deleting them (5.3.8)
 
 ## Pairings
 

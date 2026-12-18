@@ -7086,6 +7086,9 @@ msgstr ""
 msgid "No player is rated within this range; use the rating step method instead."
 msgstr ""
 
+msgid "No player to delete: the unpaired players of this tournament are paired in another tournament."
+msgstr ""
+
 msgid "No players"
 msgstr ""
 
@@ -11728,6 +11731,12 @@ msgstr ""
 
 msgid "The following features won't be imported:"
 msgstr ""
+
+#, python-format
+msgid "The following player, paired in no tournament, will be deleted:"
+msgid_plural "The following %(num)d players, paired in no tournament, will be deleted:"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "The forecast becomes available once the last round is paired. Once the tournament finishes, this report will list every achieved norm."
 msgstr ""
