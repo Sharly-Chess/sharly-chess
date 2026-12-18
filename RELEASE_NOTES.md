@@ -13,6 +13,7 @@
 - On Windows, the log file goes on being written when it reaches its maximum size while another program (OneDrive, an antivirus, an editor) holds it open: nothing was written to it any more until that program let go of it, and the file is now renamed once it can be (5.3.8)
 
 ## Events
+
 - The error page of an unknown event, or of an address that does not exist, opened from a page without reloading it, is shown again rather than an internal server error, and no longer writes two complete tracebacks to the log (5.3.8)
 
 ## Tournaments
