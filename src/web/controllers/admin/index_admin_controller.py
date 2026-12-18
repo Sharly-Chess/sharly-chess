@@ -669,7 +669,9 @@ class IndexAdminController(BaseAdminController):
         name = WebContext.form_data_to_str(data, field := 'name') or ''
         if not name:
             errors[field] = _('Please enter the name of the event.')
-        if action == 'update' and web_context.client.can_rename_event:
+        if action == FormAction.UPDATE:
+            # The form does not rename the event (that has a form of its
+            # own), whoever saves it.
             assert admin_event is not None
             uniq_id = admin_event.uniq_id
         else:
