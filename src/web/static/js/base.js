@@ -465,17 +465,35 @@ window.addEventListener("show.bs.tooltip", function(event) {
 window.addEventListener("show.bs.dropdown", function(event) {
     // Close tooltip when a dropdown is opened
     closeTooltips();
+    // Limit a scrolling menu to the larger of the spaces above and below its
+    // button, the side Popper then opens it on.
+    const menu = event.target.parentElement?.querySelector(':scope > .dropdown-menu-scroll');
+    if (menu) {
+        const button = event.target.getBoundingClientRect();
+        const room = Math.max(button.top, document.documentElement.clientHeight - button.bottom);
+        menu.style.maxHeight = `${Math.max(room - 2 * DROPDOWN_MARGIN, 100)}px`;
+    }
 });
+
+// The space left between a menu and the edges of the window.
+const DROPDOWN_MARGIN = 8;
 
 // Open a hover-opened dropdown submenu on the side its parent submenu opened
 // on (the right for a first-level one), or on the other side when it does not
-// fit there; when it fits on neither, on the side with more room.
+// fit there; when it fits on neither, on the side with more room. It is level
+// with its item, or higher up when it would run off the bottom of the window,
+// and scrolls when it is taller than the window.
 function positionDropdownSubmenu(submenu) {
     const menu = submenu.querySelector(':scope > .dropdown-menu');
     if (!menu) return;
+    Object.assign(menu.style, {left: '0px', top: '0px'});
+    const origin = menu.getBoundingClientRect();
     const item = submenu.getBoundingClientRect();
     const width = menu.offsetWidth;
     const viewportWidth = document.documentElement.clientWidth;
+    const maxHeight = document.documentElement.clientHeight - 2 * DROPDOWN_MARGIN;
+    const fullHeight = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+    const height = Math.min(fullHeight, maxHeight);
     const fitsRight = item.right + width <= viewportWidth;
     const fitsLeft = item.left - width >= 0;
     const prefersLeft = submenu.parentElement.closest('.dropdown-submenu-flip-left') !== null;
@@ -488,6 +506,14 @@ function positionDropdownSubmenu(submenu) {
         left = item.left > viewportWidth - item.right;
     }
     submenu.classList.toggle('dropdown-submenu-flip-left', left);
+    menu.classList.toggle('dropdown-menu-scroll', fullHeight > maxHeight);
+    const x = left ? item.left - width + 1 : item.right - 1;
+    const y = Math.max(DROPDOWN_MARGIN, Math.min(item.top, maxHeight + DROPDOWN_MARGIN - height));
+    Object.assign(menu.style, {
+        maxHeight: `${maxHeight}px`,
+        left: `${x - origin.left}px`,
+        top: `${y - origin.top}px`,
+    });
 }
 document.addEventListener('mouseover', function(event) {
     const submenu = event.target.closest && event.target.closest('.dropdown-submenu');
@@ -495,6 +521,9 @@ document.addEventListener('mouseover', function(event) {
         requestAnimationFrame(() => positionDropdownSubmenu(submenu));
     }
 });
+document.addEventListener('scroll', function() {
+    document.querySelectorAll('.dropdown-submenu:hover').forEach(positionDropdownSubmenu);
+}, {capture: true, passive: true});
 
 const saveState = (element, isOpen) => {
     if (!element.id || element.classList.contains('collapse-state-not-saved')) return;
