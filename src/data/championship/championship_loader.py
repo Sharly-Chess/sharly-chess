@@ -26,6 +26,7 @@ from database.sqlite.championship.championship_store import (
 )
 from utils import Utils
 from utils.enum import Extension
+from utils.file import file_in
 
 logger: Logger = get_logger()
 
@@ -77,7 +78,7 @@ class ChampionshipArchive:
 class ChampionshipArchiveLoader:
     @staticmethod
     def get_archive_path(archive_name: str) -> Path:
-        return ARCHIVES_DIR / f'{archive_name}.{Extension.CHAMPIONSHIP_DB}'
+        return file_in(ARCHIVES_DIR, archive_name, Extension.CHAMPIONSHIP_DB)
 
     @classmethod
     def get_sorted_archives(cls) -> list[ChampionshipArchive]:

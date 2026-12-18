@@ -49,7 +49,7 @@ from utils import Utils
 from plugins.manager import plugin_manager
 from utils.date_time import format_datetime
 from utils.enum import EventOrigin, Extension, Result
-from utils.file import sqlite_file_uri
+from utils.file import child_path, sqlite_file_uri
 
 if TYPE_CHECKING:
     from database.sqlite.event.event_store import StoredEvent
@@ -933,13 +933,15 @@ def holds_snapshots(directory: Path) -> bool:
 
 def snapshots_dir(uniq_id: str) -> Path:
     """The directory holding the snapshots of an event."""
-    return SharlyChessConfig().snapshot_dir / uniq_id
+    return child_path(SharlyChessConfig().snapshot_dir, uniq_id)
 
 
 def archived_snapshots_dir(archive_stem: str) -> Path:
     """The directory holding the snapshots of a deleted event, named after its
     archive."""
-    return SharlyChessConfig().snapshot_dir / ARCHIVED_DIR_NAME / archive_stem
+    return child_path(
+        SharlyChessConfig().snapshot_dir / ARCHIVED_DIR_NAME, archive_stem
+    )
 
 
 def archive_snapshots(uniq_id: str, archive_stem: str) -> None:

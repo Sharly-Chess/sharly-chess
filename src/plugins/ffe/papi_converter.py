@@ -206,6 +206,10 @@ class PapiConverter:
                 ],
                 capture_output=True,
                 encoding='utf-8',
+                # The converter writes the paths in the encoding of the
+                # system, which is not UTF-8 on Windows: a file name with
+                # accents is not to fail the reading of its output.
+                errors='replace',
                 check=True,
             )
         except subprocess.CalledProcessError as e:
@@ -257,6 +261,10 @@ class PapiConverter:
                 ],
                 capture_output=True,
                 encoding='utf-8',
+                # The converter writes the paths in the encoding of the
+                # system, which is not UTF-8 on Windows: a file name with
+                # accents is not to fail the reading of its output.
+                errors='replace',
             )
             if not target_file.exists():
                 raise SharlyChessException(
@@ -875,6 +883,10 @@ class PapiConverter:
                 ],
                 capture_output=True,
                 encoding='utf-8',
+                # The converter writes the paths in the encoding of the
+                # system, which is not UTF-8 on Windows: a file name with
+                # accents is not to fail the reading of its output.
+                errors='replace',
             )
 
             if result.returncode != 0 or not target_file.exists():

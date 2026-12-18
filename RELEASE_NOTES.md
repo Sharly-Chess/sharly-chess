@@ -10,7 +10,15 @@
 - On Windows, _Sharly Chess_ starts again when Smart App Control is turned on: the libraries it ships are now all signed, where some of them were not and were blocked with "DLL load failed while importing [...]: An Application Control policy has blocked this file" (5.3.4)
 - More windows and tabs of the administration link to their page of the documentation, with a "Documentation" button beside the title (5.3.6)
 - The championship pages, the lists of events and championships, the event form opened to edit an event and the windows of the channels, paged screens, rotators, menus, prizes settings, team rosters and check-ins also have a "Documentation" button (5.3.7)
+- On Windows, the log file goes on being written when it reaches its maximum size while another program (OneDrive, an antivirus, an editor) holds it open: nothing was written to it any more until that program let go of it, and the file is now renamed once it can be (5.3.8)
+- The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 - The application refuses the requests a web page of another site sends to it from the browser of the administrator (5.3.8)
+
+## Events
+
+- The error page of an unknown event, or of an address that does not exist, opened from a page without reloading it, is shown again rather than an internal server error, and no longer writes two complete tracebacks to the log (5.3.8)
+- Exporting an event is reserved to those who manage the events (5.3.8)
+- An event exported without its connection data no longer holds the passwords of the accounts nor those of the rating periods, and nothing left out of the file can be read in it any more (5.3.8)
 
 ## Tournaments
 
@@ -90,6 +98,7 @@
 - Before uploading a team competition, _Sharly Chess_ reads the group on the _FFE_ website and asks for confirmation when the upload would empty it (the tournament has no match to send while the group holds filled-in match reports, or no team while the group lists some), or when the group, not uploaded to from this tournament yet, looks like another competition (fewer than half of its teams have the name of a team of the tournament). The confirmation window names the competition, division and group, says what will be deleted, and uploads only once the name of the group has been typed (5.3.0)
 - The French school championship ranks on the points before its tie-breaks: the tie-breaks imposed on the team phases now start with the match points, and the tie-break set offered for the individual Swiss tournaments with the points, both having left them out. A team tournament picks up the correction the next time it is saved; an individual tournament to which the set was applied needs the set applied again (5.3.1)
 - The teams of a team competition uploaded to the team module of the _FFE_ website are registered under the club of their affiliation, the one the pairing uses to keep the teams of a club apart, rather than under their players' most common club: a team whose players had no club was refused with "L'équipe doit avoir un club", the teams after it not being registered. A team without an affiliation now prevents the upload, and an affiliation that is not the name of a club on the _FFE_ website stops it before any team is registered, both naming the team (5.3.5)
+- Importing a Papi file whose name holds accents no longer writes a "UnicodeDecodeError" to the console on Windows (5.3.8)
 
 ## _French School Competitions_
 
@@ -101,3 +110,4 @@
 ## _ChessEvent_
 
 - The rapid and blitz estimates of the _FFE_ imported from _ChessEvent_ arrive as estimates rather than as national ratings: the _FFE_ database _ChessEvent_ reads types them N (5.3.0)
+- The ChessEvent password is shown only to those who can update the event (5.3.8)

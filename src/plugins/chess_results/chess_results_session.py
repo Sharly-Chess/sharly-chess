@@ -771,7 +771,6 @@ class ChessResultsSession(Session):
         xml_data = self.build_tournament_xml(
             self.tournament, sid, tnr, creator_id, event_plugin_data.state
         )
-        logger.debug(xml_data)
 
         xml_sanitized = xml_data.replace('<', '{').replace('>', '}')
         url = f'{CHESS_RESULTS_URL}?key1=UPLOAD'
@@ -780,7 +779,6 @@ class ChessResultsSession(Session):
 
         root = ET.fromstring(response.text)
         result = root.find('result')
-        logger.debug(response.text)
         if result is not None and result.attrib.get('status') == 'OK':
             return None
 

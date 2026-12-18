@@ -3,6 +3,7 @@ from dataclasses import dataclass, asdict, is_dataclass
 from logging import Logger
 from typing import Any, ClassVar, cast, get_args, get_origin
 
+from litestar.exceptions import ImproperlyConfiguredException
 from litestar.plugins.htmx import HTMXRequest
 
 from common.i18n import locales, DEFAULT_LOCALE
@@ -32,7 +33,13 @@ class SessionVariable[T](ABC):
         """Default value used for the variable when nothing's stored in the session."""
 
     def get(self) -> T:
-        return cast(T, self.request.session.get(self.key, self.default_value))
+        try:
+            session = self.request.session
+        except ImproperlyConfiguredException:
+            # The error page of an address no route answers is drawn before
+            # the session is opened.
+            return self.default_value
+        return cast(T, session.get(self.key, self.default_value))
 
     def set(self, value: T) -> None:
         self.request.session[self.key] = value

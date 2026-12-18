@@ -41,6 +41,7 @@ from web.controllers.admin.base_admin_controller import (
 )
 from web.controllers.base_controller import WebContext
 from web.guards import ActionGuard
+from web.uploads import discard_upload
 
 logger: logging.Logger = get_logger()
 
@@ -890,7 +891,7 @@ class PlaceCardTemplateAdminController(BaseAdminController):
                 web_context, errors={'library': str(error)}
             )
         finally:
-            file_path.unlink(missing_ok=True)
+            discard_upload(file_path)
         return self._render_editor_page(web_context, template_id)
 
     # --------------------------------------------------- visual (WYSIWYG) editor
