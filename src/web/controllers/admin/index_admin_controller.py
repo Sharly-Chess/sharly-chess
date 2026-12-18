@@ -99,6 +99,7 @@ from web.controllers.admin.base_admin_controller import (
 from web.controllers.base_controller import WebContext
 from web.guards import ActionGuard
 from web.messages import Message
+from web.uploads import discard_upload
 from web.session import (
     SessionEventsShowDetails,
     SessionTagsAddOtherActive,
@@ -1678,6 +1679,7 @@ class IndexAdminController(BaseAdminController):
         else:
             try:
                 event_uniq_id = EventLoader().import_event(file_path)
+                discard_upload(file_path)
                 self._enable_missing_plugins(request, event_uniq_id)
                 Message.success(
                     request,
@@ -1694,7 +1696,7 @@ class IndexAdminController(BaseAdminController):
                     message = _('An unexpected error occurred.')
                 error_message = message + ' ' + _('Consult the logs for more details.')
         Message.error(request, error_message)
-        file_path.unlink(missing_ok=True)
+        discard_upload(file_path)
         return self._admin_render(web_context)
 
     @staticmethod
