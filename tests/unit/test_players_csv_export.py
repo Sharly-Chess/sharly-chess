@@ -3,6 +3,7 @@ UTF-8, and the players import still reads it back unchanged."""
 
 import codecs
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -10,7 +11,7 @@ from data.input_output.player_exporters import CsvPlayerExporter
 from web.controllers.admin.player_admin_controller import PlayerAdminController
 
 HEADER = ['last_name', 'first_name', 'club']
-DATA = [
+DATA: list[list[Any]] = [
     ['DOMLOUPÉEN', 'Hélène', 'Échiquier Domloupéen'],
     ['ÇAĞLAR', 'Zoë', None],
 ]
