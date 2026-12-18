@@ -11,11 +11,13 @@ from collections.abc import Sequence, Callable
 import aiosqlite
 from aiosqlitepool import SQLiteConnectionPool
 from jinja2 import (
+    DictLoader,
     Environment,
     FileSystemLoader,
     Template as JinjaTemplate,
     TemplateNotFound,
 )
+from jinja2.sandbox import ImmutableSandboxedEnvironment
 from markupsafe import Markup, escape
 from jinja2.runtime import Context as JinjaContext
 from litestar import Router
@@ -334,6 +336,32 @@ def raise_ordinal_suffix_svg(value: str) -> Markup:
     return Markup(raised + '</tspan>' * count)
 
 
+def _install_gettext(environment: Environment) -> None:
+    environment.add_extension('jinja2.ext.i18n')
+    environment.install_gettext_callables(  # type: ignore[attr-defined]
+        gettext=gettext,
+        ngettext=ngettext,
+        newstyle=True,
+        pgettext=pgettext,
+        npgettext=npgettext,
+    )
+
+
+class UserTextEnvironment(ImmutableSandboxedEnvironment):
+    """Renders the texts written by the users, such as the items of the place
+    cards. They come with the files people exchange: they read what they are
+    given, and reach neither the templates nor the internals of the
+    application."""
+
+    def __init__(self) -> None:
+        super().__init__(loader=DictLoader({}), autoescape=True, trim_blocks=True)
+        _install_gettext(self)
+        self.filters['raise_ordinal_suffix'] = raise_ordinal_suffix
+        self.filters['raise_ordinal_suffix_svg'] = raise_ordinal_suffix_svg
+        self.filters['ordinal'] = ordinal
+        self.filters['plural'] = plural
+
+
 class SharlyChessEnvironment(Environment):
     """Override to:
     - have a join_path() method that accepts relative path from the template that call %include, %extends and %from
@@ -358,14 +386,7 @@ class SharlyChessEnvironment(Environment):
         )
         self.context_class = ReleasableJinjaContext
         self.template_class = ProfiledJinjaTemplate
-        self.add_extension('jinja2.ext.i18n')
-        self.install_gettext_callables(
-            gettext=gettext,
-            ngettext=ngettext,
-            newstyle=True,
-            pgettext=pgettext,
-            npgettext=npgettext,
-        )
+        _install_gettext(self)
         self.add_extension('jinja2.ext.do')
         self.filters['raise_ordinal_suffix'] = raise_ordinal_suffix
         self.filters['raise_ordinal_suffix_svg'] = raise_ordinal_suffix_svg
@@ -398,6 +419,8 @@ template_dirs: list[Path] = [
 template_engine: JinjaTemplateEngine = JinjaTemplateEngine(
     engine_instance=SharlyChessEnvironment(template_dirs),
 )
+
+user_text_environment = UserTextEnvironment()
 
 # create the Jinja config that will be passed to the Litestar app
 template_config: TemplateConfig = TemplateConfig(

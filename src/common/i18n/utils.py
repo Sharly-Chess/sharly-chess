@@ -49,13 +49,11 @@ def parse_jinja_string(
     context: dict[str, Any] | None = None,
     on_error: str | None = None,
 ) -> str:
-    from web.settings import template_engine
+    """Renders a text written by a user."""
+    from web.settings import user_text_environment
 
     try:
-        return template_engine.render_string(
-            template_string=template_string,
-            context=context or {},
-        )
+        return user_text_environment.from_string(template_string).render(context or {})
     except TemplateError as te:
         return on_error or str(te)
 
