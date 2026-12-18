@@ -21,6 +21,7 @@ _Sharly Chess_ contributors are people who have contributed some of the code or 
 - Arunprabhu KANDASAMY ([arun1587](https://github.com/arun1587))
 - Gilles HORN ([GillesHorn](https://github.com/GillesHorn))
 - Lucas LEFEBVRE ([lefebvrele](https://github.com/lefebvrele))
+- Christophe DONCHEZ ([Chris29380](https://github.com/Chris29380))
 
 See also:
 - [Contributing guide](contributing-guide.md)
