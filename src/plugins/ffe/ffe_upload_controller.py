@@ -28,6 +28,7 @@ from web.controllers.admin.base_event_admin_controller import (
 from web.controllers.base_controller import WebContext
 from web.guards import EventGuard, ActionGuard
 from web.messages import Message
+from web.uploads import discard_upload
 
 get_data = partial(PluginUtils.get_plugin_data, PLUGIN_NAME)
 logger = get_logger()
@@ -444,7 +445,7 @@ class FfeUploadController(BaseEventAdminController):
                     extension=rules_file.suffix,
                     expected='.pdf',
                 )
-                rules_file.unlink(missing_ok=True)
+                discard_upload(rules_file)
             else:
                 message = _('Please select a file.')
             return self._render_ffe_rules_upload_modal(
@@ -472,7 +473,7 @@ class FfeUploadController(BaseEventAdminController):
             ).format(tournaments=', '.join(error_tournament_names))
             message += ' ' + _('Consult the logs for more details.')
             message_type = 'error'
-        rules_file.unlink(missing_ok=True)
+        discard_upload(rules_file)
         return self._render_ffe_upload_modal(web_context, message, message_type)
 
     @staticmethod
