@@ -27,7 +27,7 @@
             label=_('%(string)s:', string=_('ChessEvent password')),
             placeholder=_('E.g.: my_password'),
             disabled=not client.can_update_event,
-            data=data, errors=errors
+            data=data if client.can_update_event else {}, errors=errors
         ) }}
     </div>
 </div>

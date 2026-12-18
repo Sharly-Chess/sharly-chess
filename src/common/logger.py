@@ -1,6 +1,8 @@
 import logging
-from logging import Logger, getLogger
+import time
+from logging import Logger, LogRecord, getLogger
 from logging.config import dictConfig
+from logging.handlers import RotatingFileHandler
 import sys
 from pathlib import Path
 from typing import Any, cast
@@ -16,6 +18,34 @@ class ConsoleOrNullHandler(logging.Handler):
         if DEVEL_ENV:
             return logging.StreamHandler(sys.stdout)
         return logging.NullHandler()
+
+
+class TolerantRotatingFileHandler(RotatingFileHandler):
+    """A rotating log file that goes on being written when it cannot be
+    renamed. On Windows, a file another program holds open (OneDrive syncing
+    it, an antivirus, an editor) cannot be renamed: the standard handler then
+    drops every line, retrying the rotation on each one, until that program
+    lets go of the file. This one keeps writing to the current file and tries
+    the rotation again after a while."""
+
+    RETRY_DELAY: float = 60.0  # seconds
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._next_rollover_attempt: float = 0.0
+
+    def shouldRollover(self, record: LogRecord) -> bool:
+        if time.monotonic() < self._next_rollover_attempt:
+            return False
+        return bool(super().shouldRollover(record))
+
+    def doRollover(self) -> None:
+        try:
+            super().doRollover()
+        except PermissionError:
+            self._next_rollover_attempt = time.monotonic() + self.RETRY_DELAY
+            if self.stream is None:
+                self.stream = self._open()
 
 
 class LoggingConfigValues:
@@ -144,7 +174,10 @@ def get_logging_config() -> dict[str, Any]:
     log_file_path: Path = Path(LOG_FILE)
     log_file_path.parent.mkdir(parents=True, exist_ok=True)
     logging_config['handlers']['file'] = {
-        'class': 'logging.handlers.RotatingFileHandler',
+        # The class itself, not its dotted name: the configuration is applied
+        # while this module is being imported, when its name cannot be
+        # resolved yet.
+        'class': TolerantRotatingFileHandler,
         'level': logging.DEBUG,
         'formatter': 'file_formatter',
         'filename': str(log_file_path),

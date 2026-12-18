@@ -791,6 +791,13 @@ class FfePlugin(Plugin):
             )
             event_database.update_stored_tournament(stored_tournament)
 
+            # Each period has a registration of its own.
+            for stored_period in stored_tournament.stored_tournament_periods:
+                assert stored_period.id is not None
+                event_database.set_tournament_period_plugin_data(
+                    stored_period.id, stored_period.plugin_data | {PLUGIN_NAME: {}}
+                )
+
     @hookimpl
     def get_event_plugin_data_class(self) -> tuple[str, type[PluginData]]:
         return self.id, FfeEventPluginData
