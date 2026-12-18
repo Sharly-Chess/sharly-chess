@@ -55,7 +55,8 @@
         '<div class="fst-italic" style="font-size:90%">' ~ _('Click to copy') ~ '</div>',
         tooltip_placement
     ) }}
-    onclick="navigator.clipboard.writeText(`{{ copied_value or value }}`)"
+    data-copied-value="{{ copied_value or value }}"
+    onclick="navigator.clipboard.writeText(this.dataset.copiedValue)"
 {% endmacro %}
 
 {% macro sharly_chess_logo() %}

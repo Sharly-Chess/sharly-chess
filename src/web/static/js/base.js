@@ -191,6 +191,18 @@ function getOrCreateTooltip(element) {
     });
 }
 
+// The frames of a tooltip run apart from the application, whatever the text of
+// the tooltip holds.
+function showTooltipFrames() {
+    document.querySelectorAll('.tooltip iframe[data-srcdoc]').forEach((frame) => {
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.srcdoc = frame.dataset.srcdoc;
+        frame.removeAttribute('data-srcdoc');
+    });
+}
+
+document.addEventListener('inserted.bs.tooltip', showTooltipFrames);
+
 // A tooltip goes as soon as the page or any part of it scrolls, rather than
 // staying behind or drifting with what it points at. None shows again until
 // the pointer moves: the browser hovers whatever scrolls under a still

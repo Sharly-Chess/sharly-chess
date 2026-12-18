@@ -76,9 +76,9 @@
                     ) }}"
                     hx-vals='js:{
                         "data_source_id": "{{ data_source.id }}",
-                        "search": "{{ search }}",
+                        "search": {{ search|tojson }},
                         "filters": {{ filters|tojson }},
-                        "usage": "{{ usage }}",
+                        "usage": {{ usage|tojson }},
                         {% if admin_player %}"player_id": {{ admin_player.id }},{% endif %}
                         {% if usage == 'bulk' %}...bulkAddTournamentParam(),{% endif %}
                     }'
@@ -104,7 +104,7 @@
                     "data_source_id": "{{ data_source.id }}",
                     "search": {{ search|tojson }},
                     "filters": {{ filters|tojson }},
-                    "usage": "{{ usage }}",
+                    "usage": {{ usage|tojson }},
                     "players_before": {{ rest_from }},
                     {% if admin_player %}"player_id": {{ admin_player.id }},{% endif %}
                     {% if usage == 'bulk' %}...bulkAddTournamentParam(),{% endif %}

@@ -56,7 +56,7 @@
                        attribute. #}
                     <option
                         value="{{ round }}"
-                        data-label="{{ round_label | raise_ordinal_suffix }}"
+                        data-label="{{ round_label | raise_ordinal_suffix | forceescape }}"
                         {% if round == admin_round %}selected{% endif %}
                     >
                         {{ round_label }}

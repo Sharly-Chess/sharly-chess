@@ -12,6 +12,7 @@ from data.screens.live_layout import live_key, live_layout, live_value
 from data.screens.screen_set import ScreenSet, format_range
 from data.screens.timer import Timer
 from plugins.utils import PluginData
+from utils.css import css_string
 from utils.enum import BoardSelectionMode
 
 from database.sqlite.event.event_database import EventDatabase
@@ -468,6 +469,10 @@ class Screen:
             # An image shown by the live update, not worth caching.
             return inline_image_url(self.background_image)
         return self._stored_background_url
+
+    @property
+    def background_css_image(self) -> str:
+        return f'url({css_string(self.background_url)})'
 
     @property
     def background_color(self) -> str:

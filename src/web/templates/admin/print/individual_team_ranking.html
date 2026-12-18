@@ -22,7 +22,7 @@
                     <tr class="{{ 'even' if loop.index is even else 'odd' }}">
                         <td class="rank text-end">{{ ordinal_integer(loop.index)|safe }}</td>
                         <td class="team-name">
-                            <a href="#team-{{ team.id }}">{{ team.name | safe }}</a>
+                            <a href="#team-{{ team.id }}">{{ team.name }}</a>
                             {% if not team.is_complete %}
                                 <i>({{ pgettext('incomplete team', 'incomplete') }})</i>
                             {% endif %}
@@ -39,7 +39,7 @@
         <section id="team-{{ team.id }}" class="team no-page-break">
             <div class="team-heading">
                 <span>{{ ordinal_integer(loop.index)|safe }}</span>
-                <span class="team-title">{{ team.title_name | safe }}</span>
+                <span class="team-title">{{ team.title_name }}</span>
             </div>
             <div class="team-info">
                 {% if document.youngest_team_last_tie_break and team.avg_age_years %}
