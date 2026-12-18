@@ -493,10 +493,14 @@ class FFEUtils:
     @classmethod
     def licence_number(cls, player: Player) -> str | None:
         """The FFE licence number of a player, carried as their national
-        id."""
+        id. Players who register online type theirs in freely: None when
+        what they gave is not a well-formed licence number."""
         if player.national_source != NATIONAL_SOURCE_ID:
             return None
-        return player.national_id
+        licence_number = (player.national_id or '').strip().upper()
+        if not PlayerFFELicence.validate(licence_number):
+            return None
+        return licence_number
 
     @classmethod
     def licence(cls, player: Player) -> PlayerFFELicence:

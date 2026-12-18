@@ -99,6 +99,7 @@
 - The French school championship ranks on the points before its tie-breaks: the tie-breaks imposed on the team phases now start with the match points, and the tie-break set offered for the individual Swiss tournaments with the points, both having left them out. A team tournament picks up the correction the next time it is saved; an individual tournament to which the set was applied needs the set applied again (5.3.1)
 - The teams of a team competition uploaded to the team module of the _FFE_ website are registered under the club of their affiliation, the one the pairing uses to keep the teams of a club apart, rather than under their players' most common club: a team whose players had no club was refused with "L'équipe doit avoir un club", the teams after it not being registered. A team without an affiliation now prevents the upload, and an affiliation that is not the name of a club on the _FFE_ website stops it before any team is registered, both naming the team (5.3.5)
 - Importing a Papi file whose name holds accents no longer writes a "UnicodeDecodeError" to the console on Windows (5.3.8)
+- A tournament can be exported to Papi and uploaded to the _FFE_ website when players have something else than a licence number as their licence number, such as "Francaise" typed at registration: the conversion failed when two of these values started with the same six characters. They are now left out, the player being given without a licence (5.3.8)
 
 ## _French School Competitions_
 
