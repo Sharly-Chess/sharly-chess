@@ -3696,9 +3696,11 @@ class TournamentAdminController(BaseEventAdminController):
             )
         )
 
-    @get(
+    @delete(
         path='/delete-unpaired-players/{event_uniq_id:str}/{tournament_id:int}',
         name='delete-unpaired-players',
+        guards=[TournamentActionGuard(AuthAction.DELETE_PLAYERS)],
+        status_code=HTTP_200_OK,
     )
     async def htmx_delete_unpaired_players(
         self,
@@ -3811,6 +3813,7 @@ class TournamentAdminController(BaseEventAdminController):
     @get(
         path='/distribute-players-modal/{event_uniq_id:str}',
         name='admin-distribute-players-modal',
+        guards=[ActionGuard(AuthAction.DISTRIBUTE_PLAYERS)],
     )
     async def htmx_admin_distribute_players_modal(
         self,
@@ -4123,6 +4126,7 @@ class TournamentAdminController(BaseEventAdminController):
     @post(
         path='/distribute-players/{event_uniq_id:str}',
         name='admin-distribute-players',
+        guards=[ActionGuard(AuthAction.DISTRIBUTE_PLAYERS)],
     )
     async def htmx_admin_distribute_players(
         self,
