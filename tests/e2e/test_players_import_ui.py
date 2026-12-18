@@ -3,6 +3,7 @@ import html
 import pytest
 from playwright.sync_api import APIRequestContext
 from tests.test_config import TestUtils
+from web.uploads import store_upload
 
 
 EVENT_ID = 'test-players-import-e2e'
@@ -55,12 +56,11 @@ class TestPlayersImportOverwrite:
         assert 'row-index-checkbox' not in body
 
     def test_import_rejects_overwrite_of_started_tournament(
-        self, api_request_context: APIRequestContext, started_tournament, tmp_path
+        self, api_request_context: APIRequestContext, started_tournament
     ):
         """A stale confirmation still asking to overwrite a started tournament
         gets an error message, not a request failure."""
-        csv_file = tmp_path / 'players.csv'
-        csv_file.write_text(CSV_CONTENT)
+        csv_file = store_upload('players.csv', CSV_CONTENT.encode())
         response = api_request_context.post(
             f'/import-players/{EVENT_ID}/{started_tournament.id}',
             headers={'Content-Type': 'application/x-www-form-urlencoded'},
