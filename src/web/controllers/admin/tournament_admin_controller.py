@@ -3696,9 +3696,45 @@ class TournamentAdminController(BaseEventAdminController):
             )
         )
 
+    @staticmethod
+    def _unpaired_players_to_delete(tournament: Tournament) -> list[TournamentPlayer]:
+        """The players of the started tournament paired in no tournament of
+        the event, those the deletion of the unpaired players removes."""
+        if not tournament.started:
+            raise ClientException(f'Tournament [{tournament.name}] is not started.')
+        return sorted(
+            (
+                player
+                for player in tournament.tournament_players
+                if player.paired_tournament is None
+            ),
+            key=lambda player: player.display_name_sort_key,
+        )
+
     @get(
+        path='/delete-unpaired-players-modal/{event_uniq_id:str}/{tournament_id:int}',
+        name='delete-unpaired-players-modal',
+    )
+    async def htmx_delete_unpaired_players_modal(
+        self,
+        request: HTMXRequest,
+        tournament_id: FromPath[int],
+    ) -> Template:
+        web_context = TournamentAdminWebContext(request, tournament_id)
+        return self._admin_base_event_render(
+            web_context.template_context
+            | {
+                'modal': 'delete-unpaired-players',
+                'unpaired_players': self._unpaired_players_to_delete(
+                    web_context.get_admin_tournament()
+                ),
+            }
+        )
+
+    @delete(
         path='/delete-unpaired-players/{event_uniq_id:str}/{tournament_id:int}',
         name='delete-unpaired-players',
+        status_code=HTTP_200_OK,
     )
     async def htmx_delete_unpaired_players(
         self,
@@ -3707,14 +3743,7 @@ class TournamentAdminController(BaseEventAdminController):
     ) -> Template:
         web_context = TournamentAdminWebContext(request, tournament_id)
         event = web_context.get_admin_event()
-        tournament = web_context.get_admin_tournament()
-        if not tournament.started:
-            raise ClientException(f'Tournament [{tournament.name}] is not started.')
-        players = [
-            player
-            for player in tournament.tournament_players
-            if player.paired_tournament is None
-        ]
+        players = self._unpaired_players_to_delete(web_context.get_admin_tournament())
         for player in players:
             event.delete_player(player)
         Message.success(

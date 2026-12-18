@@ -1,0 +1,44 @@
+{% extends '/admin/common/modal/delete_modal.html' %}
+
+{% block modal_title %}
+    {{ _('Delete unpaired players') }}
+{% endblock %}
+
+{% block object_name %}
+    {{ _('%(string)s: %(value)s', string=_('Tournament'), value=admin_tournament.name) }}
+{% endblock %}
+
+{% block form_content %}
+    {% if unpaired_players %}
+        <p class="mt-3">
+            {{ ngettext(
+                'The following player, paired in no tournament, will be deleted:',
+                'The following %(num)d players, paired in no tournament, will be deleted:',
+                unpaired_players|length
+            ) }}
+        </p>
+        <ul class="overflow-auto" style="max-height: 50vh;">
+            {% for player in unpaired_players %}
+                <li>{{ player.full_name }} <span class="text-body-secondary">({{ player.rating_str }})</span></li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ components.note('info', _('No player to delete: the unpaired players of this tournament are paired in another tournament.'), class='mt-3') }}
+    {% endif %}
+{% endblock %}
+
+{% block delete_modal_script %}
+    {% if not unpaired_players %}
+        <script>
+            $('#delete-button').prop('disabled', true);
+        </script>
+    {% endif %}
+{% endblock %}
+
+{% block delete_url %}
+    {{ url_for(
+        'delete-unpaired-players',
+        event_uniq_id=admin_event.uniq_id,
+        tournament_id=admin_tournament.id,
+    ) }}
+{% endblock %}
