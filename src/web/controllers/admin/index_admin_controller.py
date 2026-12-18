@@ -2071,6 +2071,9 @@ class IndexAdminController(BaseAdminController):
                 plugin_manager.hook.on_event_duplicated(
                     event_database=tmp_event_database
                 )
+                tmp_event_database.delete_account_passwords()
+            # What was deleted is still readable in the file until then.
+            tmp_event_database.vacuum_after_commit()
 
         try:
             return File(
