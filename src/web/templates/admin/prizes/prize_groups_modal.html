@@ -160,7 +160,7 @@
                             const value = $(this).val();
                             if (value === '') {
                                 error = "{{ _('A value is expected.') }}";
-                            } else if (value != "{{ prize_group.name }}" && {{ prize_group_names|tojson }}.includes(value)) {
+                            } else if (value != {{ prize_group.name|tojson }} && {{ prize_group_names|tojson }}.includes(value)) {
                                 error = "{{ _('This name is already used.') }}";
                             }
                             $('#{{ form_id }}-submit-button').prop('disabled', error !== "");
