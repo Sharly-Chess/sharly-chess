@@ -18,13 +18,13 @@ from litestar.response import Template
 from litestar.status_codes import HTTP_200_OK, HTTP_204_NO_CONTENT
 from litestar_htmx import HTMXTemplate
 
-from common import REQUEST_TIMEOUT
 from common.background import (
     image_background_color,
     inline_image_data,
     uploaded_image_is_an_image,
 )
 from common.i18n import _
+from common.remote_file import get_remote_file
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
 from data.event import Event
@@ -824,9 +824,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                         )
                     else:
                         try:
-                            response = requests.get(
-                                background_image, timeout=REQUEST_TIMEOUT
-                            )
+                            response = get_remote_file(background_image)
                             if response.status_code != 200:
                                 errors[field] = _(
                                     'URL [{url}] responded code [{code}].'
@@ -1077,7 +1075,7 @@ class ScreenAdminController(ScreenAdminRenderer):
             return None
         else:
             try:
-                response = requests.get(image, timeout=REQUEST_TIMEOUT)
+                response = get_remote_file(image)
             except requests.RequestException:
                 return None
             if response.status_code != 200:
