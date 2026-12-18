@@ -25,6 +25,8 @@ logger: logging.Logger = get_logger()
 SLUG_RE: re.Pattern[str] = re.compile(r'^[a-zA-Z0-9_-]+$')
 IMAGES_SUBDIR: str = 'images'
 FONTS_SUBDIR: str = 'fonts'
+# A template with its images and fonts is far smaller.
+MAX_ARCHIVE_CONTENT_BYTES: int = 200 * 1024 * 1024
 IMAGE_EXTENSIONS: frozenset[str] = frozenset(
     {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'}
 )
@@ -376,6 +378,10 @@ class PlaceCardTemplateEditor:
                 members = [m for m in archive.infolist() if not m.is_dir()]
                 names = [m.filename for m in members]
                 cls._assert_safe_archive(names)
+                if sum(m.file_size for m in members) > MAX_ARCHIVE_CONTENT_BYTES:
+                    raise PlaceCardTemplateEditorError(
+                        _('The contents of the archive are too large.')
+                    )
                 template_members = [
                     m
                     for m in members
