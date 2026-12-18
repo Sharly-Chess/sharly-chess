@@ -12,6 +12,10 @@
 - The championship pages, the lists of events and championships, the event form opened to edit an event and the windows of the channels, paged screens, rotators, menus, prizes settings, team rosters and check-ins also have a "Documentation" button (5.3.7)
 - An event exported without its connection data no longer holds the passwords of the accounts nor those of the rating periods, and nothing left out of the file can be read in it any more (5.3.8)
 
+## Events
+
+- Exporting an event is reserved to those who manage the events (5.3.8)
+
 ## Tournaments
 
 - A player who leaves an individual round-robin can be replaced, from the player form, by a newcomer who takes over their seat from a chosen round: their Berger number, their remaining opponents and their colours. The tournament keeps its rounds and its schedule, both players are ranked on the games they played, and in the tie-breaks the seat counts as a single opponent worth the points of all who held it. The Berger grid gives the seat one line, and the TRF gives the tournament as a custom round-robin with a comment for each replacement (5.3.0)
@@ -41,7 +45,6 @@
 - Choosing a person among the search results of the account form no longer fails with an error when a role has already been given for several tournaments (5.3.0)
 - When no account can be used to log in to an event (no active account with a password), the profile window says so instead of showing an account and password form that could not work (5.3.6)
 - Player imports, player and team check-in, and byes are restricted to the tournaments where each staff account has the required permission (5.3.8)
-- The ChessEvent password is shown only to those who can update the event (5.3.8)
 
 ## Screens
 
@@ -102,3 +105,4 @@
 ## _ChessEvent_
 
 - The rapid and blitz estimates of the _FFE_ imported from _ChessEvent_ arrive as estimates rather than as national ratings: the _FFE_ database _ChessEvent_ reads types them N (5.3.0)
+- The ChessEvent password is shown only to those who can update the event (5.3.8)

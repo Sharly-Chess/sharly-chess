@@ -39,7 +39,7 @@ from litestar.types import ControllerRouterHandler, Middleware
 from litestar.middleware.base import DefineMiddleware
 
 from common import BASE_DIR, TMP_DIR, DEVEL_ENV
-from common.exception import DatabaseInaccessibleException
+from common.exception import DatabaseInaccessibleException, InvalidFileNameException
 from common.i18n import gettext, ngettext, npgettext, pgettext
 from common.i18n.utils import ordinal_suffixes
 from data.print_documents.place_cards.wording import ordinal, plural
@@ -175,6 +175,7 @@ exception_handlers = {
     # become locked opens the database directly, so it raises this exception
     # instead of an HTTP 423. Map it to the same locked-event error page.
     DatabaseInaccessibleException: IndexController.handle_database_inaccessible,
+    InvalidFileNameException: IndexController.handle_invalid_file_name,
 }
 
 

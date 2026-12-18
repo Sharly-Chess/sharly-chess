@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import APIRequestContext, Page, expect
 
 from tests.test_config import TestUtils
+from web.uploads import store_upload
 
 EVENT_ID = 'test-players-live-update-e2e'
 
@@ -22,15 +23,14 @@ def tournament(api_request_context: APIRequestContext):
 @pytest.mark.e2e
 class TestPlayersLiveUpdate:
     def test_a_player_added_elsewhere_appears_in_the_players_tab(
-        self, page: Page, api_request_context: APIRequestContext, tournament, tmp_path
+        self, page: Page, api_request_context: APIRequestContext, tournament
     ):
         page.goto(f'/event/{EVENT_ID}/players')
         expect(page.locator('#players-table')).to_be_attached()
         TestUtils.wait_for_htmx_idle(page)
         expect(page.locator('#players-table tr[id^="player-"]')).to_have_count(0)
 
-        csv_file = tmp_path / 'players.csv'
-        csv_file.write_text('last_name,first_name\nDOE,John\n')
+        csv_file = store_upload('players.csv', b'last_name,first_name\nDOE,John\n')
         response = api_request_context.post(
             f'/import-players/{EVENT_ID}/{tournament.id}',
             headers={'Content-Type': 'application/x-www-form-urlencoded'},
