@@ -1,3 +1,4 @@
+{% import '/admin/screens/screen_badges.j2' as screen_badges with context %}
 {% macro item_class(item, view) -%}
     collection-status-{{ 'public' if item.public else 'private' }}
 {%- endmacro %}
@@ -157,11 +158,16 @@
     {% endfor %}
 {% endmacro %}
 
+{% macro _assign_badges(display_controller, item) %}
+    {{ screen_badges.input(item) }}
+    {{ _other_channels(display_controller, item) }}
+{% endmacro %}
+
 {% macro _assign_family_item(display_controller, family) %}
     {% call components.submenu(
         family.display_name,
         leading=macros.screen_type_icon(family.screen_type),
-        trailing=_other_channels(display_controller, family),
+        trailing=_assign_badges(display_controller, family),
     ) %}
         {% if family.allowed_in_rotators %}
             {% call components.menu_item(
@@ -279,7 +285,7 @@
         },
     ) %}
         {{ macros.screen_type_icon(basic_screen.screen_type) }} <b>{{ basic_screen.name }}</b>
-        {{ _other_channels(display_controller, basic_screen) }}
+        {{ _assign_badges(display_controller, basic_screen) }}
     {% endcall %}
 {% endmacro %}
 

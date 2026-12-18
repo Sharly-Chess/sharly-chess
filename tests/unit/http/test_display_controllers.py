@@ -1193,6 +1193,53 @@ def test_a_screen_listed_by_name_shows_the_channels_it_is_designed_for(
     assert shows_badge(markup, 'Hall projector')
 
 
+@pytest.mark.parametrize(
+    ('accepts_input', 'badge'), [(True, 'bi-pencil-square'), (False, 'bi-eye')]
+)
+@pytest.mark.parametrize('paged', [False, True])
+def test_the_menu_sending_a_screen_tells_whether_it_takes_input(
+    http: TestClient,
+    api: ApiClient,
+    tournament: StoredTournament,
+    paged: bool,
+    accepts_input: bool,
+    badge: str,
+) -> None:
+    TestUtils.create_display_controller(api, EVENT_ID, 'Projector')
+    if paged:
+        TestUtils.create_family(
+            api,
+            EVENT_ID,
+            tournament,
+            'hall_boards',
+            ScreenType.BOARDS,
+            {'parts': 2, 'accepts_input': accepts_input},
+        )
+    else:
+        TestUtils.create_screen(
+            api,
+            EVENT_ID,
+            'hall_boards',
+            ScreenType.BOARDS,
+            {
+                'init_set_tournament_ids': [tournament.id],
+                'accepts_input': accepts_input,
+            },
+        )
+
+    parser = AdvancedHTMLParser()
+    parser.parseStr(http.get(f'/event/{EVENT_ID}/display_controllers').text)
+    entries = [
+        item.getHTML()
+        for item in parser.getElementsByClassName('sc-menu-item')
+        if 'hall_boards' in item.textContent
+    ]
+    assert entries
+    for entry in entries:
+        assert 'sc-badge' in entry
+        assert f'{badge}"' in entry or f'{badge} ' in entry
+
+
 def test_a_new_channel_starts_without_a_name_or_an_error(
     http: TestClient, tournament: StoredTournament
 ) -> None:
