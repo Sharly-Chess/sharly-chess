@@ -131,7 +131,7 @@ class ProfileController(BaseController):
             errors[field] = _('Please select the account.')
         else:
             password: str = WebContext.form_data_to_str(data, field := 'password') or ''
-            attempt_key = (web_context.client.host, event_uniq_id, account_id)
+            attempt_key = web_context.client.host
             try:
                 account: Account = admin_event.active_user_accounts_by_id[account_id]
                 pw_hash = account.password_hash
@@ -147,7 +147,7 @@ class ProfileController(BaseController):
                         web_context.client.host,
                     )
                     errors[field] = _(
-                        'Too many attempts. Please try again in a few minutes.'
+                        'Too many attempts. Please try again in a minute.'
                     )
                     data[field] = ''
                 else:
