@@ -2711,10 +2711,13 @@ class TournamentAdminController(BaseEventAdminController):
                 )
             if sections:
                 message_type = 'warning'
-                message = ''.join(
-                    f'{title}<ul class="mb-0">'
-                    + ''.join(f'<li>{escape(item)}</li>' for item in items)
-                    + '</ul>'
+                message = Markup('').join(
+                    Markup('{}<ul class="mb-0">{}</ul>').format(
+                        title,
+                        Markup('').join(
+                            Markup('<li>{}</li>').format(item) for item in items
+                        ),
+                    )
                     for title, items in sections
                 )
 
