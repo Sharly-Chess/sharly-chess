@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 from typing import Annotated, Any, Literal
 
 from litestar import delete, get, patch, post
+from litestar.background_tasks import BackgroundTask
 from litestar.enums import RequestEncodingType
 from litestar.exceptions import ClientException, NotFoundException
 from litestar.params import Body, FromPath, FromQuery
@@ -2023,6 +2024,7 @@ class IndexAdminController(BaseAdminController):
     @get(
         path='/event-export/{event_uniq_id:str}',
         name='admin-event-export',
+        guards=[ActionGuard(AuthAction.MANAGE_EVENTS)],
     )
     async def admin_event_export(
         self,
@@ -2070,6 +2072,7 @@ class IndexAdminController(BaseAdminController):
             return File(
                 path=temp_file.name,
                 filename=database.file.resolve().name,
+                background=BackgroundTask(Path(temp_file.name).unlink, missing_ok=True),
             )
         except Exception as exception:
             logger.exception(

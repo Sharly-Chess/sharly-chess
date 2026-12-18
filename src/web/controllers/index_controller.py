@@ -189,6 +189,12 @@ class IndexController(BaseController):
         return cls._render_error(request, status_codes.HTTP_423_LOCKED)
 
     @classmethod
+    def handle_invalid_file_name(
+        cls, request: HTMXRequest, exception: Exception
+    ) -> Redirect | HTMXTemplate:
+        return cls._render_error(request, status_codes.HTTP_404_NOT_FOUND)
+
+    @classmethod
     def _render_error(
         cls, request: HTMXRequest, status_code: int
     ) -> Redirect | HTMXTemplate:

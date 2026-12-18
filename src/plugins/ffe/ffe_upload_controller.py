@@ -454,7 +454,7 @@ class FfeUploadController(BaseEventAdminController):
         selected_tournaments = [
             tournament
             for tournament in web_context.ffe_rules_tournaments
-            if WebContext.form_data_to_path(
+            if WebContext.form_data_to_bool(
                 normalized_data, f'tournament_{tournament.id}'
             )
         ]

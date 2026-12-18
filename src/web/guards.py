@@ -141,7 +141,13 @@ class EventGuard(BaseGuard):
 
 class SetResultGuard(BaseGuard):
     """Guard validating if a client can set a result on a board.
-    requires: event_uniq_id, tournament_id, board_id, result."""
+    requires: event_uniq_id, tournament_id, board_id, result.
+
+    `from_screen` is for the route of the screens, which sends the result the
+    screen showed and records nothing when the board holds another one."""
+
+    def __init__(self, from_screen: bool = False):
+        self.from_screen = from_screen
 
     def authorize_client(self, client: Client, request: HTMXRequest) -> None:
         board = RequestUtils.get_board(request)
@@ -150,8 +156,8 @@ class SetResultGuard(BaseGuard):
         # A result entered from a screen that showed another one is not
         # recorded but answered with what the board now holds, which a client
         # only allowed to enter results is entitled to be told.
-        shown = request.query_params.get('shown')
-        if not board.no_result and shown in (None, str(board.result.value)):
+        shown = RequestUtils.get_shown_value(request) if self.from_screen else None
+        if not board.no_result and shown in (None, board.result.value):
             self._authorize_tournament_action(
                 AuthAction.UPDATE_RESULTS, client, request
             )

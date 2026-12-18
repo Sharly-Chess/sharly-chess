@@ -221,9 +221,17 @@ class Account:
 
     @property
     def permissions(self) -> list[Permission]:
-        return [
+        """The permissions of the account. Administration is the right of the
+        administrator account alone: one found on another account, which the
+        file of an event may hold, grants nothing."""
+        permissions = [
             Permission(stored_permission)
             for stored_permission in self.stored_account.stored_permissions
+        ]
+        return [
+            permission
+            for permission in permissions
+            if self.administrator or not permission.access_level.administrator
         ]
 
     @property

@@ -3398,7 +3398,6 @@ class PlayerAdminController(BaseEventAdminController):
         tournament = web_context.admin_tournament
         data_source = web_context.admin_data_source
         file_path = WebContext.form_data_to_path(flat_data, 'file_path')
-        assert file_path is not None
         row_indexes = WebContext.form_data_to_list_int(flat_data, 'row_indexes')
         overwrite_players = WebContext.form_data_to_bool(flat_data, 'overwrite_players')
         self._authorize_player_import(
@@ -3406,6 +3405,8 @@ class PlayerAdminController(BaseEventAdminController):
             None if event.is_team_event else tournament_id,
             overwrite_players,
         )
+        if file_path is None:
+            raise ClientException('The file to import is not an uploaded file.')
         if overwrite_players and self._overwrite_blocking_tournaments(
             event, tournament
         ):
