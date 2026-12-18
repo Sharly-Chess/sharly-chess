@@ -16,6 +16,7 @@
 ## Events
 
 - The error page of an unknown event, or of an address that does not exist, opened from a page without reloading it, is shown again rather than an internal server error, and no longer writes two complete tracebacks to the log (5.3.8)
+- The event form can be saved again by an account that may update the event but not rename it, such as a chief arbiter: it failed with an internal error, the event being looked for under an address made from its name (5.3.8)
 
 ## Tournaments
 
