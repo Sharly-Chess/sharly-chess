@@ -108,6 +108,7 @@ from web.controllers.qrcode_controller import QRCodeController
 from web.controllers.user.screen_user_controller import ScreenUserController
 from web.controllers.user.input_user_controller import InputUserController
 from web.sqlite_store import SQLiteStore
+from web.request_origin import RequestOriginMiddleware
 from web.session_backend import SkipUnchangedSessionBackend
 from web.performance import current_request_performance, record_template
 
@@ -455,6 +456,7 @@ _session_config = ServerSideSessionConfig(
 )
 
 middlewares: Sequence[Middleware] = [
+    RequestOriginMiddleware,
     DefineMiddleware(
         SessionMiddleware,
         backend=SkipUnchangedSessionBackend(config=_session_config),
