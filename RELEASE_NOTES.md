@@ -10,12 +10,14 @@
 - On Windows, _Sharly Chess_ starts again when Smart App Control is turned on: the libraries it ships are now all signed, where some of them were not and were blocked with "DLL load failed while importing [...]: An Application Control policy has blocked this file" (5.3.4)
 - More windows and tabs of the administration link to their page of the documentation, with a "Documentation" button beside the title (5.3.6)
 - The championship pages, the lists of events and championships, the event form opened to edit an event and the windows of the channels, paged screens, rotators, menus, prizes settings, team rosters and check-ins also have a "Documentation" button (5.3.7)
-- The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 - On Windows, the log file goes on being written when it reaches its maximum size while another program (OneDrive, an antivirus, an editor) holds it open: nothing was written to it any more until that program let go of it, and the file is now renamed once it can be (5.3.8)
+- The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 
 ## Events
 
 - The error page of an unknown event, or of an address that does not exist, opened from a page without reloading it, is shown again rather than an internal server error, and no longer writes two complete tracebacks to the log (5.3.8)
+- Exporting an event is reserved to those who manage the events (5.3.8)
+- An event exported without its connection data no longer holds the passwords of the accounts nor those of the rating periods, and nothing left out of the file can be read in it any more (5.3.8)
 
 ## Tournaments
 
@@ -46,7 +48,6 @@
 - Choosing a person among the search results of the account form no longer fails with an error when a role has already been given for several tournaments (5.3.0)
 - When no account can be used to log in to an event (no active account with a password), the profile window says so instead of showing an account and password form that could not work (5.3.6)
 - Player imports, player and team check-in, and byes are restricted to the tournaments where each staff account has the required permission (5.3.8)
-- Exporting an event is reserved to those who manage the events (5.3.8)
 
 ## Screens
 
@@ -108,3 +109,4 @@
 ## _ChessEvent_
 
 - The rapid and blitz estimates of the _FFE_ imported from _ChessEvent_ arrive as estimates rather than as national ratings: the _FFE_ database _ChessEvent_ reads types them N (5.3.0)
+- The ChessEvent password is shown only to those who can update the event (5.3.8)
