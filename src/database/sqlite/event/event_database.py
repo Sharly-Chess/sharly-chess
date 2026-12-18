@@ -4741,6 +4741,9 @@ class EventDatabase(MigrationDatabase):
             raise RuntimeError('Account insertion failed')
         return account_id
 
+    def delete_account_passwords(self) -> None:
+        self.execute('UPDATE `account` SET `password_hash` = NULL')
+
     def update_stored_account(self, stored_account: StoredAccount) -> StoredAccount:
         fields = self._get_fields_dict(
             stored_account,
