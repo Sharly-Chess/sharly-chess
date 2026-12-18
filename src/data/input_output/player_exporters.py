@@ -135,8 +135,9 @@ class CsvPlayerExporter(PlayerTabularExporter):
         return _('CSV format')
 
     def _get_tabular_file_path(self, header: list[str], data: list[list[Any]]) -> Path:
+        # The BOM (utf-8-sig) lets spreadsheets read the file as UTF-8.
         temp_file = NamedTemporaryFile(
-            delete=False, mode='w', suffix='.csv', newline='', encoding='utf-8'
+            delete=False, mode='w', suffix='.csv', newline='', encoding='utf-8-sig'
         )
         writer = csv.writer(temp_file)
         writer.writerow(header)
