@@ -52,11 +52,6 @@ class TournamentImporter(OptionHandler[TournamentImporterOption], ABC):
         )
 
     @property
-    def display_in_menu(self) -> bool:
-        """Determines if the import is visible in the import menu."""
-        return True
-
-    @property
     @abstractmethod
     def modal_title(self) -> str:
         """The title to display in the import modal."""

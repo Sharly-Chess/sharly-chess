@@ -106,10 +106,6 @@ class PrizeCategory:
         return self.ranking_basis == PrizeCategoryRankingBasis.BEST_ROUND_PERFORMANCE
 
     @property
-    def ranking_basis_name(self) -> str:
-        return self.ranking_basis.name
-
-    @property
     def prize_sharing(self) -> PrizeSharing:
         return PrizeSharingManager().get_object(
             self.stored_prize_category.prize_sharing

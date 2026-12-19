@@ -53,25 +53,6 @@ class NotConfiguredFFEUploadStatus(FFEUploadStatus):
         return 'warning'
 
 
-class WarningFFEUploadStatus(FFEUploadStatus):
-    @staticmethod
-    def static_id() -> str:
-        return 'WARNING'
-
-    @staticmethod
-    def static_name() -> str:
-        return _('Warning')
-
-    def tooltip_message(self, tournament: Tournament) -> str | None:
-        from plugins.ffe.papi_converter import PapiConverter
-
-        return PapiConverter.papi_export_warning(tournament)
-
-    @property
-    def badge_kind(self) -> str:
-        return 'warning'
-
-
 class IncompatibleFFEUploadStatus(FFEUploadStatus):
     @staticmethod
     def static_id() -> str:

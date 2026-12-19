@@ -143,11 +143,6 @@ class Family:
         """The family's full name for admin display (cards, menu details)."""
         return self.resolve_label(self.label_template, abbreviated=False)
 
-    @property
-    def nav_label(self) -> str:
-        """The family's compact name for the navigation menu."""
-        return self.resolve_label(self.label_template, abbreviated=True)
-
     def _menu_label_template(self, with_tournament: bool = False) -> str:
         """The menu-label template: the range ``%f - %l`` is appended to the
         custom menu text (or used alone when there is none), unless the user

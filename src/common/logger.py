@@ -67,11 +67,6 @@ _LOGGING_CONFIG_VALUES: LoggingConfigValues = default_logging_config_values()
 _LOGGER: Logger
 
 
-def logging_config_values() -> LoggingConfigValues:
-    """The default values of the logging config, used in forms."""
-    return _LOGGING_CONFIG_VALUES
-
-
 def set_logging_config(
     console_log_level: int | None = None,
     console_color: bool | None = None,
@@ -225,28 +220,6 @@ def print_interactive_error(string: str, end: str = '\n') -> None:
     """Prints the message to stdout with color."""
     __flush_logger()
     print(Fore.RED + Style.BRIGHT + string + Style.RESET_ALL, end=end)
-
-
-def print_interactive_input(string: str, end: str = '\n') -> None:
-    """Prints the message to stdout with color."""
-    __flush_logger()
-    print(Fore.CYAN + Style.BRIGHT + string + Style.RESET_ALL, end=end)
-
-
-def input_interactive(string: str) -> str:
-    """Prints the message to stdout with color, and returns the user input.
-    If the message could not be Unicode decoded, raises KeyboardInterrupt."""
-    __flush_logger()
-
-    if GUILogHandler.instance:
-        return cast(str, GUILogHandler.instance.gui.handle_interactive_input(string))
-
-    print(Fore.CYAN + Style.BRIGHT + string + Style.RESET_ALL, end='')
-    try:
-        result = input().strip().upper()
-    except UnicodeDecodeError as exc:
-        raise KeyboardInterrupt() from exc
-    return result
 
 
 def input_interactive_yn(

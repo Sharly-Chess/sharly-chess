@@ -1741,33 +1741,12 @@ class Event:
         )
 
     @property
-    def user_accounts_by_id(self) -> dict[int, Account]:
-        return {
-            account.id: account for account in self.accounts if account.user_account
-        }
-
-    @property
     def active_user_accounts_by_id(self) -> dict[int, Account]:
         return {
             account.id: account
             for account in self.accounts
             if account.user_account and account.active
         }
-
-    @property
-    def user_accounts_by_name(self) -> dict[str, Account]:
-        return {
-            account.full_name: account
-            for account in self.accounts
-            if account.user_account
-        }
-
-    @property
-    def sorted_user_accounts(self) -> list[Account]:
-        return sorted(
-            self.user_accounts_by_name.values(),
-            key=by('full_name'),
-        )
 
     @property
     def active_user_accounts_by_name(self) -> dict[str, Account]:

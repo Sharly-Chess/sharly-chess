@@ -374,22 +374,6 @@ class NationalIdColumn(DatasheetColumn):
         return True
 
 
-class FixedColumn(DatasheetColumn):
-    @property
-    def id(self) -> str:
-        return 'fixed'
-
-    def get_cell_content(self, player: Player) -> Any:
-        return player.fide_id
-
-    def _augment_stored_player(self, stored_player: StoredPlayer, value: str) -> None:
-        if not value:
-            return
-        if not value.isdigit() or int(value) == 0:
-            raise SharlyChessException(_('A positive integer is expected.'))
-        stored_player.fixed = int(value)
-
-
 class OwedColumn(DatasheetColumn):
     @property
     def id(self) -> str:

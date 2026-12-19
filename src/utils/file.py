@@ -68,31 +68,6 @@ def overlap(first: Path, second: Path) -> bool:
     return is_within(first, second) or is_within(second, first)
 
 
-def file_fingerprint(file: Path) -> bytes:
-    """Returns a digest of a file."""
-    try:
-        hash_md5 = hashlib.md5()
-        with open(file, 'rb') as f:
-            for chunk in iter(lambda: f.read(4096), b''):
-                hash_md5.update(chunk)
-        return hash_md5.digest()
-    except FileNotFoundError:
-        return b''
-
-
-def files_fingerprint(files: list[Path]) -> bytes:
-    """Returns a digest of a list of files."""
-    hash_md5 = hashlib.md5()
-    for file in files:
-        try:
-            with open(file, 'rb') as f:
-                for chunk in iter(lambda: f.read(4096), b''):
-                    hash_md5.update(chunk)
-        except FileNotFoundError:
-            pass
-    return hash_md5.digest()
-
-
 def text_file_fingerprint(file: Path) -> bytes:
     """Returns a digest of a text file (returns the same digest for files that differ only on CR/LF)."""
     try:

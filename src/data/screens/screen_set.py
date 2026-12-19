@@ -1,6 +1,4 @@
-import math
 import weakref
-from collections.abc import Iterable
 from itertools import chain
 from typing import Any, TYPE_CHECKING
 from _weakref import ReferenceType
@@ -538,27 +536,6 @@ class ScreenSet:
         return self.items_lists
 
     @property
-    def tournament_players_by_name_tuple_lists(
-        self,
-    ) -> Iterable[tuple[list[TournamentPlayer], list[TournamentPlayer]]]:
-        self._extract_players_by_name()
-        if TYPE_CHECKING:
-            assert (
-                isinstance(self.items_lists, list)
-                and all(isinstance(item, list) for item in self.items_lists)
-                and all(
-                    isinstance(item, TournamentPlayer)
-                    for item in chain(*self.items_lists)
-                )
-            )
-        players_by_name_lists: list[list[TournamentPlayer]] = self.items_lists
-        for players_by_name in players_by_name_lists:
-            yield (
-                players_by_name[: (bound := math.ceil(len(players_by_name) / 2))],
-                players_by_name[bound:],
-            )
-
-    @property
     def first_tournament_player_by_name(self) -> TournamentPlayer | None:
         self._extract_players_by_name()
         if TYPE_CHECKING:
@@ -601,19 +578,6 @@ class ScreenSet:
         if TYPE_CHECKING:
             assert isinstance(self._team_items_lists, list)
         return self._team_items_lists
-
-    @property
-    def teams_by_name_tuple_lists(self) -> Iterable[tuple[list[Any], list[Any]]]:
-        """Per screen column, the column's teams split into two halves
-        (mirroring :attr:`tournament_players_by_name_tuple_lists`)."""
-        self._extract_teams_by_name()
-        if TYPE_CHECKING:
-            assert isinstance(self._team_items_lists, list)
-        for teams_by_name in self._team_items_lists:
-            yield (
-                teams_by_name[: (bound := math.ceil(len(teams_by_name) / 2))],
-                teams_by_name[bound:],
-            )
 
     @property
     def first_team_by_name(self) -> Any | None:

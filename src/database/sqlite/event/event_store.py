@@ -191,16 +191,6 @@ class StoredTeamBoard:
 
 
 @dataclass
-class StoredTeamPairingBlock:
-    id: int | None
-    tournament_id: int
-    team_a_id: int
-    team_b_id: int
-    round_: int | None = None
-    reason: str | None = None
-
-
-@dataclass
 class StoredTeamPointAdjustment:
     """Manual per-team, per-round bonus / penalty points. ``mp_delta``
     and ``gp_delta`` may be negative. One row per (tournament, team,
@@ -464,9 +454,6 @@ class StoredTournament:
     )
     stored_team_boards_by_round: dict[int, list[StoredTeamBoard]] = field(
         default_factory=dict[int, list[StoredTeamBoard]]
-    )
-    stored_team_pairing_blocks: list[StoredTeamPairingBlock] = field(
-        default_factory=list[StoredTeamPairingBlock]
     )
     stored_team_point_adjustments: list[StoredTeamPointAdjustment] = field(
         default_factory=list[StoredTeamPointAdjustment]
