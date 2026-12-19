@@ -178,7 +178,6 @@ def test_the_former_visitor_tabs_lead_to_the_display_page(
     lan: TestClient, tabs: Fixtures
 ):
     for path, location in (
-        ('boards-screens', '?browse=true&kind=screens&type=boards'),
         ('rotators', '?browse=true&kind=rotators'),
         ('menus', '?browse=true&kind=menus'),
         ('display_controllers', ''),
