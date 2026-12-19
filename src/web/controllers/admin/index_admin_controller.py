@@ -24,7 +24,7 @@ from common import (
     is_valid_email,
 )
 from common.exception import FormError, SharlyChessException
-from common.i18n import _, locales
+from common.i18n import _
 from common.i18n.utils import by
 from common.logger import get_logger
 from common.network import NetworkMonitor
@@ -62,7 +62,6 @@ from data.player_categories import (
 from data.tag import DEFAULT_TAG_COLOR, default_tag_sets
 from database.sqlite.config.config_database import ConfigDatabase
 from database.sqlite.config.config_store import (
-    StoredConfig,
     StoredPlayerCategorySet,
     StoredTag,
 )
@@ -2144,23 +2143,6 @@ class IndexAdminController(BaseAdminController):
             request,
             _('Archive [{archive}] successfully deleted.').format(archive=archive.name),
         )
-        return self._admin_render(web_context=web_context)
-
-    @patch(
-        path='/locale-update/{locale:str}',
-        name='admin-locale-update',
-    )
-    async def htmx_admin_locale_update(
-        self, request: HTMXRequest, locale: FromPath[str]
-    ) -> Template:
-        web_context = AdminWebContext(request)
-        sharly_chess_config: SharlyChessConfig = SharlyChessConfig()
-        if locale in locales:
-            stored_config: StoredConfig = sharly_chess_config.stored_config
-            stored_config.locale = locale
-            with ConfigDatabase(write=True) as config_database:
-                config_database.update_stored_config(sharly_chess_config.stored_config)
-            sharly_chess_config.load_and_set_env()
         return self._admin_render(web_context=web_context)
 
     @get(
