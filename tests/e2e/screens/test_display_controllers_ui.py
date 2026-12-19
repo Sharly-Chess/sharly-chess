@@ -137,6 +137,56 @@ class TestDisplayControllers:
             page.wait_for_timeout(16)
         expect(entry).to_be_visible()
 
+    @pytest.mark.parametrize('set_up_for_the_channel', [False, True])
+    def test_every_screen_can_be_reached_in_a_long_menu(
+        self,
+        page: Page,
+        api_request_context: APIRequestContext,
+        tournament: StoredTournament,
+        set_up_for_the_channel: bool,
+    ):
+        api = api_request_context
+        controller = TestUtils.create_display_controller(api, EVENT_ID, 'Projector')
+        assert controller.id is not None
+        overrides: dict[str, object] = {
+            'display_controller_ids': [controller.id] if set_up_for_the_channel else []
+        }
+        for number in range(20):
+            TestUtils.create_screen(
+                api,
+                EVENT_ID,
+                f'Screen {number:02}',
+                ScreenType.BOARDS,
+                {'init_set_tournament_ids': [tournament.id], **overrides},
+            )
+        family = TestUtils.create_family(
+            api, EVENT_ID, tournament, 'boards', ScreenType.BOARDS, overrides
+        )
+        page.set_viewport_size({'width': 1200, 'height': 500})
+        page.goto(f'/event/{EVENT_ID}/display_controllers')
+        page.get_by_role('button', name='Send a screen to this channel.').click()
+        menu = page.locator('.dropdown-menu.show')
+        expect(menu).to_be_in_viewport(ratio=1)
+        if not set_up_for_the_channel:
+            kind = menu.locator(':scope > .dropdown-submenu')
+            kind.locator(':scope > .sc-submenu-toggle').hover()
+            menu = kind.locator(':scope > .dropdown-menu')
+            expect(menu).to_be_in_viewport(ratio=1)
+
+        menu.hover()
+        page.mouse.wheel(0, 5000)
+        paged = menu.locator(':scope > .dropdown-submenu')
+        expect(paged).to_be_in_viewport(ratio=1)
+        paged.locator(':scope > .sc-submenu-toggle').hover()
+        pages = paged.locator(':scope > .dropdown-menu')
+        expect(pages).to_be_in_viewport(ratio=1)
+        with page.expect_response(re.compile('/display-controller-assign/')):
+            pages.locator('.dropdown-item').first.click()
+        with EventDatabase(EVENT_ID) as database:
+            stored = database.get_stored_display_controller(controller.id)
+        assert stored is not None
+        assert stored.family_id == family.id
+
     def test_tapping_a_menu_on_a_destination_keeps_the_device_on_it(
         self,
         page: Page,
