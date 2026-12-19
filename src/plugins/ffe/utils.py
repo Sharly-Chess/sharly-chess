@@ -927,12 +927,6 @@ class FfePlayerPluginData(PluginData):
     league: str | None
     ffe_id: int | None = None
 
-    @property
-    def no_licence(self) -> PlayerFFELicence:
-        """The licence of a player without a licence number, which the
-        templates showing the licence fall back on."""
-        return PlayerFFELicence.NONE
-
     @classmethod
     def from_stored_value(cls, stored_value: dict[str, Any]) -> Self:
         return cls(
