@@ -20,6 +20,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from logging import Logger
 from threading import Event, Thread
+from time import monotonic
 from typing import ClassVar
 
 from text_unidecode import unidecode
@@ -50,6 +51,11 @@ LOOKUP_TIMEOUT_MS = 1000
 
 #: How often the addresses of the server are checked for changes.
 CHECK_INTERVAL_SECONDS = 15
+
+#: How often the name is announced again. The devices forget it after two
+#: minutes, and asking for it can take them long on the Wi-Fi networks that lose
+#: multicast packets.
+ANNOUNCE_INTERVAL_SECONDS = 30
 
 #: How long the server waits for the name to be withdrawn when it stops.
 STOP_TIMEOUT_SECONDS = 5
@@ -115,6 +121,17 @@ class _Responder:
             logger.debug('No local name on %s: %s', self.ip, e)
             return
         self.info = info
+
+    def announce(self) -> None:
+        """Reminds the devices of the name before they forget it."""
+        if not self.info:
+            return
+        try:
+            self.zeroconf.send(
+                self.zeroconf.generate_service_broadcast(self.info, None)
+            )
+        except Exception as e:
+            logger.debug('Announcing the local name on %s failed: %s', self.ip, e)
 
     def close(self) -> None:
         try:
@@ -203,6 +220,7 @@ class LocalHostName:
     @classmethod
     def _run(cls, port: int) -> None:
         advertised: tuple[list[str], str] | None = None
+        announced_at = 0.0
         try:
             while not cls._stopping.is_set():
                 # Tailscale does not carry the multicast queries.
@@ -217,6 +235,11 @@ class LocalHostName:
                 if wanted != advertised:
                     advertised = wanted
                     cls._advertise(*wanted, port)
+                    announced_at = monotonic()
+                elif monotonic() - announced_at >= ANNOUNCE_INTERVAL_SECONDS:
+                    for responder in cls._responders:
+                        responder.announce()
+                    announced_at = monotonic()
                 cls._wake.wait(CHECK_INTERVAL_SECONDS)
                 cls._wake.clear()
         except Exception:
