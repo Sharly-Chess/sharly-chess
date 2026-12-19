@@ -72,6 +72,7 @@ def test_a_page_reports_the_phases_of_a_slow_request(http: TestClient):
                 'total': 12000,
                 'queued': 0,
                 'before_request': 11500,
+                'lookup': 11400,
                 'connect': 0,
                 'server': 400,
                 'download': 100,
@@ -82,3 +83,4 @@ def test_a_page_reports_the_phases_of_a_slow_request(http: TestClient):
     args = warning.call_args.args
     assert '/view/screen/event/screen\\nforged line' in args
     assert 11500 in args
+    assert 11400 in args

@@ -394,6 +394,7 @@
         {% set refresh_timeout_ms = 8000 %}
         {% set reconnected = 'screen-refresh[' ~ refresh_conditions ~ '] from:body, ' %}
         {% if not request.query_params.get('preview') %}
+            {% include '/user/late_notice.html' %}
             <div
                 id="screen-live-update"
                 class="d-none"
