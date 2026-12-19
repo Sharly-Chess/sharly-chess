@@ -255,10 +255,18 @@
     class='',
     toggle_class='',
     toggle_attrs={},
-    menu_class=''
+    menu_class='',
+    scroll=false
 ) -%}
     {%- set items = caller() -%}
     {%- set merged = {'data-bs-toggle': 'dropdown', 'aria-expanded': 'false'} -%}
+    {%- if scroll -%}
+        {#- Placed without a transform, which would cut off the submenus. -#}
+        {%- do merged.update({'data-bs-popper-config': ({'modifiers': [
+            {'name': 'offset', 'options': {'offset': [0, 2]}},
+            {'name': 'computeStyles', 'options': {'gpuAcceleration': false}},
+        ]} | tojson | string | forceescape)}) -%}
+    {%- endif -%}
     {%- if icon_only %}{% do merged.update({'aria-label': label}) %}{% endif -%}
     {%- do merged.update(toggle_attrs) -%}
     {%- set toggle_classes = ['sc-btn-icon-only' if icon_only else 'dropdown-toggle'] + ([toggle_class] if toggle_class else []) -%}
@@ -269,7 +277,7 @@
                 class=toggle_classes | join(' '), attrs=merged,
             ) %}{% if not icon_only %}{{ label }}{% endif %}{% endcall %}
             {% if allowed %}
-                <ul class="dropdown-menu{% if align == 'end' %} dropdown-menu-end{% endif %}{% if menu_class %} {{ menu_class }}{% endif %}">
+                <ul class="dropdown-menu{% if align == 'end' %} dropdown-menu-end{% endif %}{% if scroll %} dropdown-menu-scroll{% endif %}{% if menu_class %} {{ menu_class }}{% endif %}">
                     {{ items }}
                 </ul>
             {% endif %}

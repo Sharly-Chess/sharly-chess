@@ -11611,6 +11611,9 @@ msgstr "Les compétiteurs ont été séparés."
 msgid "The configuration has been saved."
 msgstr "La configuration a été enregistrée."
 
+msgid "The contents of the archive are too large."
+msgstr "Le contenu de l'archive est trop volumineux."
+
 msgid "The criteria the standings are ranked on, as TRF26 acronyms, comma-separated."
 msgstr "Les critères du classement, en acronymes TRF26 séparés par des virgules."
 

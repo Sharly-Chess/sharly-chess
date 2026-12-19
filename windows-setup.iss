@@ -195,6 +195,19 @@ begin
   Result := IsDefenderActive;
 end;
 
+{ A path as a PowerShell string, in a command between double quotes: none of
+  the characters PowerShell takes for a single quote ends it. }
+function PowerShellString(Path: String): String;
+begin
+  StringChangeEx(Path, '"', '', True);
+  StringChangeEx(Path, '''', '''''', True);
+  StringChangeEx(Path, #$2018, #$2018#$2018, True);
+  StringChangeEx(Path, #$2019, #$2019#$2019, True);
+  StringChangeEx(Path, #$201A, #$201A#$201A, True);
+  StringChangeEx(Path, #$201B, #$201B#$201B, True);
+  Result := '''' + Path + '''';
+end;
+
 procedure AddDefenderPathException(Path: string);
 var
   ResultCode: Integer;
@@ -203,7 +216,7 @@ begin
   try
     Exec(
       'cmd.exe',
-      '/C powershell -Command "Add-MpPreference -ExclusionPath """'+ Path + '""" -Force"',
+      '/C powershell -Command "Add-MpPreference -ExclusionPath ' + PowerShellString(Path) + ' -Force"',
       '',
       SW_HIDE,
       ewWaitUntilTerminated,
@@ -218,14 +231,11 @@ function IsDefenderPathExcluded(Path: string): Boolean;
 var
   ResultCode: Integer;
   Output: TExecOutput;
-  QuotedPath: String;
 begin
   Result := False;
-  QuotedPath := Path;
-  StringChangeEx(QuotedPath, '''', '''''', True);
   if ExecAndCaptureOutput(
     'cmd.exe',
-    '/C powershell -Command "(Get-MpPreference).ExclusionPath -contains ''' + QuotedPath + '''"',
+    '/C powershell -Command "(Get-MpPreference).ExclusionPath -contains ' + PowerShellString(Path) + '"',
     '',
     SW_HIDE,
     ewWaitUntilTerminated,

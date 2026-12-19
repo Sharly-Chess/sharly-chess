@@ -11,8 +11,7 @@ on:
       - '*'
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 jobs:
 
@@ -27,7 +26,7 @@ jobs:
       # Get the current date to set the title of the release
       - name: Get current date
         id: date
-        uses: Kaven-Universe/github-action-current-date-time@v1
+        uses: Kaven-Universe/github-action-current-date-time@7c1d8465d1bfd7d35466d2ee82a8e460780561ae # v1.5.0
         with:
           format: "YYYY_MM_DD HH_mm_ss_SSS"
       - name: Checkout repository
@@ -84,11 +83,14 @@ jobs:
       - name: Set version variable
         id: version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          # The version is written in the commands of the next steps.
+          if ! [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid version."
+            exit 1
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Using version: ${VERSION}"
@@ -184,11 +186,14 @@ jobs:
       - name: Set version variable
         id: version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          # The version is written in the commands of the next steps.
+          if ! [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid version."
+            exit 1
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "BUILD_VERSION=${VERSION}" >> $GITHUB_ENV
@@ -282,6 +287,8 @@ jobs:
     name: Publish Linux Flatpak to GitHub Pages
     needs: [tests, export-sharly-chess-linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     concurrency:
       group: gh-pages-publish
       cancel-in-progress: false
@@ -290,18 +297,21 @@ jobs:
       # publish exit in seconds.
       - name: Set version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          # The version is written in the commands of the next steps.
+          if ! [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid version."
+            exit 1
           fi
           echo "VERSION=${VERSION}" >> $GITHUB_ENV
           # Publishing to the stable Flatpak repo hits every Flatpak user on
           # their next update, so it is reserved to the final X.Y.Z releases
           # pushed as a tag. Pre-releases (dev/a/b/rc) and manual runs build and
           # produce their bundle, but must not reach master.
-          if [ "${{ github.event_name }}" != "push" ]; then
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
             echo "SHOULD_PUBLISH=false" >> $GITHUB_ENV
             echo "::notice::Manual run; skipping gh-pages Flatpak publish."
           elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -450,7 +460,7 @@ jobs:
       # Get the current date to set the title of the release
       - name: Get current date
         id: date
-        uses: Kaven-Universe/github-action-current-date-time@v1
+        uses: Kaven-Universe/github-action-current-date-time@7c1d8465d1bfd7d35466d2ee82a8e460780561ae # v1.5.0
         with:
           format: "YYYY_MM_DD HH_mm_ss_SSS"
       - name: Checkout repository
@@ -505,11 +515,14 @@ jobs:
       - name: Set version variable
         id: version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          # The version is written in the commands of the next steps.
+          if ! [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid version."
+            exit 1
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Using version: ${VERSION}"
@@ -575,11 +588,14 @@ jobs:
       - name: Set version variable
         id: version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          # The version is written in the commands of the next steps.
+          if ! [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid version."
+            exit 1
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Using version: ${VERSION}"
@@ -687,20 +703,25 @@ jobs:
   create-release:
     needs: [tests, export-sharly-chess-windows, notarize-macos, export-sharly-chess-linux, publish-linux-flatpak]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Get current date
         id: date
-        uses: Kaven-Universe/github-action-current-date-time@v1
+        uses: Kaven-Universe/github-action-current-date-time@7c1d8465d1bfd7d35466d2ee82a8e460780561ae # v1.5.0
         with:
           format: "YYYY_MM_DD HH_mm_ss_SSS"
       - name: Set version variable
         id: version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ github.event.inputs.version }}"
-          else
-            VERSION="${{ github.ref_name }}"
+          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          # The version is written in the commands of the next steps.
+          if ! [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid version."
+            exit 1
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Using version: ${VERSION}"
@@ -736,7 +757,7 @@ jobs:
           cp export-linux/sharly-chess-${VERSION}-linux-x86_64/sharly-chess-${VERSION}-linux-x86_64.flatpak release-files/
           cp export-linux/sharly-chess-${VERSION}-linux-arm64/sharly-chess-${VERSION}-linux-arm64.flatpak release-files/
       - name: Create release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ steps.version.outputs.version }}
           name: "Version ${{ steps.version.outputs.version }} (${{ steps.date.outputs.year }}-${{ steps.date.outputs.month }}-${{ steps.date.outputs.day }})"

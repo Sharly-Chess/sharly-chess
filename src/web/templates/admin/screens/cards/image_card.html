@@ -9,7 +9,7 @@
         <div>
             <div
                 class="screen-image-thumbnail mt-1{% if data.background_blurred %} blurred-image-background{% endif %}"
-                style="background-color: {{ data.background_color }}; --screen-image: url('{{ data.image_url }}');"
+                style="background-color: {{ data.background_color }}; --screen-image: {{ data.css_image }};"
             ></div>
         </div>
     {% endif %}

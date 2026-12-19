@@ -101,7 +101,7 @@
 
                     {# The message shown by showErrorMessage(). #}
                     <template id="error-message-template" data-download-error="{{ _('The file could not be downloaded.') }}">
-                        {% with message='<span class="error-message-text"></span>', type='error', auto_remove=false %}
+                        {% with message='<span class="error-message-text"></span>'|safe, type='error', auto_remove=false %}
                             {% include '/common/alert.html' %}
                         {% endwith %}
                     </template>
@@ -225,20 +225,8 @@
                 // Allow style on any element
                 allowList['*'].push('style');
 
-                // Add iframe to the allowed elements
-                allowList['iframe'] = [
-                    'src',
-                    'srcdoc',
-                    'title',
-                    'width',
-                    'height',
-                    'style',
-                    'allow',
-                    'allowfullscreen',
-                    'frameborder',
-                    'sandbox',
-                    'referrerpolicy'
-                ];
+                // The page a frame shows is only loaded by showTooltipFrames()
+                allowList['iframe'] = ['data-srcdoc', 'title', 'width', 'height', 'style'];
 
                 bootstrap.Tooltip.Default.allowList = allowList;
             }

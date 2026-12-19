@@ -173,10 +173,10 @@
                 {% endif %}
             {% endcall %}
             {% call components.icon_text('bi-box-arrow-up-right', tag='div', class='' if item.organiser_home_page else 'text-secondary') %}
-                {% if item.organiser_home_page %}
+                {% if item.organiser_home_page and item.organiser_home_page.lower().startswith(('http://', 'https://')) %}
                     <a href="{{ item.organiser_home_page }}" target="_blank">{{ item.organiser_home_page }}</a>
                 {% else %}
-                    {{ _('No home page') }}
+                    {{ item.organiser_home_page or _('No home page') }}
                 {% endif %}
             {% endcall %}
         </section>

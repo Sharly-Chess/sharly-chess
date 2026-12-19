@@ -3361,7 +3361,7 @@ class ImageScreenType(ScreenType):
         assert screen.stored_screen is not None
         return {
             'image': screen.stored_screen.background_image,
-            'image_url': screen.background_url,
+            'css_image': screen.background_css_image,
             'background_color': screen.background_color,
             'background_color_default': not screen.stored_screen.background_color,
             'background_blurred': screen.stored_screen.background_blurred,

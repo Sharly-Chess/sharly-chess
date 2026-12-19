@@ -13,6 +13,7 @@
 - On Windows, the log file goes on being written when it reaches its maximum size while another program (OneDrive, an antivirus, an editor) holds it open: nothing was written to it any more until that program let go of it, and the file is now renamed once it can be (5.3.8)
 - The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 - The application refuses the requests a web page of another site sends to it from the browser of the administrator (5.3.8)
+- On Windows, the file of an update is compared with the published one before it is installed (5.3.8)
 
 ## Events
 
@@ -34,6 +35,7 @@
 - The players update window reminds that updating the players only updates their information, not their ratings, with a button opening the ratings update, so the ratings can be checked right after the player data is updated from a data source (5.3.0)
 - A player search lists the players of a compound last name with the players whose last name the search starts: "le her" lists LE HER first, where it came after every HER… and every first name starting with Her, and "her" lists LE HER with the first names starting with Her (5.3.3)
 - Fix 403 errors raised when arbiters have different access levels on tournaments (5.3.8)
+- A name or a note starting like a formula is written as text in the files exported for spreadsheets (5.3.8)
 
 ## Pairings
 
@@ -66,6 +68,8 @@
 - A result entered on a result-entry screen picked from a menu shown on a channel is recorded again: when the screen was not the first of the menu, the entry was sent to the first screen, refused, and the screen went blank (5.3.2)
 - The layout of a screen can be adjusted live: a gear button at the bottom left of the screen, shown to those allowed to manage the screens, opens controls to change the number of columns, the font size and the timer shown, the change following at once on every device showing the screen. In the edit windows of the screens, the layout fields (columns, font size, the fields of the players, results, standings, round-robin grid and image screens) are grouped in a Layout section, with the same controls, and a Live update switch shows the layout and the alert message on the screens as they are changed, before they are saved; closing the window without saving brings the stored layout back (5.3.2)
 - A screen can be turned into a paged screen, and a paged screen back into a screen on one page, from its edit window: the Pages switch, shown until now only when creating a screen, opens the form of the other kind filled with the values of the screen, and saving it replaces the screen, the rotators, the menus and the channels that showed it following the new one at the same address. A screen that shows several sets or specific boards cannot be paged, and the switch says why (5.3.3)
+- In the channels tab, the menu sending a screen to a channel tells which screens take entries ("Result entry", "Check-in") and which are "View only", as the other lists of screens do (5.3.8)
+- The menu sending a screen to a channel no longer runs off the window when the event has many screens: the screens set up for the channel are listed first, the others are in a submenu for each kind of screen, and a list taller than the window scrolls (5.3.8)
 
 ## Prizes
 

@@ -24,6 +24,9 @@ UPDATER_VERSION = Version('1')
 class VersionUpdater:
     LATEST_VERSION: Version | None = None
     LATEST_VERSION_SEARCHED_AT: datetime | None = None
+    # The SHA-256 of the file installing the latest version, as GitHub
+    # computed it when the file was published.
+    LATEST_VERSION_SHA256: str | None = None
 
     @classmethod
     def _get_github_releases(cls) -> list[dict[str, Any]] | None:
@@ -96,12 +99,17 @@ class VersionUpdater:
             assets_by_version[version] = entry.get('assets', [])
 
         for version in sorted(assets_by_version, reverse=True):
-            asset_names = [asset.get('name') for asset in assets_by_version[version]]
-            if cls.get_asset_name(version) not in asset_names:
+            assets_by_name = {
+                asset.get('name'): asset for asset in assets_by_version[version]
+            }
+            asset = assets_by_name.get(cls.get_asset_name(version))
+            if asset is None:
                 # Version not supported for direct update (possibly)
                 continue
             logger.info('Most recent release found: [%s].', str(version))
             cls.LATEST_VERSION = version
+            algorithm, _, digest = (asset.get('digest') or '').partition(':')
+            cls.LATEST_VERSION_SHA256 = digest if algorithm == 'sha256' else None
             break
         if cls.LATEST_VERSION == SHARLY_CHESS_VERSION:
             logger.info('Version [%s] is up to date.', str(SHARLY_CHESS_VERSION))
