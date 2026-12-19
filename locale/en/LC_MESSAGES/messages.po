@@ -2850,10 +2850,16 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Copied to the clipboard"
+msgstr ""
+
 msgid "Copy"
 msgstr ""
 
 msgid "Copy a schedule"
+msgstr ""
+
+msgid "Copy the address"
 msgstr ""
 
 msgid "Copy the category"
@@ -2866,6 +2872,9 @@ msgid "Copy to another prize bracket…"
 msgstr ""
 
 msgid "Copy to other tournaments…"
+msgstr ""
+
+msgid "Copy to the clipboard"
 msgstr ""
 
 msgid "Corners"
@@ -11552,6 +11561,9 @@ msgid "The board number the player will always be assigned to (use it for disabl
 msgstr ""
 
 msgid "The bonus for the top finisher, as a percentage of their ranking points. Lower places in the rewarded group get proportionally less."
+msgstr ""
+
+msgid "The browser did not allow the copy."
 msgstr ""
 
 msgid "The captain must belong to the team roster."
