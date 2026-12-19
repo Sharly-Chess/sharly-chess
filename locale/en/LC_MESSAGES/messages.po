@@ -4921,10 +4921,6 @@ msgid "Full-Point Bye (deprecated)"
 msgstr ""
 
 #, python-brace-format
-msgid "Full-Point Bye attributed to team [{team}]."
-msgstr ""
-
-#, python-brace-format
 msgid "Full-Point Bye given to {name}."
 msgstr ""
 
@@ -11868,9 +11864,6 @@ msgid "The lowest rating that a player should have for their expected score to b
 msgstr ""
 
 msgid "The main category is open to all the players."
-msgstr ""
-
-msgid "The manual match has been cleared."
 msgstr ""
 
 msgid "The manual tie-break has been reset."

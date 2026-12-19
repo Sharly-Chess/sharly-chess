@@ -4921,10 +4921,6 @@ msgid "Full-Point Bye (deprecated)"
 msgstr "Bye point entier (obsolète)"
 
 #, python-brace-format
-msgid "Full-Point Bye attributed to team [{team}]."
-msgstr "Bye à point entier attribué à l’équipe [{team}]"
-
-#, python-brace-format
 msgid "Full-Point Bye given to {name}."
 msgstr "Bye point entier attribué à {name}."
 
@@ -11871,9 +11867,6 @@ msgstr "Le classement le plus bas qu'un·e joueur·euse doit avoir pour que son 
 
 msgid "The main category is open to all the players."
 msgstr "La catégorie générale est ouverte à tou·tes les joueur·euses."
-
-msgid "The manual match has been cleared."
-msgstr "La correspondance manuelle a été effacée."
 
 msgid "The manual tie-break has been reset."
 msgstr "Le départage manuel a été réinitialisé."

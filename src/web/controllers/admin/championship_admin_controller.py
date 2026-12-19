@@ -1614,35 +1614,6 @@ class ChampionshipAdminController(BaseAdminController):
 
     @delete(
         path=(
-            '/championship/{championship_uniq_id:str}/override/'
-            '{event_uniq_id:str}/{tournament_id:int}/{competitor_id:int}'
-        ),
-        name='admin-championship-override-delete',
-        guards=[ActionGuard(AuthAction.MANAGE_EVENTS)],
-        status_code=HTTP_200_OK,
-    )
-    async def htmx_admin_championship_override_delete(
-        self,
-        request: HTMXRequest,
-        championship_uniq_id: FromPath[str],
-        event_uniq_id: FromPath[str],
-        tournament_id: FromPath[int],
-        competitor_id: FromPath[int],
-    ) -> Template:
-        championship = self._load_championship(championship_uniq_id)
-        if championship.competitor_type == ChampionshipCompetitorType.TEAM:
-            ChampionshipLoader().clear_team_override(
-                championship_uniq_id, event_uniq_id, tournament_id, competitor_id
-            )
-        else:
-            ChampionshipLoader().clear_player_override(
-                championship_uniq_id, event_uniq_id, tournament_id, competitor_id
-            )
-        Message.success(request, _('The manual match has been cleared.'))
-        return self._render(request, championship_uniq_id, 'competitors')
-
-    @delete(
-        path=(
             '/championship/{championship_uniq_id:str}/override-group/{group_key:str}'
         ),
         name='admin-championship-override-group-delete',
@@ -1902,29 +1873,6 @@ class ChampionshipAdminController(BaseAdminController):
             Message.error(request, _('Please select a valid score basis.'))
         else:
             Message.success(request, _('The team score basis has been saved.'))
-        return self._render(request, championship_uniq_id, 'configuration')
-
-    @post(
-        path='/championship/{championship_uniq_id:str}/age-category-base-date',
-        name='admin-championship-category-reference-update',
-        guards=[ActionGuard(AuthAction.MANAGE_EVENTS)],
-    )
-    async def htmx_admin_championship_category_reference_update(
-        self,
-        request: HTMXRequest,
-        championship_uniq_id: FromPath[str],
-        data: Annotated[
-            dict[str, str], Body(media_type=RequestEncodingType.URL_ENCODED)
-        ],
-    ) -> Template:
-        try:
-            base_date = WebContext.form_data_to_date(data, 'age_category_base_date')
-        except FormError as error:
-            Message.error(request, str(error))
-        else:
-            ChampionshipLoader().set_age_category_base_date(
-                championship_uniq_id, base_date
-            )
         return self._render(request, championship_uniq_id, 'configuration')
 
     @get(
