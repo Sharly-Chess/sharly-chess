@@ -904,10 +904,6 @@ class TournamentPlayer(Player):  # noqa: PLW1641
         return official_rating.value if official_rating else None
 
     @property
-    def national_rating_value(self) -> int | None:
-        return self.ratings[self.tournament.cadence].national
-
-    @property
     def fide_rating_coefficient(self) -> tuple[int, bool]:
         """Returns the player's coefficient (k), and whether it is a guess."""
         official_rating = self.official_rating

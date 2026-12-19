@@ -178,15 +178,6 @@ class TestTournamentPeriods:
             for round_nb in range(1, tournament.rounds + 1)
         )
 
-    def test_a_period_knows_the_month_of_the_list_it_is_played_on(self):
-        """A period is rated on the list in force when it starts, whatever
-        month it ends in."""
-        tournament = self._tournament(multi_period=True, first_rounds=[5])
-        second = tournament.periods[1]
-        assert second.start_date == datetime(2026, 11, 29).date()
-        assert second.stop_date == datetime(2026, 12, 13).date()
-        assert second.rating_month == datetime(2026, 11, 1).date()
-
     def test_a_period_keeps_its_ratings_when_its_boundary_moves(self):
         """Moving a cut re-bounds the period rather than replacing it, so
         what its players were prepared with — and what a report of it was

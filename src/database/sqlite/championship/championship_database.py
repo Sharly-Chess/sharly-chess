@@ -259,16 +259,6 @@ class ChampionshipDatabase(MigrationDatabase):
         )
         return stored_override
 
-    def delete_stored_player_override(
-        self, event_uniq_id: str, tournament_id: int, source_player_id: int
-    ) -> None:
-        self.execute(
-            'DELETE FROM `player_override` '
-            'WHERE `event_uniq_id` = ? AND `tournament_id` = ? '
-            'AND `source_player_id` = ?',
-            (event_uniq_id, tournament_id, source_player_id),
-        )
-
     def delete_stored_player_override_group(self, group_key: str) -> None:
         self.execute(
             'DELETE FROM `player_override` WHERE `group_key` = ?', (group_key,)
@@ -310,16 +300,6 @@ class ChampionshipDatabase(MigrationDatabase):
             ),
         )
         return stored_override
-
-    def delete_stored_team_override(
-        self, event_uniq_id: str, tournament_id: int, source_team_id: int
-    ) -> None:
-        self.execute(
-            'DELETE FROM `team_override` '
-            'WHERE `event_uniq_id` = ? AND `tournament_id` = ? '
-            'AND `source_team_id` = ?',
-            (event_uniq_id, tournament_id, source_team_id),
-        )
 
     def delete_stored_team_override_group(self, group_key: str) -> None:
         self.execute('DELETE FROM `team_override` WHERE `group_key` = ?', (group_key,))
@@ -484,32 +464,6 @@ class ChampionshipDatabase(MigrationDatabase):
         return [
             self._row_to_stored_championship_category(row) for row in self.fetchall()
         ]
-
-    def replace_stored_championship_categories(
-        self, stored_categories: list[StoredChampionshipCategory]
-    ) -> None:
-        """Replace categories and their criteria as one ordered config."""
-        self.execute('DELETE FROM `championship_category`')
-        for index, stored_category in enumerate(stored_categories):
-            self.execute(
-                'INSERT INTO `championship_category` (`name`, `index`) VALUES (?, ?)',
-                (stored_category.name, index),
-            )
-            category_id = self._last_inserted_id()
-            stored_category.id = category_id
-            for stored_criterion in stored_category.stored_criteria:
-                self.execute(
-                    'INSERT INTO `championship_criterion` ('
-                    '    `championship_category_id`, `type`, `options`'
-                    ') VALUES (?, ?, ?)',
-                    (
-                        category_id,
-                        stored_criterion.type,
-                        self.dump_to_json_database_field(stored_criterion.options, {}),
-                    ),
-                )
-                stored_criterion.id = self._last_inserted_id()
-                stored_criterion.championship_category_id = category_id
 
     def add_stored_championship_category(
         self, stored_category: StoredChampionshipCategory

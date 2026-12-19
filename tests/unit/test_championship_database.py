@@ -208,7 +208,7 @@ def test_categories_and_reference_date_round_trip(championship_id):
         )
     ]
     loader.set_age_category_base_date(championship_id, date(2025, 9, 1))
-    loader.set_championship_categories(championship_id, categories)
+    loader.add_championship_category(championship_id, categories[0])
 
     championship = loader.load_championship(championship_id)
     assert championship.age_category_base_date == date(2025, 9, 1)

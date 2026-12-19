@@ -16,7 +16,6 @@ import pytest
 
 from data.prohibited_pairings import (
     ProhibitedPairings,
-    expand_groups_to_pairs,
     resolve_soft_protect_rank,
 )
 from database.sqlite.event.event_store import StoredProhibitedPairingGroup
@@ -86,19 +85,6 @@ class TestResolveSoftProtectRank:
         assert protect_rank == 1  # only the single top member protected
         # 2 boundary probes + ~log2(64) bisection probes, not O(n).
         assert calls['n'] <= 10
-
-
-@pytest.mark.unit
-class TestExpandGroupsToPairs:
-    def test_pair_group_is_single_pair(self):
-        assert expand_groups_to_pairs([7, 9]) == [frozenset({7, 9})]
-
-    def test_triple_group_expands_to_three_pairs(self):
-        pairs = set(expand_groups_to_pairs([1, 2, 3]))
-        assert pairs == {frozenset({1, 2}), frozenset({1, 3}), frozenset({2, 3})}
-
-    def test_singleton_has_no_pairs(self):
-        assert expand_groups_to_pairs([42]) == []
 
 
 def _prohibited_pairings(

@@ -226,21 +226,6 @@ def supported_molter_recipe_team_counts() -> tuple[int, ...]:
         return ()
 
 
-def available_molter_recipe_rounds(
-    team_count: int, players_per_team: int
-) -> tuple[int, ...]:
-    """Round counts covered for an exact ``(N, P)`` recipe shape."""
-    if team_count > MAX_APP_MOLTER_TEAM_COUNT:
-        return ()
-    return tuple(
-        sorted(
-            rounds
-            for n, p, rounds in _recipe_cases()
-            if n == team_count and p == players_per_team
-        )
-    )
-
-
 def _colour_bits(case: _RecipeCase) -> list[bool]:
     return [
         bool(case.colour_bytes[index // 8] & (1 << (index % 8)))

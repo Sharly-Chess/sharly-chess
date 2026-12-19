@@ -315,18 +315,6 @@ class ChampionshipLoader:
                     )
                 )
 
-    def clear_player_override(
-        self,
-        championship_uniq_id: str,
-        event_uniq_id: str,
-        tournament_id: int,
-        source_player_id: int,
-    ) -> None:
-        with ChampionshipDatabase(championship_uniq_id, write=True) as database:
-            database.delete_stored_player_override(
-                event_uniq_id, tournament_id, source_player_id
-            )
-
     def clear_player_override_group(
         self, championship_uniq_id: str, group_key: str
     ) -> None:
@@ -458,24 +446,6 @@ class ChampionshipLoader:
                 raise ValueError('Team score basis only applies to a team championship')
             stored_championship.team_score_basis = score_basis
             database.update_stored_championship(stored_championship)
-
-    def set_championship_categories(
-        self,
-        championship_uniq_id: str,
-        categories: list[StoredChampionshipCategory],
-    ) -> None:
-        with ChampionshipDatabase(championship_uniq_id, write=True) as database:
-            if (
-                ChampionshipCompetitorType(
-                    database.load_stored_championship().competitor_type
-                )
-                == ChampionshipCompetitorType.TEAM
-                and categories
-            ):
-                raise ValueError(
-                    'Player-filter categories do not apply to a team championship'
-                )
-            database.replace_stored_championship_categories(categories)
 
     def add_championship_category(
         self,

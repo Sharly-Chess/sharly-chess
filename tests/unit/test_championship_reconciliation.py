@@ -139,21 +139,6 @@ def test_manual_merge_override_joins_mistyped_players(circuit):
     assert len(merged.participations) == 2
 
 
-def test_clearing_override_restores_auto_match(circuit):
-    loader = ChampionshipLoader()
-    players = loader.load_championship(circuit).players
-    rousseau = _player_by_last_name(players, 'Rousseau')
-    rousseu = _player_by_last_name(players, 'Rousseu')
-    ref_a, ref_b = _ref(rousseau.participations[0]), _ref(rousseu.participations[0])
-    loader.merge_players(circuit, [ref_a, ref_b], group_key='rousseau-pierre')
-
-    assert len(loader.load_championship(circuit).players) == 5
-
-    loader.clear_player_override(circuit, *ref_a)
-    loader.clear_player_override(circuit, *ref_b)
-    assert len(loader.load_championship(circuit).players) == 6
-
-
 def test_unmerge_clears_the_whole_manual_group(circuit):
     loader = ChampionshipLoader()
     players = loader.load_championship(circuit).players

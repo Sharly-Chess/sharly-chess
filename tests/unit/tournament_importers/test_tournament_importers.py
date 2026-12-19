@@ -119,7 +119,7 @@ class TournamentImporterTestCase(TestCase):
         self.assertEqual(player.federation.name, 'NOR')
         self.assertEqual(player.date_of_birth, date(year=1990, month=11, day=30))
 
-        self.assertEqual(player.national_rating_value, 2200)
+        self.assertEqual(player.ratings[player.tournament.cadence].national, 2200)
         ffe_data = FFEUtils.get_player_plugin_data(player)
         self.assertEqual(ffe_data.ffe_licence, PlayerFFELicence.A)
         self.assertEqual(player.national_id, 'D50113')
@@ -580,7 +580,7 @@ class TournamentImporterTestCase(TestCase):
         self.assertEqual(self.event.federation, 'FRA')
         player = tournament.tournament_players_by_pairing_number[1]
         self.assertEqual(player.fide_rating_value, 2000)
-        self.assertEqual(player.national_rating_value, 1750)
+        self.assertEqual(player.ratings[player.tournament.cadence].national, 1750)
         # The Belgian rating is discarded, and that is reported.
         self.assertEqual(len(features), 1, features)
         self.assertIn('FRA', features[0])

@@ -45,7 +45,10 @@ def test_the_expected_score_is_the_rating_table_s():
             first, second = mean + difference // 2, mean - difference // 2
             probabilities = game_probabilities(first, second)
             assert (
-                abs(probabilities.white_expected_score - expected_score(first, second))
+                abs(
+                    (probabilities.white_win + probabilities.draw / 2)
+                    - expected_score(first, second)
+                )
                 < 1e-9
             ), f'{first} against {second}'
 
@@ -58,7 +61,7 @@ def test_neither_colour_is_favoured():
     colours balance."""
     for rating in range(1400, 2601, 100):
         probabilities = game_probabilities(rating, rating)
-        assert abs(probabilities.white_expected_score - 0.5) < 1e-9
+        assert abs((probabilities.white_win + probabilities.draw / 2) - 0.5) < 1e-9
         assert abs(probabilities.white_win - probabilities.black_win) < 1e-9
 
 
@@ -70,7 +73,7 @@ def test_a_gulf_in_rating_leaves_the_weaker_side_nothing_but_draws():
     probabilities = game_probabilities(2200, 2600)
     assert probabilities.white_win == 0.0
     assert probabilities.draw == pytest.approx(2 * expected_score(2200, 2600))
-    assert probabilities.white_expected_score == pytest.approx(
+    assert (probabilities.white_win + probabilities.draw / 2) == pytest.approx(
         expected_score(2200, 2600)
     )
 

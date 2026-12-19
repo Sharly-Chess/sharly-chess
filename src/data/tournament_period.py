@@ -282,13 +282,6 @@ class TournamentPeriod:
         return (days := self.days) is not None and days > MAX_PERIOD_DAYS
 
     @property
-    def rating_month(self) -> date | None:
-        """The month of the rating list the period is played on: the one
-        in force when it starts."""
-        start_date = self.start_date
-        return start_date.replace(day=1) if start_date else None
-
-    @property
     def rounds_str(self) -> str:
         return rounds_str(self.first_round, self.last_round)
 
