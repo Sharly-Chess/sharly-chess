@@ -95,9 +95,7 @@ class SCESchoolCompetitionTestCase(TestCase):
         event = self._load_event()
         FRASchoolsUtils.add_event_school(event, FRASchool(name='École'), save=False)
         session = SCESession(event)
-        session._get_event_data = MagicMock(  # type: ignore[method-assign]
-            return_value=SITE_EVENT | site_values
-        )
+        session._get_event_data = MagicMock(return_value=SITE_EVENT | site_values)
         session.update_event_from_sce_event()
         self.event = self._load_event()
 
