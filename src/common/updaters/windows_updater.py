@@ -1,4 +1,5 @@
 import ctypes
+import hashlib
 import os
 from pathlib import Path
 
@@ -48,15 +49,20 @@ class WindowsUpdater:
             # Downloading bypassed in dev
             return True
         exe_path = cls.exe_path()
-        if exe_path.exists():
-            return True
+        # What a previous download left is never run: it may be incomplete.
+        exe_path.unlink(missing_ok=True)
+        expected_sha256 = VersionUpdater.LATEST_VERSION_SHA256
+        if not expected_sha256:
+            logger.error('The fingerprint of the update is unknown, not installed.')
+            return False
         url = VersionUpdater.get_asset_url(cls.latest_version())
         try:
             response = get(url, allow_redirects=True, timeout=5)
             response.raise_for_status()
-            with open(exe_path, 'wb') as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
+            if hashlib.sha256(response.content).hexdigest() != expected_sha256:
+                logger.error('The file of the update is not the published one.')
+                return False
+            exe_path.write_bytes(response.content)
             return True
         except RequestException as ex:
             logger.error('An error occurred while requesting GitHub.')

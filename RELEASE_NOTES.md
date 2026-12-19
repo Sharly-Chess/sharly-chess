@@ -13,6 +13,7 @@
 - On Windows, the log file goes on being written when it reaches its maximum size while another program (OneDrive, an antivirus, an editor) holds it open: nothing was written to it any more until that program let go of it, and the file is now renamed once it can be (5.3.8)
 - The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 - The application refuses the requests a web page of another site sends to it from the browser of the administrator (5.3.8)
+- On Windows, the file of an update is compared with the published one before it is installed (5.3.8)
 
 ## Events
 
