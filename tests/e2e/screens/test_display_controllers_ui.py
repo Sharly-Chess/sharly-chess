@@ -1,7 +1,7 @@
 import re
 
 import pytest
-from playwright.sync_api import APIRequestContext, Page, expect
+from playwright.sync_api import APIRequestContext, Page, Route, expect
 
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredTournament
@@ -286,6 +286,36 @@ class TestDisplayControllers:
         expect(refresher).to_have_attribute(
             'hx-get', f'{url}/2{showing}', timeout=20_000
         )
+
+    def test_a_refresh_left_unanswered_is_given_up_without_a_spinner(
+        self,
+        page: Page,
+        api_request_context: APIRequestContext,
+        tournament: StoredTournament,
+    ):
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Check-in',
+            ScreenType.CHECK_IN,
+            {'init_set_tournament_ids': [tournament.id]},
+        )
+        page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
+        page.evaluate(
+            "document.body.addEventListener('htmx:timeout',"
+            ' () => { window.refreshGivenUp = true; })'
+        )
+        held: list[Route] = []
+        page.route(f'**/view/screen/{EVENT_ID}/**', held.append)
+        refresher = page.locator('.screen-refresher')
+        expect(refresher).to_have_class(re.compile('htmx-request'), timeout=20_000)
+        expect(page.locator('#please-wait')).not_to_have_class(
+            re.compile('htmx-request')
+        )
+        page.wait_for_function('window.refreshGivenUp === true', timeout=20_000)
+        with page.expect_request(f'**/view/screen/{EVENT_ID}/**', timeout=20_000):
+            pass
+        page.unroute_all(behavior='ignoreErrors')
 
     def test_an_empty_tab_leads_to_the_guide(self, page: Page):
         page.goto(f'/event/{EVENT_ID}/rotators')

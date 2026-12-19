@@ -55,6 +55,38 @@ class ScreenEntityUserWebContext(EventUserWebContext, ABC):
     def screen(self) -> Screen:
         pass
 
+    @property
+    def screen_url(self) -> str:
+        """The address the screen shown is asked for again at. A page drawn
+        in answer to an entry comes from the address of the entry, which only
+        takes entries."""
+        request = self.request
+        if request.method == 'GET':
+            query = request.url.query
+            return f'{request.url.path}?{query}' if query else request.url.path
+        route_reverse = request.app.route_reverse
+        event_uniq_id = self.user_event.uniq_id
+        if self.display_controller:
+            url = route_reverse(
+                'user-display-controller',
+                event_uniq_id=event_uniq_id,
+                display_controller_id=self.display_controller.id,
+                rotator_screen_index=self.rotator_screen_index or 0,
+            )
+            return f'{url}?showing={self.display_controller.assignment_key}'
+        if self.menu:
+            return route_reverse(
+                'user-menu',
+                event_uniq_id=event_uniq_id,
+                menu_id=self.menu.id,
+                rotator_screen_index=self.rotator_screen_index or 0,
+            )
+        return route_reverse(
+            'user-screen',
+            event_uniq_id=event_uniq_id,
+            screen_uniq_id=self.screen.uniq_id,
+        )
+
     @cached_property
     def family(self) -> Family | None:
         if ':' in self.screen.uniq_id:
@@ -84,6 +116,7 @@ class ScreenEntityUserWebContext(EventUserWebContext, ABC):
             'rotator_screen_index': self.rotator_screen_index,
             'is_rotator': self.is_rotator,
             'screen': self.screen,
+            'screen_url': self.screen_url,
             'family': self.family,
             'display_controller': self.display_controller,
             'display_controller_query': (
