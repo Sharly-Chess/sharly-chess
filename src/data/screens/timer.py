@@ -167,12 +167,6 @@ class TimerHour:
         )
 
     @property
-    def has_custom_texts(self) -> bool:
-        return bool(
-            self.stored_timer_hour.text_before or self.stored_timer_hour.text_after
-        )
-
-    @property
     def timestamp_1(self) -> int:
         return self.timestamp - self.timer.delays[1] * 60 - self.timer.delays[2] * 60
 

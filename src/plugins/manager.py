@@ -68,13 +68,6 @@ class AppPluginManager(PluginManager):
             )
         return plugins_with_dependencies
 
-    def get_event_enablable_plugins(self, federation: str) -> list[Plugin]:
-        return [
-            plugin
-            for plugin in self.enabled_plugins
-            if plugin.can_be_enabled_for_event(federation)
-        ]
-
     @property
     def templates_paths(self) -> list[Path]:
         return [

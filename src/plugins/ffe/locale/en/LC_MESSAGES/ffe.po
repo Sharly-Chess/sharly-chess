@@ -118,9 +118,6 @@ msgstr ""
 msgid "Choose at least one league."
 msgstr ""
 
-msgid "Choose at least one licence type."
-msgstr ""
-
 msgid "Close"
 msgstr ""
 
@@ -427,9 +424,6 @@ msgid "Licence number"
 msgstr ""
 
 msgid "Licence type:"
-msgstr ""
-
-msgid "Licence types"
 msgstr ""
 
 msgid "Lowest own average rating"
@@ -886,9 +880,6 @@ msgid "Upload to the FFE site"
 msgstr ""
 
 msgid "Variation"
-msgstr ""
-
-msgid "Warning"
 msgstr ""
 
 msgid "When enabled, a fixed board number leaves its natural table empty and keeps the same board numbering as the FFE website. When disabled, tables are renumbered so that no table is left empty."

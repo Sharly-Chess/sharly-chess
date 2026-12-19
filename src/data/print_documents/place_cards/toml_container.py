@@ -158,40 +158,6 @@ class TOMLContainer:
     ) -> bool:
         return self.get_opt_bool(prop=prop, section=section, default=default) or False
 
-    def get_opt_int(
-        self,
-        prop: str,
-        *,
-        section: str = '',
-        default: int | None = None,
-    ) -> int | None:
-        value = self.get_value(prop=prop, section=section, default=default)
-        if value is None:
-            return None
-        if isinstance(value, int):
-            return value
-        try:
-            return int(value)
-        except ValueError:
-            assert prop is not None
-            logger.warning(
-                '[%s]: value [%s] not accepted for custom property [%s] (integer expected), defaults to [%s].',
-                self.toml_file.name,
-                value,
-                prop,
-                default,
-            )
-            return default
-
-    def get_int(
-        self,
-        prop: str,
-        *,
-        section: str = '',
-        default: int | None = None,
-    ) -> int:
-        return self.get_opt_int(prop=prop, section=section, default=default) or 0
-
     def get_opt_float(
         self,
         prop: str,

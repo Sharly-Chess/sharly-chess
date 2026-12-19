@@ -433,11 +433,6 @@ class PairingSystem[PV: PairingVariation](IdentifiableEntity, ABC):
         """ID of the container of the variation field in the form."""
         return f'{self.variation_field_id}_container'
 
-    @property
-    def tie_break_help_container_id(self) -> str:
-        """ID of the html element containing the tie-break help in the tournament form."""
-        return f'{self.id}_tie_break_help_container'
-
 
 class SwissPairingSystem(PairingSystem['SwissVariation']):
     @property

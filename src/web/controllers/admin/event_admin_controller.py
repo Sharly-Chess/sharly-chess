@@ -1,5 +1,3 @@
-from typing import Any
-
 from litestar import Response, get
 from litestar.params import FromPath
 from litestar.plugins.htmx import HTMXRequest
@@ -25,16 +23,6 @@ class EventAdminController(BaseEventAdminController):
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
     guards = [EventGuard()]  # noqa: RUF012
-
-    @classmethod
-    def _admin_event_render(
-        cls,
-        web_context: BaseEventAdminWebContext,
-        template_context: dict[str, Any] | None = None,
-    ) -> Template:
-        return cls._admin_base_event_render(
-            web_context.template_context | (template_context or {}),
-        )
 
     @get(
         path='/event/{event_uniq_id:str}',

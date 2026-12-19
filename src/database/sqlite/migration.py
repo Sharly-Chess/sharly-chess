@@ -127,12 +127,6 @@ class MigrationManager[T: MigrationDatabase](ABC):
         Field might not exist."""
         # TODO remove once all legacy migrations have been squashed
 
-    @property
-    def migration_modules(self) -> list[str]:
-        return [
-            self._get_migration_module_name(migration) for migration in self.migrations
-        ]
-
     @cached_property
     def migrations(self) -> list[str]:
         return sorted(

@@ -123,9 +123,6 @@ msgstr "Arbitre en chef (si différent·e) :"
 msgid "Choose at least one league."
 msgstr "Choisir au moins une ligue."
 
-msgid "Choose at least one licence type."
-msgstr "Choisir au moins un type de licence."
-
 msgid "Close"
 msgstr "Fermer"
 
@@ -433,9 +430,6 @@ msgstr "Numéro de licence"
 
 msgid "Licence type:"
 msgstr "Type de licence :"
-
-msgid "Licence types"
-msgstr "Types de licence"
 
 msgid "Lowest own average rating"
 msgstr "Plus faible moyenne Elo"
@@ -892,9 +886,6 @@ msgstr "Mettre en ligne sur le site de la FFE"
 
 msgid "Variation"
 msgstr "Variante"
-
-msgid "Warning"
-msgstr "Avertissement"
 
 msgid "When enabled, a fixed board number leaves its natural table empty and keeps the same board numbering as the FFE website. When disabled, tables are renumbered so that no table is left empty."
 msgstr "Lorsque cette option est activée, un échiquier fixe laisse sa table naturelle vide et conserve la même numérotation des échiquiers que le site web de la FFE. Lorsqu'elle est désactivée, les tables sont renumérotées afin qu'aucune table ne reste vide."

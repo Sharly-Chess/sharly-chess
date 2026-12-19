@@ -113,17 +113,6 @@ class PluginUtils:
                 return
 
     @classmethod
-    def replace_on_equals[T](
-        cls,
-        source_list: list[T],
-        element: T,
-        match_element: T,
-    ) -> None:
-        cls._replace_on_condition(
-            source_list, element, lambda elem: elem == match_element
-        )
-
-    @classmethod
     def replace_on_isinstance[T](
         cls,
         source_list: list[T],
@@ -278,9 +267,6 @@ class Plugin[PD: PluginData](IdentifiableEntity, ABC):
         supported = self.supported_event_types
         return supported is None or event_type in supported
 
-    def can_be_enabled_for_event(self, federation: str) -> bool:
-        return not self.federation or self.federation == federation
-
     @property
     def depends_on_plugins(self) -> list[Plugin]:
         """Lists of the dependencies as plugins."""
@@ -316,9 +302,6 @@ class Plugin[PD: PluginData](IdentifiableEntity, ABC):
         self, events_metadata: list[EventMetadata]
     ) -> list[EventMetadata]:
         return [event for event in events_metadata if self.id in event.enabled_plugins]
-
-    def used_by_events_count(self, events_metadata: list[EventMetadata]) -> int:
-        return len(self.used_by_events(events_metadata))
 
     @abstractmethod
     def used_by_stored_tournament(

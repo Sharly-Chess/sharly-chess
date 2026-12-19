@@ -1,5 +1,4 @@
 from collections.abc import Callable, Mapping
-from itertools import cycle
 from math import isfinite
 import re
 import sys
@@ -231,14 +230,6 @@ class WebContext:
         return data[field] in ('true', 'on')
 
     @staticmethod
-    def form_data_to_bool_or_none(
-        data: dict[str, str] | None, field: str
-    ) -> bool | None:
-        if data is None or not data.get(field, None):
-            return None
-        return data[field] in ('true', 'on')
-
-    @staticmethod
     def form_data_to_list_int(
         data: dict[str, str], field: str, empty_value: list[int] | None = None
     ) -> list[int]:
@@ -379,16 +370,6 @@ class WebContext:
         return {
             key: cls.value_to_form_data(value) for key, value in values_dict.items()
         }
-
-    @staticmethod
-    def value_to_datetime_form_data(value: float | datetime | None) -> str | None:
-        if value is None:
-            return ''
-        if isinstance(value, float):
-            return datetime.strftime(datetime.fromtimestamp(value), '%Y-%m-%d %H:%M')
-        if isinstance(value, datetime):
-            return datetime.strftime(value, '%Y-%m-%d %H:%M')
-        raise ValueError(f'unknown type for value [{value}]')
 
     @staticmethod
     def value_to_date_form_data(value: date | None) -> str:
@@ -566,15 +547,3 @@ class BaseController(Controller):
                 from web.session import SessionLocale
 
                 SessionLocale(request).set(locale)
-
-    @staticmethod
-    def get_cycler(items: list[str]) -> Callable[..., str]:
-        iter_ = cycle(items)
-
-        def cycler(reset: bool = False) -> str:
-            nonlocal iter_
-            if reset:
-                iter_ = cycle(items)
-            return next(iter_)
-
-        return cycler

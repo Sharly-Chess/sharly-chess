@@ -364,26 +364,6 @@ msgstr "%f à %l"
 msgid "%t (%f to %l)"
 msgstr "%t (%f à %l)"
 
-msgid "%t (by board)"
-msgstr "%t (par échiquier)"
-
-msgid "%t (by match)"
-msgstr "%t (par match)"
-
-msgid "%t (by player)"
-msgstr "%t (par ordre alpha.)"
-
-msgid "%t (check-in)"
-msgstr "%t (check-in)"
-
-#, python-format
-msgid "%t [Boards %f-%l]"
-msgstr "%t [Éch. %f-%l]"
-
-#, python-format
-msgid "%t [Matches %f-%l]"
-msgstr "%t [Matchs %f-%l]"
-
 msgid "%t crosstable"
 msgstr "Grille américaine %t"
 
@@ -2127,9 +2107,6 @@ msgstr "Par performance moyenne"
 msgid "By best single-round performance"
 msgstr "Par meilleure performance sur une ronde"
 
-msgid "By board"
-msgstr "Par échiquier"
-
 msgid "By default, other devices can only interact with public screens. This tab allows you to configure this behavior."
 msgstr "Par défaut, les autres appareils ne peuvent qu'interagir avec les écrans publics. Cet onglet vous permet de configurer ce comportement."
 
@@ -2153,9 +2130,6 @@ msgstr "Par premier / dernier numéro d'échiquier"
 msgid "By first / last pairing (fixed boards keep their pairing position)"
 msgstr "Par premier / dernier appariement (les échiquiers fixes gardent leur position d'appariement)"
 
-msgid "By match"
-msgstr "Par match"
-
 msgid "By number of groups (balanced player counts)"
 msgstr "Par nombre de groupes (effectifs équilibrés)"
 
@@ -2164,9 +2138,6 @@ msgstr "Par numéro d'appariement"
 
 msgid "By pairing number, every player keeps their row and column all through the tournament; by rank, the leaders come first."
 msgstr "Par numéro d'appariement, chaque joueur·euse garde sa ligne et sa colonne pendant tout le tournoi ; par classement, les premier·ères viennent en tête."
-
-msgid "By player"
-msgstr "Par ordre alpha."
 
 msgid "By rank"
 msgstr "Par classement"
@@ -3175,10 +3146,6 @@ msgstr "Grille américaine"
 #, python-format
 msgid "Crosstable %f to %l"
 msgstr "Grille américaine %f à %l"
-
-#, python-format
-msgid "Crosstable %f-%l"
-msgstr "Grille américaine %f-%l"
 
 #, python-brace-format
 msgid "Crosstable after round #{round}"
@@ -4543,9 +4510,6 @@ msgstr "Confrontation directe étendue"
 
 msgid "Extended Sonneborn-Berger"
 msgstr "Sonneborn-Berger étendu"
-
-msgid "Extracting…"
-msgstr "Extraction…"
 
 msgctxt "short name for rating type FIDE"
 msgid "F"
@@ -8033,9 +7997,6 @@ msgstr "NOM JOUEUR·EUSE"
 msgid "Padding"
 msgstr "Marge"
 
-msgid "Page break between matches (one match per page)."
-msgstr "Saut de page entre les matchs (un match par page)."
-
 #, python-brace-format
 msgid "Page {page} of [{family}] has been sent to channel [{display_controller}]."
 msgstr "La page {page} de [{family}] a été envoyée au canal [{display_controller}]."
@@ -9357,10 +9318,6 @@ msgstr "Classement"
 #, python-format
 msgid "Ranking %f to %l"
 msgstr "Classement %f à %l"
-
-#, python-format
-msgid "Ranking %f-%l"
-msgstr "Classement %f-%l"
 
 #, python-format
 msgid "Ranking after round #%(round)d"

@@ -519,9 +519,5 @@ class PlayerDatasheetColumnHandler:
         return columns
 
     @property
-    def import_columns(self) -> Collection[DatasheetColumn]:
-        return [column for column in self.columns if not column.export_only]
-
-    @property
     def export_columns(self) -> Collection[DatasheetColumn]:
         return [column for column in self.columns if not column.import_only]

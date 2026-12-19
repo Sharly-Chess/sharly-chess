@@ -1,4 +1,3 @@
-import itertools
 import logging
 import math
 from datetime import date, datetime
@@ -255,13 +254,6 @@ class PrintDocument(OptionHandler[PrintOption], ABC):
         if player_id := self._get_option(OptionalPlayerPrintOption).value:
             return self.tournament.tournament_players_by_id[player_id]
         return None
-
-    @cached_property
-    def optional_players(self) -> list[TournamentPlayer]:
-        return [
-            self.tournament.tournament_players_by_id[player_id]
-            for player_id in self._get_option(OptionalPlayersPrintOption).value
-        ]
 
     @property
     def subtitle(self) -> str:
@@ -1451,15 +1443,6 @@ class RoundRobinGridPrintDocument(PrintDocument):
             for seat, grid_id in self.grid_id_by_seat.items()
             if self._seat_dropped(seat)
         }
-
-    def grid_results_points(self, results: list[list[Result | None]]) -> str:
-        return Utils.points_str(
-            sum(
-                result.points(self.tournament.point_values)
-                for result in itertools.chain.from_iterable(results)
-                if result is not None
-            )
-        )
 
     def build_result_grid(self) -> dict[int, list[list[Result | None]]]:
         """Build the results of each seat in a grid format ordered by the
@@ -3365,13 +3348,6 @@ class TournamentNormsSummaryPrintDocument(PrintDocument):
         """Order forecast rows per the arbiter's sort choice. Unpaired
         (board-less) players sink to the bottom of a table-number sort."""
 
-        def _highest_norm_key(entry: dict[str, Any]) -> tuple:
-            highest_norm = max(
-                entry['requirements'].keys(),
-                key=lambda tn: tn.player_title.sort_index,
-            )
-            return cast(tuple[Any, ...], -highest_norm.player_title.sort_index)
-
         if sort_mode == 'name':
             candidates.sort(key=lambda e: e['player'].name_sort_key)
         elif sort_mode == 'table':
@@ -3629,10 +3605,6 @@ class IndividuelTeamRankingPrintDocument(PrintDocument, ABC):
     def youngest_team_last_tie_break(self) -> bool:
         """Returns True to use the age as the last tie-break (youngest wins)."""
         return False
-
-    @property
-    def team_type_table_header(self) -> str:
-        return self.team_type.overall_table_header
 
     def _extract_team_from_pool(
         self,

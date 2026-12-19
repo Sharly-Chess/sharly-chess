@@ -66,33 +66,6 @@ class StrSessionVariable(SessionVariable[str], ABC):
         return ''
 
 
-class ListSessionVariable[T](SessionVariable[list[T]], ABC):
-    @property
-    def default_value(self) -> list[T]:
-        return []
-
-
-class WrapperListSessionVariable[T](ListSessionVariable[T], ABC):
-    @abstractmethod
-    def from_session_value(self, value: Any) -> T:
-        """Initialize an object of type T from the session value."""
-
-    @abstractmethod
-    def to_session_value(self, element: T) -> Any:
-        """Get the value stored in the session for an element."""
-
-    def get(self) -> list[T]:
-        return [
-            self.from_session_value(value)
-            for value in self.request.session.get(self.key, self.default_value)
-        ]
-
-    def set(self, value: list[T]) -> None:
-        self.request.session[self.key] = [
-            self.to_session_value(element) for element in value
-        ]
-
-
 class SubKeySessionVariable[T](SessionVariable[T], ABC):
     def __init__(self, request: HTMXRequest, sub_key: str):
         super().__init__(request)
@@ -319,12 +292,6 @@ class SessionTimersAddOtherActive(BoolSessionVariable):
     @property
     def key(self) -> str:
         return 'timers_add_other_active'
-
-
-class SessionTournamentCriteriaAddOtherActive(BoolSessionVariable):
-    @property
-    def key(self) -> str:
-        return 'tournament_criteria_add_other_active'
 
 
 class SessionTieBreakAddOtherActive(BoolSessionVariable):

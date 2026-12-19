@@ -364,26 +364,6 @@ msgstr ""
 msgid "%t (%f to %l)"
 msgstr ""
 
-msgid "%t (by board)"
-msgstr ""
-
-msgid "%t (by match)"
-msgstr ""
-
-msgid "%t (by player)"
-msgstr ""
-
-msgid "%t (check-in)"
-msgstr ""
-
-#, python-format
-msgid "%t [Boards %f-%l]"
-msgstr ""
-
-#, python-format
-msgid "%t [Matches %f-%l]"
-msgstr ""
-
 msgid "%t crosstable"
 msgstr ""
 
@@ -2127,9 +2107,6 @@ msgstr ""
 msgid "By best single-round performance"
 msgstr ""
 
-msgid "By board"
-msgstr ""
-
 msgid "By default, other devices can only interact with public screens. This tab allows you to configure this behavior."
 msgstr ""
 
@@ -2153,9 +2130,6 @@ msgstr ""
 msgid "By first / last pairing (fixed boards keep their pairing position)"
 msgstr ""
 
-msgid "By match"
-msgstr ""
-
 msgid "By number of groups (balanced player counts)"
 msgstr ""
 
@@ -2163,9 +2137,6 @@ msgid "By pairing number"
 msgstr ""
 
 msgid "By pairing number, every player keeps their row and column all through the tournament; by rank, the leaders come first."
-msgstr ""
-
-msgid "By player"
 msgstr ""
 
 msgid "By rank"
@@ -3174,10 +3145,6 @@ msgstr ""
 
 #, python-format
 msgid "Crosstable %f to %l"
-msgstr ""
-
-#, python-format
-msgid "Crosstable %f-%l"
 msgstr ""
 
 #, python-brace-format
@@ -4542,9 +4509,6 @@ msgid "Extended Direct Encounter"
 msgstr ""
 
 msgid "Extended Sonneborn-Berger"
-msgstr ""
-
-msgid "Extracting…"
 msgstr ""
 
 msgctxt "short name for rating type FIDE"
@@ -8031,9 +7995,6 @@ msgstr ""
 msgid "Padding"
 msgstr ""
 
-msgid "Page break between matches (one match per page)."
-msgstr ""
-
 #, python-brace-format
 msgid "Page {page} of [{family}] has been sent to channel [{display_controller}]."
 msgstr ""
@@ -9354,10 +9315,6 @@ msgstr ""
 
 #, python-format
 msgid "Ranking %f to %l"
-msgstr ""
-
-#, python-format
-msgid "Ranking %f-%l"
 msgstr ""
 
 #, python-format

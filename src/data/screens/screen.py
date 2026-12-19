@@ -259,72 +259,6 @@ class Screen:
             return self.family.menu_text
         return None
 
-    @staticmethod
-    def default_boards_screen_menu_text(
-        single_tournament: bool, first_last: bool, team_matches: bool = False
-    ) -> str:
-        if team_matches:
-            if single_tournament:
-                if first_last:
-                    return _('Matches %f-%l')
-                return _('By match')
-            if first_last:
-                return _('%t [Matches %f-%l]')
-            return _('%t (by match)')
-        if single_tournament:
-            if first_last:
-                return _('Boards %f-%l')
-            return _('By board')
-        if first_last:
-            return _('%t [Boards %f-%l]')
-        return _('%t (by board)')
-
-    @staticmethod
-    def default_players_screen_menu_text(
-        single_tournament: bool, first_last: bool
-    ) -> str:
-        if single_tournament:
-            if first_last:
-                return '%f-%l'
-            return _('By player')
-        if first_last:
-            return '%t [%f-%l]'
-        return _('%t (by player)')
-
-    @staticmethod
-    def default_check_in_screen_menu_text(
-        single_tournament: bool, first_last: bool
-    ) -> str:
-        if single_tournament:
-            if first_last:
-                return '%f-%l'
-            return _('Check-in')
-        if first_last:
-            return '%t [%f-%l]'
-        return _('%t (check-in)')
-
-    @staticmethod
-    def default_ranking_screen_menu_text(
-        single_tournament: bool,
-        first_last: bool,
-        crosstable: bool,
-    ) -> str:
-        if single_tournament:
-            if first_last:
-                if crosstable:
-                    return _('Crosstable %f-%l')
-                return _('Ranking %f-%l')
-            if crosstable:
-                return _('Crosstable')
-            return _('Ranking')
-        if first_last:
-            if crosstable:
-                return '%t crosstable [%f-%l]'
-            return '%t ranking [%f-%l]'
-        if crosstable:
-            return '%t crosstable'
-        return _('%t ranking')
-
     def _resolve_menu_label(self, template: str) -> str:
         """Substitute %t (the subject), %f/%l (this screen's first/last, with
         abbreviated player names) and %r (the first–last range) in a menu
@@ -384,10 +318,6 @@ class Screen:
         with EventDatabase(self.event.uniq_id, True) as database:
             database.set_stored_screen_timer_id(self.id, timer_id)
         self.stored_screen.timer_id = timer_id
-
-    @cached_property
-    def screen_sets_by_uniq_id(self) -> dict[str, ScreenSet]:
-        return {screen_set.uniq_id: screen_set for screen_set in self.screen_sets}
 
     @cached_property
     def sorted_screen_sets(self) -> list[ScreenSet]:

@@ -391,9 +391,5 @@ class CoreMapper[OuterType: Hashable, CoreType](ABC):
         )
 
     @classmethod
-    def core_objects(cls) -> Collection[CoreType]:
-        return cls._core_object_by_outer_value().values()
-
-    @classmethod
     def outer_values(cls) -> Collection[OuterType]:
         return cls._core_object_by_outer_value().keys()
