@@ -22,7 +22,6 @@ from data.championship.scoring import (
     ScoringContext,
     TotalPointsRule,
     rank_competitors,
-    rank_players,
 )
 
 
@@ -98,6 +97,11 @@ def order(groups):
         group[0].last_name if len(group) == 1 else [p.last_name for p in group]
         for group in groups
     ]
+
+
+def rank_players(players, rules):
+    """Ranks the players with the rules, as the standings do."""
+    return rank_competitors([*players], rules)
 
 
 def test_wins_and_encounters_count_the_ranked_rounds_only():

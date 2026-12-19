@@ -1891,52 +1891,6 @@ class TestForecasterCanForecastRound:
         assert not forecaster.can_forecast_round(9)
 
 
-class TestForecasterMinimumRequiredResult:
-    """`minimum_required_result` returns the cheapest outcome (LOSS, DRAW,
-    WIN, or None) achieving a norm."""
-
-    def _strong_field_player(
-        self, ratings_and_results, last_round_opp, last_round_rounds=9
-    ):
-        """Build a forecaster for a player who has played `ratings_and_results`
-        and faces `last_round_opp` in the last round (unentered)."""
-        opps = [
-            _gm(i, rating=r, federation=fed)
-            for i, (r, fed, _res) in enumerate(ratings_and_results, start=1)
-        ]
-        pairings = {
-            i: (opps[i - 1], res)
-            for i, (_r, _fed, res) in enumerate(ratings_and_results, start=1)
-        }
-        pairings[last_round_rounds] = (last_round_opp, Result.NO_RESULT)
-        return _forecaster_with_pairings(rounds=last_round_rounds, pairings=pairings)
-
-    def test_any_outcome_works_when_player_already_secured(self):
-        """8 wins against strong GMs going into R9 — Rp is way above 2600
-        no matter what R9 does."""
-        # Avg with 9 GMs at 2400 + 1 GM opp at 2400 = 2400. With 8 wins,
-        # any R9 outcome: score 8.0/9 = 0.889 → dp 351 → Rp 2751 (LOSS).
-        ratings_and_results = [
-            (2400, fed, Result.WIN)
-            for fed in ('USA', 'GER', 'ESP', 'ITA', 'NED', 'POL', 'RUS', 'AZE')
-        ]
-        last_opp = _gm(99, rating=2400, federation='IND')
-        forecaster = self._strong_field_player(ratings_and_results, last_opp)
-        # Even LOSS achieves the GM norm.
-        assert forecaster.minimum_required_result(9, TitleNorm.GM) == Result.LOSS
-
-    def test_returns_none_when_no_outcome_achieves(self):
-        """Weak field + losses — no R9 outcome saves it."""
-        ratings_and_results = [
-            (1900, fed, Result.LOSS)
-            for fed in ('USA', 'USA', 'USA', 'USA', 'USA', 'USA', 'USA', 'USA')
-        ]
-        last_opp = _gm(99, rating=1900, federation='USA')
-        forecaster = self._strong_field_player(ratings_and_results, last_opp)
-        # Way too few foreign feds + Ra too low — none of W/D/L can rescue.
-        assert forecaster.minimum_required_result(9, TitleNorm.GM) is None
-
-
 class TestForecasterChaseableNorms:
     """`chaseable_norms` filters out norms ≤ current title and unreachable
     ones, returning ForecastRequirement (minimum_outcome + play_required)."""

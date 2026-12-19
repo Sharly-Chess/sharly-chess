@@ -131,22 +131,6 @@ class TitleNormForecaster:
             out[outcome] = results
         return out
 
-    def minimum_required_result(
-        self,
-        round_: int,
-        tn: TitleNorm,
-    ) -> Result | None:
-        """The cheapest result in `round_` that achieves `tn`. Returns:
-        - LOSS  ⇒ the norm is achieved regardless of outcome ("any").
-        - DRAW  ⇒ draw suffices.
-        - WIN   ⇒ only a win achieves it.
-        - None  ⇒ the norm is unachievable from any outcome."""
-        forecast = self.forecast_round(round_)
-        for outcome in _FORECAST_OUTCOMES:
-            if forecast[outcome][tn].is_met:
-                return outcome
-        return None
-
     def chaseable_norms(self, round_: int) -> dict[TitleNorm, ForecastRequirement]:
         """All norms within reach via at least one outcome, mapped to a
         `ForecastRequirement` describing the minimum result and whether

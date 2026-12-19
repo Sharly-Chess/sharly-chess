@@ -7,7 +7,6 @@ from data.pairings.molter import MolterPairingSystem
 from data.pairings.molter import MolterEngine
 from data.tournament import Tournament
 from data.pairings.molter_recipes import (
-    available_molter_recipe_rounds,
     get_molter_recipe_table,
     iter_molter_recipe_tables,
     supported_molter_recipe_team_counts,
@@ -24,10 +23,6 @@ def as_tournament(double: SimpleNamespace) -> Tournament:
 def test_molter_recipe_resource_declares_supported_range() -> None:
     assert supported_molter_recipe_team_counts() == tuple(range(3, 26))
     assert MolterPairingSystem().supported_team_counts() == tuple(range(3, 26))
-    assert available_molter_recipe_rounds(15, 12) == tuple(range(1, 15))
-    assert available_molter_recipe_rounds(20, 12) == tuple(range(1, 20))
-    assert available_molter_recipe_rounds(25, 12) == tuple(range(1, 25))
-    assert available_molter_recipe_rounds(26, 12) == ()
 
 
 def test_molter_recipe_table_replays_and_validates() -> None:

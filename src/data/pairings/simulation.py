@@ -86,10 +86,6 @@ class GameProbabilities:
     draw: float
     black_win: float
 
-    @property
-    def white_expected_score(self) -> float:
-        return self.white_win + self.draw / 2
-
 
 def draw_rate(white_rating: int, black_rating: int) -> float:
     """How often a game between these two ratings is drawn."""

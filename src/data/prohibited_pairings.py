@@ -8,7 +8,7 @@ groups), so the dimension type itself lives in :mod:`data.pairing_dimensions`.
 """
 
 from data.journal import JournalAction
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
@@ -86,19 +86,6 @@ def resolve_soft_protect_rank(
         else:
             high = mid - 1
     return best, False
-
-
-def expand_groups_to_pairs(
-    member_ids: Iterable[int],
-) -> list[frozenset[int]]:
-    """Every unordered pair within a prohibited group (a group of N members
-    forbids all N·(N−1)/2 internal pairings)."""
-    members = list(member_ids)
-    return [
-        frozenset((members[i], members[j]))
-        for i in range(len(members))
-        for j in range(i + 1, len(members))
-    ]
 
 
 class ProhibitedPairings:
