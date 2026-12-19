@@ -1108,6 +1108,28 @@ body:has(#screen-control-panel) .alert-message {
 }
 
 /* Over a screen showing made-up data while it is being set up. */
+/* Out of the way of the screen, which is still there to read. */
+.late-notice {
+    position: fixed;
+    top: .5rem;
+    left: 50%;
+    z-index: 1050;
+    display: none;
+    align-items: center;
+    gap: .5rem;
+    transform: translateX(-50%);
+    padding: .3rem 1rem;
+    border-radius: 1rem;
+    background-color: #FFC425;
+    color: #101418;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .25);
+    pointer-events: none;
+}
+html.screen-late .late-notice {
+    display: flex;
+}
 .fake-data-notice {
     position: fixed;
     top: 50%;

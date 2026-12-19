@@ -50,7 +50,9 @@ logger: Logger = get_logger()
 @dataclass
 class SlowRequestReport:
     """The phases of a request a page found slow, in milliseconds, as the
-    browser timed them."""
+    browser timed them. The looking up of the name of the server and the
+    connection are parts of what comes before the request. A screen also
+    reports how many refreshes it gave up before one was answered."""
 
     url: str
     kind: str
@@ -61,6 +63,8 @@ class SlowRequestReport:
     server: float
     download: float
     transfer_size: int
+    lookup: float = 0
+    given_up: int = 0
 
 
 class IndexController(BaseController):
@@ -315,18 +319,20 @@ class IndexController(BaseController):
         client = request.client.host if request.client else '?'
         logger.warning(
             'SLOW client=%s kind=%s url=%s total=%.0fms queued=%.0fms '
-            'before_request=%.0fms connect=%.0fms server=%.0fms download=%.0fms '
-            'transfer_size=%d',
+            'before_request=%.0fms lookup=%.0fms connect=%.0fms server=%.0fms '
+            'download=%.0fms transfer_size=%d given_up=%d',
             client,
             data.kind[:40].encode('unicode_escape').decode(),
             data.url[:300].encode('unicode_escape').decode(),
             data.total,
             data.queued,
             data.before_request,
+            data.lookup,
             data.connect,
             data.server,
             data.download,
             data.transfer_size,
+            data.given_up,
         )
 
     @get('/.well-known/appspecific/com.chrome.devtools.json')

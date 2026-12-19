@@ -14101,6 +14101,9 @@ msgctxt "short name for Woman International Master"
 msgid "WIM"
 msgstr ""
 
+msgid "Waiting for the server…"
+msgstr ""
+
 msgid "Wales"
 msgstr ""
 

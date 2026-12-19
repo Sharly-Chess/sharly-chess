@@ -1091,6 +1091,7 @@ function reportSlowRequest(entry) {
             total: entry.duration,
             queued: phase(entry.fetchStart, entry.startTime),
             before_request: phase(requestStart, entry.fetchStart),
+            lookup: phase(entry.domainLookupEnd, entry.domainLookupStart),
             connect: phase(entry.connectEnd, entry.connectStart),
             server: phase(responseStart, requestStart),
             download: phase(entry.responseEnd, responseStart),
@@ -1098,6 +1099,49 @@ function reportSlowRequest(entry) {
         }),
     }).catch(() => {});
 }
+
+// A screen says so while its refreshes are left unanswered, rather than pass for
+// up to date. The browsers do not all time the requests that were given up, so
+// the first refresh answered afterwards reports them.
+let refreshesGivenUp = 0;
+let refreshesGivenUpSince = 0;
+
+function onRefreshGivenUp(event) {
+    if (!event.detail.elt.classList?.contains('refresher')) {
+        return;
+    }
+    if (refreshesGivenUp === 0) {
+        refreshesGivenUpSince = performance.now();
+    }
+    refreshesGivenUp += 1;
+    document.documentElement.classList.add('screen-late');
+}
+
+document.addEventListener('htmx:timeout', onRefreshGivenUp);
+document.addEventListener('htmx:sendError', onRefreshGivenUp);
+document.addEventListener('htmx:beforeOnLoad', (event) => {
+    if (refreshesGivenUp === 0 || !event.detail.elt.classList?.contains('refresher')) {
+        return;
+    }
+    document.documentElement.classList.remove('screen-late');
+    fetch('/slow-request', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            url: window.location.pathname,
+            kind: 'refreshes-given-up',
+            total: performance.now() - refreshesGivenUpSince,
+            queued: 0,
+            before_request: 0,
+            connect: 0,
+            server: 0,
+            download: 0,
+            transfer_size: 0,
+            given_up: refreshesGivenUp,
+        }),
+    }).catch(() => {});
+    refreshesGivenUp = 0;
+});
 
 if (window.PerformanceObserver && !window.slowRequestObserver) {
     const reportSlowEntries = (entries) => entries

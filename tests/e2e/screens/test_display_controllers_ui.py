@@ -287,7 +287,7 @@ class TestDisplayControllers:
             'hx-get', f'{url}/2{showing}', timeout=20_000
         )
 
-    def test_a_refresh_left_unanswered_is_given_up_without_a_spinner(
+    def test_a_refresh_left_unanswered_is_given_up_and_said_on_the_screen(
         self,
         page: Page,
         api_request_context: APIRequestContext,
@@ -312,10 +312,19 @@ class TestDisplayControllers:
         expect(page.locator('#please-wait')).not_to_have_class(
             re.compile('htmx-request')
         )
+        notice = page.get_by_test_id('late-notice')
+        expect(notice).to_be_hidden()
         page.wait_for_function('window.refreshGivenUp === true', timeout=20_000)
+        expect(notice).to_be_visible()
         with page.expect_request(f'**/view/screen/{EVENT_ID}/**', timeout=20_000):
             pass
-        page.unroute_all(behavior='ignoreErrors')
+        with page.expect_request(
+            lambda request: 'refreshes-given-up' in (request.post_data or ''),
+            timeout=20_000,
+        ) as report:
+            page.unroute_all(behavior='ignoreErrors')
+        assert report.value.post_data_json['given_up'] >= 1
+        expect(notice).to_be_hidden()
 
     def test_an_empty_tab_leads_to_the_guide(self, page: Page):
         page.goto(f'/event/{EVENT_ID}/rotators')
