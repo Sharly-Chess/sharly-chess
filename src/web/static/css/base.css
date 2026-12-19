@@ -2054,9 +2054,15 @@ body[data-sc-interface=admin] .htmx-indicator {
     color: var(--bs-dropdown-link-color);
     background-color: transparent;
 }
+/* Placed by `positionDropdownSubmenu`, in the window rather than in the menu it
+   opens from, which would cut it off when scrolling. */
 .dropdown-submenu > .dropdown-menu {
-    left: 100%;
-    margin-top: -37px;
+    position: fixed;
+    margin: 0;
+}
+.dropdown-menu-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .dropdown-submenu:hover > .dropdown-menu {
     display: block !important;
@@ -2074,10 +2080,6 @@ body[data-sc-interface=admin] .htmx-indicator {
 .dropdown-submenu.dropdown-submenu-flip-left > .dropdown-menu::before {
     right: auto;
     left: 100%;
-}
-.dropdown-submenu.dropdown-submenu-flip-left > .dropdown-menu {
-    left: auto;
-    right: 100%;
 }
 .dropdown-toggle::after {
     font-size: var(--font-md);
@@ -3744,7 +3746,7 @@ body:not([data-sc-interface=admin]) .btn-outline-primary {
 }
 
 [data-sc-interface=admin] .dropdown-menu .dropdown-item > i:first-child,
-[data-sc-interface=admin] .dropdown-menu .dropdown-item > span > i:first-child {
+[data-sc-interface=admin] .dropdown-menu .dropdown-item > span:not(.badge) > i:first-child {
     color: var(--bs-secondary-color);
 }
 
