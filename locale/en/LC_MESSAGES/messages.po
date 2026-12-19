@@ -9482,6 +9482,9 @@ msgstr ""
 msgid "Remove the correction"
 msgstr ""
 
+msgid "Remove the image"
+msgstr ""
+
 msgid "Remove the period"
 msgstr ""
 
@@ -11758,6 +11761,9 @@ msgid "The hours already follow the schedule."
 msgstr ""
 
 msgid "The image is too large (max 2 MB)."
+msgstr ""
+
+msgid "The image shown was uploaded; a URL typed above replaces it."
 msgstr ""
 
 msgid "The journal is empty"
