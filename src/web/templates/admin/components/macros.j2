@@ -47,7 +47,7 @@
 
 {% set _note_levels = ['info', 'warning', 'danger', 'secondary'] %}
 
-{% set _badge_kinds = ['primary', 'neutral', 'info', 'warning', 'danger', 'success'] %}
+{% set _badge_kinds = ['primary', 'tonal', 'neutral', 'info', 'warning', 'danger', 'success'] %}
 
 {# The class of an icon: a name of the list above, or a Bootstrap Icons class
    for a one-off icon. #}
@@ -468,8 +468,9 @@
 {#
     A badge.
 
-    kind: primary (the accent: FIDE list, winner...), neutral (counts,
-        national lists), info, warning, danger, success.
+    kind: primary (the accent: FIDE list, winner...), tonal (the look of
+        the main button: a screen only shown), neutral (counts, national
+        lists), info, warning, danger, success.
     modal_url: makes the badge a link opening that modal.
     A `{% call %}` gives rich content in place of `text`.
 #}

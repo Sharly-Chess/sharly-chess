@@ -109,12 +109,6 @@ class ServerEngine:
         # before all the rest, initialize a SharlyChessConfig instance to set the language.
         config = SharlyChessConfig()
         config.load_and_set_env()
-        logger.info(
-            'Sharly Chess %s - %s - %s',
-            config.version,
-            config.copyright,
-            config.web_url,
-        )
         logger.info('Locale: %s', config.locale)
         if not InstallationChecker.check():
             return

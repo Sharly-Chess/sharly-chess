@@ -77,7 +77,7 @@ class SharlyChessConfig(metaclass=Singleton):
                 system_user_locale = locale.windows_locale[
                     windll.GetUserDefaultUILanguage()
                 ]
-                logger.info('User locale (Windows): %s', system_user_locale)
+                logger.debug('User locale (Windows): %s', system_user_locale)
                 return system_user_locale
             except Exception as e:
                 logger.debug('Failed to get Windows UI language: %s', e)
@@ -90,12 +90,12 @@ class SharlyChessConfig(metaclass=Singleton):
 
             if lang_list:
                 loc = normalize_bcp47_to_locale(str(lang_list[0]))
-                logger.info('User locale (macOS AppleLanguages): %s', loc)
+                logger.debug('User locale (macOS AppleLanguages): %s', loc)
                 return loc
 
             if apple_locale:
                 loc = normalize_bcp47_to_locale(str(apple_locale))
-                logger.info('User locale (macOS AppleLocale): %s', loc)
+                logger.debug('User locale (macOS AppleLocale): %s', loc)
                 return loc
 
             # last-ditch: `defaults read -g AppleLanguages`
@@ -112,7 +112,7 @@ class SharlyChessConfig(metaclass=Singleton):
                 m = re.search(r'"([^"]+)"', proc.stdout)
                 if m:
                     loc = normalize_bcp47_to_locale(m.group(1))
-                    logger.info('User locale (macOS defaults fallback): %s', loc)
+                    logger.debug('User locale (macOS defaults fallback): %s', loc)
                     return loc
             except Exception as e:
                 logger.debug('macOS defaults fallback failed: %s', e)
@@ -132,19 +132,19 @@ class SharlyChessConfig(metaclass=Singleton):
         if lang:
             # LANG often looks like 'en_GB.UTF-8' → strip encoding
             loc = lang.split('.', 1)[0]
-            logger.info('User locale (env): %s', loc)
+            logger.debug('User locale (env): %s', loc)
             return loc
 
         # Final fallback: locale.getlocale()
         try:
             loc_tuple = locale.getlocale()  # (language_code, encoding)
             if loc_tuple and loc_tuple[0]:
-                logger.info('User locale (locale.getlocale): %s', loc_tuple[0])
+                logger.debug('User locale (locale.getlocale): %s', loc_tuple[0])
                 return loc_tuple[0]
         except Exception:
             pass
 
-        logger.info('User locale: unknown')
+        logger.debug('User locale: unknown')
         return None
 
     @staticmethod

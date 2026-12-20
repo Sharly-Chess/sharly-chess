@@ -528,6 +528,16 @@ try:
 
     apply_settings(args.locale, args.federation, args.theme)
 
+    # The copyright is shown as soon as the language it is written in is known.
+    sharly_chess_config = SharlyChessConfig()
+    sharly_chess_config.load_and_set_env()
+    logger.info(
+        'Sharly Chess %s - %s - %s',
+        sharly_chess_config.version,
+        sharly_chess_config.copyright,
+        sharly_chess_config.web_url,
+    )
+
     # Check if GUI mode should be used
     if not TEST_ENV and not (DEVEL_ENV and args.cli):
         # Pre-check GTK availability on Linux before trying to create the app
