@@ -21,7 +21,10 @@
                 width="220"
                 height="220"
             />
-            <a href="{{ main_link.url }}" target="_blank" class="fw-semibold user-select-all" data-testid="display-controller-connect-url">{{ main_link.url }}</a>
+            <div class="d-flex align-items-center gap-2">
+                <code data-testid="display-controller-connect-url" class="user-select-all">{{ main_link.url }}</code>
+                {{ components.copy_button(main_link.url, _('Copy the address')) }}
+            </div>
         </div>
         {% if connect_links|length > 1 %}
             <p class="text-center mb-1">{{ _('If this address does not open on a device, use the address of its network instead.') }}</p>
@@ -36,9 +39,9 @@
                             height="100"
                             loading="lazy"
                         />
-                        <div class="d-flex flex-column text-start">
-                            <span>{{ link.label }}</span>
-                            <a href="{{ link.url }}" target="_blank" class="user-select-all" data-testid="display-controller-connect-url">{{ link.url }}</a>
+                        <div class="d-flex align-items-center gap-2">
+                            <code data-testid="display-controller-connect-url" class="user-select-all">{{ link.url }}</code>
+                            {{ components.copy_button(link.url, _('Copy the address')) }}
                         </div>
                     </div>
                 {% endfor %}

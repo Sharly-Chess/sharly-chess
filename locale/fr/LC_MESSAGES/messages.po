@@ -2863,11 +2863,17 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] "Continuer avec %(num)d ronde ?"
 msgstr[1] "Continuer avec %(num)d rondes ?"
 
+msgid "Copied to the clipboard"
+msgstr "Copié dans le presse-papiers"
+
 msgid "Copy"
 msgstr "Copier"
 
 msgid "Copy a schedule"
 msgstr "Copier un calendrier"
+
+msgid "Copy the address"
+msgstr "Copier l'adresse"
 
 msgid "Copy the category"
 msgstr "Copier la catégorie"
@@ -2880,6 +2886,9 @@ msgstr "Copier vers un autre groupe non cumulable…"
 
 msgid "Copy to other tournaments…"
 msgstr "Copier vers d'autres tournois…"
+
+msgid "Copy to the clipboard"
+msgstr "Copier dans le presse-papiers"
 
 msgid "Corners"
 msgstr "Coins"
@@ -11610,6 +11619,9 @@ msgstr "Le numéro de l'échiquier qui sera assigné au·à la joueur·euse (à 
 
 msgid "The bonus for the top finisher, as a percentage of their ranking points. Lower places in the rewarded group get proportionally less."
 msgstr "Le bonus du premier, en pourcentage de ses points de classement. Les places inférieures du groupe récompensé en reçoivent proportionnellement moins."
+
+msgid "The browser did not allow the copy."
+msgstr "Le navigateur n'a pas autorisé la copie."
 
 msgid "The captain must belong to the team roster."
 msgstr "Le ou la capitaine doit faire partie de l'effectif de l'équipe."
