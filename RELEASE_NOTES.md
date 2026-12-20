@@ -14,6 +14,7 @@
 - The files sent with a form are removed together with the temporary folder each one is stored in, once they have been used, and the folders left behind (a form not sent to its end, the server stopped meanwhile) are removed when the server starts, a day later (5.3.8)
 - The application refuses the requests a web page of another site sends to it from the browser of the administrator (5.3.8)
 - On Windows, the file of an update is compared with the published one before it is installed (5.3.8)
+- The version and copyright line is written to the console as soon as the language is known, before the application window is created (5.3.8)
 
 ## Events
 
