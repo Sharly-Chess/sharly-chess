@@ -74,6 +74,7 @@
 - The menu sending a screen to a channel no longer runs off the window when the event has many screens: the screens set up for the channel are listed first, the others are in a submenu for each kind of screen, and a list taller than the window scrolls (5.3.8)
 - The message scrolling at the bottom of the screens moves steadily: the refreshes of the screen no longer set its position again when it is already in place (5.3.8)
 - A rotator with no screen shows a waiting page that names it and says that it is empty, instead of an internal server error, and shows its first screen by itself as soon as it is given one (5.3.8)
+- The "View only" badge of the screens no longer looks like the badges of the channels beside it (5.3.8)
 
 ## Prizes
 
