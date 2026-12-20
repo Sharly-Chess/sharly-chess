@@ -709,6 +709,8 @@
                     {% endfor %}
                 {% endcall %}
                 {% set delete_unpaired_disabled = (
+                    _('You are not allowed to delete players.')
+                    if not client.can_delete_tournament_players(tournament.id) else
                     _('Unavailable before the tournament start.')
                     if not tournament.started else
                     _('All players are paired.')

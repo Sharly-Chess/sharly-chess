@@ -26,7 +26,7 @@ from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminController,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import EventGuard, ActionGuard
+from web.guards import EventGuard, TournamentActionGuard
 from web.messages import Message
 from web.uploads import discard_upload
 
@@ -104,7 +104,7 @@ class FfeUploadController(BaseEventAdminController):
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard(), ActionGuard(AuthAction.PUBLISH_RESULTS)]  # noqa: RUF012
+    guards = [EventGuard(), TournamentActionGuard(AuthAction.PUBLISH_RESULTS)]  # noqa: RUF012
 
     @classmethod
     def _render_ffe_upload_modal(

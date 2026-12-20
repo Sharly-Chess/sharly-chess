@@ -367,6 +367,11 @@ class Client:
     def can_delete_player(self, player: Player) -> bool:
         return self.action_allowed_for_player(AuthAction.DELETE_PLAYERS, player)
 
+    def can_delete_tournament_players(self, tournament_id: int) -> bool:
+        return self.action_allowed_for_tournament(
+            AuthAction.DELETE_PLAYERS, tournament_id
+        )
+
     @property
     def can_distribute_players(self) -> bool:
         """Returns true if the client can distribute the players in the tournaments."""

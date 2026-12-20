@@ -783,6 +783,7 @@ class PlayerAdminController(BaseEventAdminController):
     @get(
         path='/player-row/{event_uniq_id:str}/{player_id:int}',
         name='admin-player-row',
+        guards=[PlayerTournamentActionGuard(AuthAction.VIEW_PLAYERS_TAB)],
     )
     async def htmx_admin_player_row(
         self,

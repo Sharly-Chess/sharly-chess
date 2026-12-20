@@ -1735,6 +1735,10 @@ class ScreenAdminController(ScreenAdminRenderer):
             )
         event = RequestUtils.get_event(request)
         target = self._live_target(event, target_kind, target_uniq_id)
+        if not target.public and not web_context.client.can_view_private_screens:
+            raise PermissionDeniedException(
+                f'This client cannot see [{target.uniq_id}].'
+            )
         event_uniq_id = event.uniq_id
         origin = data.get('origin', '')
         values = self.read_live_layout_values(target, data)
