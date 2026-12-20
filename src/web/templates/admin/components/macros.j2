@@ -13,6 +13,7 @@
     'add': 'bi-plus-lg',
     'back': 'bi-arrow-left-circle-fill',
     'cancel': 'bi-x-circle-fill',
+    'clipboard': 'bi-clipboard',
     'close': 'bi-x-lg',
     'confirm': 'bi-check-circle-fill',
     'copy': 'bi-copy',
@@ -183,6 +184,23 @@
     ) -%}
         <span class="sc-doc-button-label">{{ _('Help') }}</span>{{ _icon_tag('external') }}
     {%- endcall -%}
+{%- endmacro %}
+
+{# A small button that copies `text` to the clipboard (base.js), its icon
+   showing for a while whether it went. `label` is its tooltip. #}
+{% macro copy_button(text, label=none, class='') -%}
+    {{- button(
+        label or _('Copy to the clipboard'),
+        icon='clipboard',
+        icon_only=true,
+        size='sm',
+        class=class,
+        attrs={
+            'data-sc-copy': text,
+            'data-sc-copied': _('Copied to the clipboard'),
+            'data-sc-copy-failed': _('The browser did not allow the copy.'),
+        },
+    ) -}}
 {%- endmacro %}
 
 {# The Cancel button of a modal footer. #}
