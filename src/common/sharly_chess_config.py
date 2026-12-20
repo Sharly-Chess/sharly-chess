@@ -507,10 +507,6 @@ class SharlyChessConfig(metaclass=Singleton):
         return data
 
     @property
-    def lan_ips(self) -> list[str]:
-        return [d['ip'] for d in self.lan_ifaces]
-
-    @property
     def local_ip(self) -> str:
         """Returns the local IP (localhost) of the server (with arbiter access)."""
         return LOCALHOST_IP

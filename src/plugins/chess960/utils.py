@@ -1,4 +1,3 @@
-import random
 from dataclasses import dataclass
 from typing import Any, Self
 
@@ -9,11 +8,6 @@ from plugins.utils import PluginData
 
 MIN_POSITION: int = 1
 MAX_POSITION: int = 960
-
-
-def random_position_number() -> int:
-    """A random Chess960 start-position number (1-960)."""
-    return random.randint(MIN_POSITION, MAX_POSITION)
 
 
 def is_valid_position_number(number: int) -> bool:

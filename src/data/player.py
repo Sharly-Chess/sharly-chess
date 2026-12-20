@@ -1120,21 +1120,9 @@ class TournamentPlayer(Player):  # noqa: PLW1641
             for pairing in self.pairings.values()
         )
 
-    def add_points(self, points: float) -> None:
-        """If `self.points` is set, add `points` to it.
-        Otherwise, leave `self.points` as None."""
-        if self.points is not None:
-            self.points += points
-
     @property
     def points_str(self) -> str:
         return Utils.points_str(self.points)
-
-    def add_vpoints(self, vpoints: float) -> None:
-        """If `self.vpoints` is set, add `vpoints` to it.
-        Otherwise, leave `self.vpoints` as None."""
-        if self.vpoints is not None:
-            self.vpoints += vpoints
 
     @property
     def vpoints_str(self) -> str:
@@ -1560,20 +1548,6 @@ class TournamentPlayer(Player):  # noqa: PLW1641
     @rank.setter
     def rank(self, rank: int) -> None:
         self._rank = rank
-
-    @cached_property
-    def crosstable_strings(self) -> list[str]:
-        assert self.tournament is not None
-        return [
-            pairing.result.to_crosstable
-            + (
-                f'{self.tournament.tournament_players_by_id[pairing.opponent_id].rank:>3}'
-                f'{pairing.color.to_crosstable}'
-                if pairing.opponent_id and pairing.color
-                else ''
-            )
-            for pairing in self.pairings.values()
-        ]
 
     @property
     def starting_rank_sort_key(self) -> tuple:

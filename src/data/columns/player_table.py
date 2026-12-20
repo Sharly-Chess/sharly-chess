@@ -347,24 +347,6 @@ class ClubColumn(TournamentPlayerTableColumn):
         return 'text-start club'
 
 
-class PointsColumn(TournamentPlayerTableColumn):
-    @property
-    @override
-    def is_standing(self) -> bool:
-        return True
-
-    @property
-    def header_content(self) -> str:
-        return pgettext('points column header', 'Pts')
-
-    def get_cell_content(self, tournament_player: TournamentPlayer) -> Any:
-        return tournament_player.points_str
-
-    @property
-    def shared_classes(self) -> str:
-        return 'fw-bold text-center'
-
-
 class PrizeMetricColumn(TournamentPlayerTableColumn):
     """Value column for the prize assignment document. Shows the metric each
     category ranks by: points for a final-standing category, average or peak

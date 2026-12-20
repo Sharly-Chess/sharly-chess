@@ -449,14 +449,6 @@ class PlayerAdminController(BaseEventAdminController):
             empty_column_ids,
         )
 
-    @classmethod
-    def delete_from_search_results(cls, request: HTMXRequest, player_id: int) -> None:
-        results_session_id = SessionPlayersSearchResultsId(request).get()
-        if not results_session_id:
-            return
-        with suppress(ValueError):
-            cls.search_results_by_session[results_session_id].remove(player_id)
-
     # -------------------------------------------------------------------------
     # Tab
     # -------------------------------------------------------------------------

@@ -191,16 +191,6 @@ class SqlServer:
         except (pytds.Error, TimeoutError) as e:
             self._handle_database_error(e)
 
-    async def fetchval(self) -> Any:
-        """Returns the next database cursor value."""
-        self._check_cursor()
-        assert self.cursor is not None
-        try:
-            row = await asyncio.to_thread(self.cursor.fetchone)
-            return row[0] if row else None
-        except (pytds.Error, TimeoutError) as e:
-            self._handle_database_error(e)
-
     async def commit(self) -> None:
         """Commits the pending transaction."""
         if self.database:

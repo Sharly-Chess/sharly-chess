@@ -1050,23 +1050,6 @@ class SCESession(Session):
             )
         )
 
-    def resolve_tournament_conflict(
-        self, tournament: Tournament, accept_local: bool
-    ) -> None:
-        plugin_data = SCEUtils.get_tournament_plugin_data(tournament)
-        if not plugin_data.id or not plugin_data.conflict_sync_data:
-            return
-        if accept_local:
-            local_sync_data = SCETournamentSyncData.from_tournament(tournament)
-            self.update_sce_tournament(local_sync_data, plugin_data.id)
-            plugin_data.conflict_sync_data = local_sync_data
-        else:
-            plugin_data.conflict_sync_data.augment_stored_tournament(
-                tournament.stored_tournament, self.event
-            )
-            plugin_data.last_sync_data = plugin_data.conflict_sync_data
-        SCEUtils.update_tournament_plugin_data(tournament, plugin_data)
-
     def _sync_tournament(
         self, tournament: Tournament, tournament_data_by_id: dict[str, dict[str, Any]]
     ) -> bool:

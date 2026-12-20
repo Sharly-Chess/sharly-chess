@@ -50,7 +50,6 @@ from database.sqlite.event.event_store import (
     StoredTeam,
     StoredTeamBoard,
     StoredTeamGroup,
-    StoredTeamPairingBlock,
     StoredTeamPointAdjustment,
     StoredJournalEntry,
     StoredPibe,
@@ -807,16 +806,6 @@ class EventDatabase(MigrationDatabase):
             text_after=row['text_after'],
         )
 
-    def get_stored_timer_hour(self, timer_hour_id: int) -> StoredTimerHour | None:
-        self.execute(
-            'SELECT * FROM `timer_hour` WHERE `id` = ?',
-            (timer_hour_id,),
-        )
-        row: dict[str, Any]
-        if row := self.fetchone():
-            return self._row_to_stored_timer_hour(row)
-        return None
-
     def load_stored_timer_hours(self, timer_id: int) -> Iterator[StoredTimerHour]:
         self.execute(
             'SELECT * FROM `timer_hour` WHERE `timer_id` = ? ORDER BY `triggered_at`',
@@ -1095,9 +1084,6 @@ class EventDatabase(MigrationDatabase):
             )
             stored_tournament.stored_team_boards_by_round = (
                 self.load_tournament_stored_team_boards_by_round(id_)
-            )
-            stored_tournament.stored_team_pairing_blocks = (
-                self.load_tournament_stored_team_pairing_blocks(id_)
             )
             stored_tournament.stored_team_point_adjustments = (
                 self.load_tournament_stored_team_point_adjustments(id_)
@@ -2367,18 +2353,6 @@ class EventDatabase(MigrationDatabase):
     def delete_stored_team_board(self, team_board_id: int) -> None:
         self.execute('DELETE FROM `team_board` WHERE `id` = ?', (team_board_id,))
 
-    def find_stored_team_bye(self, team_id: int, round_: int) -> StoredTeamBoard | None:
-        """Return the bye ``team_board`` row (``team_b_id`` ``None``)
-        for the given team and round, or ``None`` if the team isn't
-        currently flagged for a bye that round."""
-        self.execute(
-            'SELECT * FROM `team_board` WHERE `team_a_id` = ? AND '
-            '`round` = ? AND `team_b_id` IS NULL',
-            (team_id, round_),
-        )
-        row = self.fetchone()
-        return self._row_to_stored_team_board(row) if row else None
-
     def delete_stored_team_boards_for_round(
         self, tournament_id: int, round_: int
     ) -> None:
@@ -2402,67 +2376,6 @@ class EventDatabase(MigrationDatabase):
             (self.dump_optional_datetime_to_timestamp_field(now), team_board_id),
         )
         return now
-
-    # ---------------------------------------------------------------------------------
-    # StoredTeamPairingBlock
-    # ---------------------------------------------------------------------------------
-
-    @classmethod
-    def _row_to_stored_team_pairing_block(
-        cls, row: dict[str, Any]
-    ) -> StoredTeamPairingBlock:
-        return StoredTeamPairingBlock(
-            id=row['id'],
-            tournament_id=row['tournament_id'],
-            round_=row['round'],
-            team_a_id=row['team_a_id'],
-            team_b_id=row['team_b_id'],
-            reason=row['reason'],
-        )
-
-    def load_tournament_stored_team_pairing_blocks(
-        self, tournament_id: int
-    ) -> list[StoredTeamPairingBlock]:
-        self.execute(
-            'SELECT * FROM `team_pairing_block` WHERE `tournament_id` = ?',
-            (tournament_id,),
-        )
-        return [self._row_to_stored_team_pairing_block(row) for row in self.fetchall()]
-
-    def add_stored_team_pairing_block(
-        self, stored_block: StoredTeamPairingBlock
-    ) -> int:
-        fields = self._get_fields_dict(
-            stored_block,
-            ['tournament_id', 'team_a_id', 'team_b_id', 'reason'],
-        ) | {'round': stored_block.round_}
-        fields_str = ', '.join(f'`{f}`' for f in fields)
-        values_str = ', '.join(['?'] * len(fields))
-        self.execute(
-            f'INSERT INTO `team_pairing_block`({fields_str}) VALUES ({values_str})',
-            tuple(fields.values()),
-        )
-        if not (block_id := self._last_inserted_id()):
-            raise RuntimeError('Team pairing block insertion failed')
-        return block_id
-
-    def delete_stored_team_pairing_block(self, block_id: int) -> None:
-        self.execute('DELETE FROM `team_pairing_block` WHERE `id` = ?', (block_id,))
-
-    def delete_tournament_stored_team_pairing_blocks(
-        self, tournament_id: int, round_: int | None = None
-    ) -> None:
-        if round_ is None:
-            self.execute(
-                'DELETE FROM `team_pairing_block` WHERE `tournament_id` = ?',
-                (tournament_id,),
-            )
-        else:
-            self.execute(
-                'DELETE FROM `team_pairing_block` '
-                'WHERE `tournament_id` = ? AND `round` = ?',
-                (tournament_id, round_),
-            )
 
     # ---------------------------------------------------------------------------------
     # StoredTeamPointAdjustment
@@ -4416,26 +4329,6 @@ class EventDatabase(MigrationDatabase):
             ranking_basis=row['ranking_basis'],
         )
 
-    def load_prize_group_stored_prize_categories(
-        self, prize_group_id: int
-    ) -> list[StoredPrizeCategory]:
-        self.execute(
-            'SELECT * FROM `prize_category` WHERE `prize_group_id` = ?',
-            (prize_group_id,),
-        )
-        stored_prize_categories: list[StoredPrizeCategory] = []
-        for row in self.fetchall():
-            prize_category = self._row_to_stored_prize_category(row)
-            assert prize_category.id is not None
-            prize_category.stored_prize_criteria = (
-                self.load_prize_category_stored_prize_criteria(prize_category.id)
-            )
-            prize_category.stored_prizes = self.load_prize_category_stored_prizes(
-                prize_category.id
-            )
-            stored_prize_categories.append(prize_category)
-        return stored_prize_categories
-
     def add_stored_prize_category(
         self,
         stored_prize_category: StoredPrizeCategory,
@@ -4512,15 +4405,6 @@ class EventDatabase(MigrationDatabase):
             options=cls.load_json_from_database_field(row['options']),
         )
 
-    def load_prize_category_stored_prize_criteria(
-        self, prize_category_id: int
-    ) -> list[StoredPrizeCriterion]:
-        self.execute(
-            'SELECT * FROM `prize_criterion` WHERE `prize_category_id` = ?',
-            (prize_category_id,),
-        )
-        return [self._row_to_stored_prize_criterion(row) for row in self.fetchall()]
-
     def add_stored_prize_criterion(
         self,
         stored_prize_criterion: StoredPrizeCriterion,
@@ -4575,15 +4459,6 @@ class EventDatabase(MigrationDatabase):
             description=row['description'],
             complementary_value=row['complementary_value'],
         )
-
-    def load_prize_category_stored_prizes(
-        self, prize_category_id: int
-    ) -> list[StoredPrize]:
-        self.execute(
-            'SELECT * FROM `prize` WHERE `prize_category_id` = ?',
-            (prize_category_id,),
-        )
-        return [self._row_to_stored_prize(row) for row in self.fetchall()]
 
     def add_stored_prize(
         self,
@@ -4780,21 +4655,6 @@ class EventDatabase(MigrationDatabase):
     # StoredRole
     # ---------------------------------------------------------------------------------
 
-    def load_account_stored_roles(self, account_id: int) -> list[StoredRole]:
-        self.execute(
-            'SELECT * from `account_role` WHERE `account_id` = ?',
-            (account_id,),
-        )
-        tournament_ids_by_role: dict[str, list[int]] = defaultdict(list)
-        for row in self.fetchall():
-            role = row['role']
-            tournament_id = row['tournament_id']
-            tournament_ids_by_role[role].append(tournament_id)
-        return [
-            StoredRole(account_id, role, tournament_ids or None)
-            for role, tournament_ids in tournament_ids_by_role.items()
-        ]
-
     def delete_stored_roles(
         self,
         account_id: int | None = None,
@@ -4845,26 +4705,6 @@ class EventDatabase(MigrationDatabase):
     # ---------------------------------------------------------------------------------
     # StoredPermission
     # ---------------------------------------------------------------------------------
-
-    def load_account_stored_permissions(
-        self, account_id: int
-    ) -> list[StoredPermission]:
-        self.execute(
-            'SELECT * from `account_permission` WHERE `account_id` = ?',
-            (account_id,),
-        )
-        tournament_ids_by_access_level: dict[str, list[int]] = defaultdict(list)
-        for row in self.fetchall():
-            access_level = row['access_level']
-            tournament_id = row['tournament_id']
-            if not tournament_id:
-                tournament_ids_by_access_level[access_level] = []
-                continue
-            tournament_ids_by_access_level[access_level].append(tournament_id)
-        return [
-            StoredPermission(account_id, access_level, tournament_ids or None)
-            for access_level, tournament_ids in tournament_ids_by_access_level.items()
-        ]
 
     def delete_stored_permission(self, stored_permission: StoredPermission) -> None:
         self.execute(

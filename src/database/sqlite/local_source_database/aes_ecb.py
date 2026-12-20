@@ -20,25 +20,6 @@ class AesEcb:
         )
 
     @classmethod
-    def encrypt_file(
-        cls,
-        input_file: Path,
-        output_encrypted_file: Path,
-        key: str,
-    ) -> None:
-        with open(input_file, 'rb') as file:
-            data = file.read()
-
-        padder = padding.PKCS7(128).padder()
-        padded_data = padder.update(data) + padder.finalize()
-
-        encryptor = cls._cipher(key).encryptor()
-        ciphertext = encryptor.update(padded_data) + encryptor.finalize()
-
-        with open(output_encrypted_file, 'wb') as file:
-            file.write(ciphertext)
-
-    @classmethod
     def decrypt_file(
         cls,
         input_encrypted_file: Path,

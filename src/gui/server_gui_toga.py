@@ -2157,9 +2157,6 @@ class SharlyChessServerToga(toga.App):
         self.networks_view.add(refresh_box)
         self._request_window_size(self.compact_size)
 
-    def _noop(self, widget: toga.Widget) -> None:
-        pass
-
     # ------- Public API used by handler / background code -------
     def add_log_message(self, message: str, tag: str | None = None) -> None:
         self.message_queue.put(('log', message, tag))

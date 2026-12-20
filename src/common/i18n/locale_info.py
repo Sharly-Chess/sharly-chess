@@ -52,11 +52,6 @@ class DomainLocaleInfo(Domain):
         return self.locale_mo_file(self.locale)
 
     @staticmethod
-    def escape_gh_md(string: str) -> str:
-        """Escapes a string for GitHub markdown."""
-        return string.replace('*', r'\*')
-
-    @staticmethod
     def message_is_empty(msg: Message) -> bool:
         if isinstance(msg.id, str):
             assert isinstance(msg.string, str)

@@ -1270,12 +1270,6 @@ class SnapshotLoader:
         return Snapshot.from_file(file, uniq_id)
 
     @staticmethod
-    def last_snapshot_at(uniq_id: str) -> datetime | None:
-        """When the event was last snapshotted, None if it never was."""
-        snapshots = SnapshotLoader.snapshots(uniq_id)
-        return snapshots[0].taken_at if snapshots else None
-
-    @staticmethod
     def snapshotted_event_ids() -> list[str]:
         """The events a snapshot directory exists for, deleted ones aside.
 
