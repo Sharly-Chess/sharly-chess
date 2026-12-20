@@ -287,6 +287,50 @@ class TestDisplayControllers:
             'hx-get', f'{url}/2{showing}', timeout=20_000
         )
 
+    def test_the_refreshes_leave_the_scrolling_message_to_run(
+        self,
+        page: Page,
+        api_request_context: APIRequestContext,
+        tournament: StoredTournament,
+    ):
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Check-in',
+            ScreenType.CHECK_IN,
+            {
+                'init_set_tournament_ids': [tournament.id],
+                'message_text': 'Silence please while the games are played. ' * 8,
+            },
+        )
+        page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
+        expect(page.locator('html')).to_have_class(
+            re.compile('alert-message-scrolling')
+        )
+        page.wait_for_load_state('networkidle')
+        page.evaluate("""() => {
+            window.refreshes = 0;
+            window.moves = 0;
+            const property = Object.getOwnPropertyDescriptor(
+                Animation.prototype, 'currentTime'
+            );
+            Object.defineProperty(Animation.prototype, 'currentTime', {
+                get: property.get,
+                set(value) { window.moves += 1; property.set.call(this, value); },
+            });
+            document.addEventListener('htmx:afterSettle', () => { window.refreshes += 1; });
+        }""")
+        page.wait_for_function('window.refreshes >= 3', timeout=20_000)
+        assert page.evaluate('window.moves') == 0
+
+        # The text put back by a refresh goes on from where it was.
+        page.evaluate("""() => {
+            const text = document.getElementById('alert-message-text');
+            text.replaceWith(text.cloneNode(true));
+            document.dispatchEvent(new Event('htmx:afterSettle'));
+        }""")
+        assert page.evaluate('window.moves') == 1
+
     def test_an_empty_tab_leads_to_the_guide(self, page: Page):
         page.goto(f'/event/{EVENT_ID}/rotators')
         page.get_by_test_id('display-guide-link').click()
