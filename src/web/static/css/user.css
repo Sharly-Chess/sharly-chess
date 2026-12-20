@@ -1107,7 +1107,6 @@ body:has(#screen-control-panel) .alert-message {
     font-variant-numeric: tabular-nums;
 }
 
-/* Over a screen showing made-up data while it is being set up. */
 /* Out of the way of the screen, which is still there to read. */
 .late-notice {
     position: fixed;
@@ -1130,6 +1129,12 @@ body:has(#screen-control-panel) .alert-message {
 html.screen-late .late-notice {
     display: flex;
 }
+.late-notice-icon {
+    flex-shrink: 0;
+    width: 1.1em;
+    height: 1.1em;
+}
+/* Over a screen showing made-up data while it is being set up. */
 .fake-data-notice {
     position: fixed;
     top: 50%;

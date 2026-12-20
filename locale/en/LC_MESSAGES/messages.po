@@ -9512,6 +9512,9 @@ msgstr ""
 msgid "Received a Zero-Point Bye for the next round"
 msgstr ""
 
+msgid "Reconnecting… the screen will update by itself"
+msgstr ""
+
 msgid "Record"
 msgstr ""
 
@@ -14099,9 +14102,6 @@ msgstr ""
 
 msgctxt "short name for Woman International Master"
 msgid "WIM"
-msgstr ""
-
-msgid "Waiting for the server…"
 msgstr ""
 
 msgid "Wales"
