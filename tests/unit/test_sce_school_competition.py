@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest import TestCase
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -95,10 +95,10 @@ class SCESchoolCompetitionTestCase(TestCase):
         event = self._load_event()
         FRASchoolsUtils.add_event_school(event, FRASchool(name='École'), save=False)
         session = SCESession(event)
-        session._get_event_data = MagicMock(  # type: ignore[method-assign]
-            return_value=SITE_EVENT | site_values
-        )
-        session.update_event_from_sce_event()
+        with patch.object(
+            session, '_get_event_data', return_value=SITE_EVENT | site_values
+        ):
+            session.update_event_from_sce_event()
         self.event = self._load_event()
 
     def _assert_option(self, value: bool, from_site: bool) -> None:

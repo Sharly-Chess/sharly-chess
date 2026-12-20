@@ -306,7 +306,13 @@ class TestDisplayControllers:
             ' () => { window.refreshGivenUp = true; })'
         )
         held: list[Route] = []
-        page.route(f'**/view/screen/{EVENT_ID}/**', held.append)
+
+        def hold(route: Route) -> None:
+            # Playwright tags its handler, which a builtin such as list.append
+            # cannot take.
+            held.append(route)
+
+        page.route(f'**/view/screen/{EVENT_ID}/**', hold)
         refresher = page.locator('.screen-refresher')
         expect(refresher).to_have_class(re.compile('htmx-request'), timeout=20_000)
         expect(page.locator('#please-wait')).not_to_have_class(
@@ -323,7 +329,9 @@ class TestDisplayControllers:
             timeout=20_000,
         ) as report:
             page.unroute_all(behavior='ignoreErrors')
-        assert report.value.post_data_json['given_up'] >= 1
+        payload = report.value.post_data_json
+        assert payload is not None
+        assert payload['given_up'] >= 1
         expect(notice).to_be_hidden()
 
     def test_an_empty_tab_leads_to_the_guide(self, page: Page):
