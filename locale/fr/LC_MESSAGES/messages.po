@@ -2850,11 +2850,17 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] "Continuer avec %(num)d ronde ?"
 msgstr[1] "Continuer avec %(num)d rondes ?"
 
+msgid "Copied to the clipboard"
+msgstr "Copié dans le presse-papiers"
+
 msgid "Copy"
 msgstr "Copier"
 
 msgid "Copy a schedule"
 msgstr "Copier un calendrier"
+
+msgid "Copy the address"
+msgstr "Copier l'adresse"
 
 msgid "Copy the category"
 msgstr "Copier la catégorie"
@@ -2867,6 +2873,9 @@ msgstr "Copier vers un autre groupe non cumulable…"
 
 msgid "Copy to other tournaments…"
 msgstr "Copier vers d'autres tournois…"
+
+msgid "Copy to the clipboard"
+msgstr "Copier dans le presse-papiers"
 
 msgid "Corners"
 msgstr "Coins"
@@ -7085,6 +7094,9 @@ msgstr "Aucun·e joueur·euse ne peut prétendre à une norme à la ronde {round
 
 msgid "No player is rated within this range; use the rating step method instead."
 msgstr "Aucun·e joueur·euse n'a de Elo dans cette plage ; utilisez plutôt la méthode par pas de Elo."
+
+msgid "No player to delete: the unpaired players of this tournament are paired in another tournament."
+msgstr "Aucun·e joueur·euse à supprimer : les joueur·euses non apparié·es de ce tournoi sont apparié·es dans un autre tournoi."
 
 msgid "No players"
 msgstr "Aucun·e joueur·euse"
@@ -11559,6 +11571,9 @@ msgstr "Le numéro de l'échiquier qui sera assigné au·à la joueur·euse (à 
 msgid "The bonus for the top finisher, as a percentage of their ranking points. Lower places in the rewarded group get proportionally less."
 msgstr "Le bonus du premier, en pourcentage de ses points de classement. Les places inférieures du groupe récompensé en reçoivent proportionnellement moins."
 
+msgid "The browser did not allow the copy."
+msgstr "Le navigateur n'a pas autorisé la copie."
+
 msgid "The captain must belong to the team roster."
 msgstr "Le ou la capitaine doit faire partie de l'effectif de l'équipe."
 
@@ -11733,6 +11748,12 @@ msgstr "Les catégories suivantes vont aussi être supprimées :"
 
 msgid "The following features won't be imported:"
 msgstr "Les fonctionnalités suivant ne seront pas importées :"
+
+#, python-format
+msgid "The following player, paired in no tournament, will be deleted:"
+msgid_plural "The following %(num)d players, paired in no tournament, will be deleted:"
+msgstr[0] "Le·a joueur·euse suivant·e, apparié·e dans aucun tournoi, va être supprimé·e :"
+msgstr[1] "Les %(num)d joueur·euses suivant·es, apparié·es dans aucun tournoi, vont être supprimé·es :"
 
 msgid "The forecast becomes available once the last round is paired. Once the tournament finishes, this report will list every achieved norm."
 msgstr "Les prévisions sont disponibles une fois la dernière ronde appariée. À la fin du tournoi, ce rapport listera toutes les normes réalisées."
@@ -12822,6 +12843,9 @@ msgstr[1] "Ce plug-in est utilisé par %(num)d évènements."
 msgid "This prize bracket"
 msgstr "Ce groupe non cumulable"
 
+msgid "This rotator is empty."
+msgstr "Cet écran rotatif est vide."
+
 msgid "This rotator is private (not visible by the spectators)."
 msgstr "Cet écran rotatif est privé (non visible des spectateur·ices)."
 
@@ -13135,6 +13159,9 @@ msgstr "Trop peu de joueur·euses pour générer les appariements (minimum : {m
 #, python-brace-format
 msgid "Too few teams to generate the pairings (minimum: {min})."
 msgstr "Trop peu d'équipes pour générer les appariements (minimum : {min})."
+
+msgid "Too many attempts. Please try again in a minute."
+msgstr "Trop de tentatives. Veuillez réessayer dans une minute."
 
 #, python-brace-format
 msgid "Too many byes for player [{player_name}]."
@@ -14292,6 +14319,9 @@ msgstr "Vous n'êtes pas autorisé·e à créer des tournois."
 
 msgid "You are not allowed to decide what becomes of the absent players."
 msgstr "Vous n'êtes pas autorisé·e à décider du sort des joueur·euses absent·es."
+
+msgid "You are not allowed to delete players."
+msgstr "Vous n'êtes pas autorisé·e à supprimer des joueur·euses."
 
 msgid "You are not allowed to delete the tournament."
 msgstr "Vous n'êtes pas autorisé·e à supprimer le tournoi."

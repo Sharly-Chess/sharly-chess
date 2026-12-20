@@ -195,14 +195,33 @@
     white-space: nowrap;
 }
 html.alert-message-scrolling .alert-message-track {
+    position: relative;
     padding: 0;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 4rem, #000 calc(100% - 4rem), transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 4rem, #000 calc(100% - 4rem), transparent 100%);
+}
+/* The text fades at both ends under the colour of the band: a mask on the
+   track would be composed again at each frame of the scroll. */
+html.alert-message-scrolling .alert-message-track::before,
+html.alert-message-scrolling .alert-message-track::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 4rem;
+    background-image: linear-gradient(90deg, var(--message-background), transparent);
+}
+html.alert-message-scrolling .alert-message-track::before {
+    left: 0;
+}
+html.alert-message-scrolling .alert-message-track::after {
+    right: 0;
+    transform: scaleX(-1);
 }
 html.alert-message-scrolling .alert-message-text {
     margin: 0;
     padding-left: 100%;
     animation: scroll-rtl var(--message-duration, 20s) linear infinite;
+    will-change: transform;
 }
 body:has(.alert-message) #user-screen-content {
     padding-bottom: 5rem;

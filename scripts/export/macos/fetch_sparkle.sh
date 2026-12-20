@@ -17,13 +17,15 @@
 #
 # Usage:
 #   scripts/export/macos/fetch_sparkle.sh
-#   SPARKLE_VERSION=2.6.4 scripts/export/macos/fetch_sparkle.sh
+#   SPARKLE_VERSION=2.6.4 SPARKLE_SHA256=... scripts/export/macos/fetch_sparkle.sh
 
 set -euo pipefail
 
 # Pin the Sparkle version here. Check the latest at
 # https://github.com/sparkle-project/Sparkle/releases and bump when needed.
 SPARKLE_VERSION="${SPARKLE_VERSION:-2.6.4}"
+# The SHA-256 of the archive of that version.
+SPARKLE_SHA256="${SPARKLE_SHA256:-50612a06038abc931f16011d7903b8326a362c1074dabccb718404ce8e585f0b}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 DEST_DIR="${SPARKLE_DEST:-$REPO_ROOT/vendor/sparkle}"
@@ -46,6 +48,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 echo "Downloading Sparkle $SPARKLE_VERSION ..."
 curl -fSL "$url" -o "$tmp/sparkle.tar.xz"
+echo "$SPARKLE_SHA256  $tmp/sparkle.tar.xz" | shasum -a 256 -c -
 tar -xJf "$tmp/sparkle.tar.xz" -C "$tmp"
 
 if [[ ! -d "$tmp/Sparkle.framework" ]]; then

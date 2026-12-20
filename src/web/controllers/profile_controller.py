@@ -1,3 +1,5 @@
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated
 
 from argon2 import PasswordHasher
@@ -10,6 +12,7 @@ from litestar.response import Template
 from litestar_htmx import HTMXTemplate, ClientRedirect
 
 from common.i18n import _
+from common.logger import get_logger
 from data.account import Account
 from data.event import Event
 from database.sqlite.event.event_database import EventDatabase
@@ -17,13 +20,23 @@ from web.controllers.admin.base_admin_controller import AdminWebContext
 from web.controllers.admin.base_event_admin_controller import BaseEventAdminWebContext
 from web.controllers.base_controller import WebContext, BaseController
 from web.guards import EventGuard
+from web.login_attempts import login_attempts
 from web.messages import Message
 from web.session import (
     SessionAdminTheme,
     SessionUserAccountId,
     SessionUserAccountPasswordHash,
 )
+from web.session_backend import renew_session_id
 from web.urls import admin_event_url
+
+logger = get_logger()
+
+# Verifying a password takes a processor and memory on purpose: it is done
+# away from the event loop, a few at a time, for the other requests to go on.
+_password_executor = ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix='password-verification'
+)
 
 
 class ProfileWebContext(BaseEventAdminWebContext):
@@ -118,6 +131,7 @@ class ProfileController(BaseController):
             errors[field] = _('Please select the account.')
         else:
             password: str = WebContext.form_data_to_str(data, field := 'password') or ''
+            attempt_key = (web_context.client.host, (event_uniq_id, account_id))
             try:
                 account: Account = admin_event.active_user_accounts_by_id[account_id]
                 pw_hash = account.password_hash
@@ -125,6 +139,17 @@ class ProfileController(BaseController):
                     errors[field] = _(
                         'Please ask your administrator to set a password.'
                     )
+                elif not login_attempts.start(*attempt_key):
+                    logger.warning(
+                        'Too many attempts to log in as [%s] on event [%s] from [%s].',
+                        account.full_name,
+                        event_uniq_id,
+                        web_context.client.host,
+                    )
+                    errors[field] = _(
+                        'Too many attempts. Please try again in a minute.'
+                    )
+                    data[field] = ''
                 else:
                     ph = PasswordHasher()
                     try:
@@ -137,7 +162,9 @@ class ProfileController(BaseController):
                         # to change that design decision now.
                         # Therefore, if the verification does not error, then it has
                         # succeeded.
-                        ph.verify(pw_hash, password)
+                        await asyncio.get_running_loop().run_in_executor(
+                            _password_executor, ph.verify, pw_hash, password
+                        )
                         # NOTE(Amaras): hashing parameters might change, either through
                         # our own choice, or when the default parameters are improved.
                         # It is thus necessary to check if a re-hashing is needed as soon
@@ -157,6 +184,12 @@ class ProfileController(BaseController):
                                     )
                                 )
                     except VerifyMismatchError, VerificationError:
+                        logger.warning(
+                            'Wrong password for [%s] on event [%s] from [%s].',
+                            account.full_name,
+                            event_uniq_id,
+                            web_context.client.host,
+                        )
                         errors[field] = _('Invalid password.')
                         data[field] = ''
                     except InvalidHash:
@@ -164,6 +197,8 @@ class ProfileController(BaseController):
                             'Something went wrong. Please ask your administrator to recreate your account.'
                         )
                     else:
+                        login_attempts.succeed(*attempt_key)
+                        renew_session_id(request)
                         SessionUserAccountId(request, admin_event).set(account.id)
                         SessionUserAccountPasswordHash(request, admin_event).set(
                             account.password_hash

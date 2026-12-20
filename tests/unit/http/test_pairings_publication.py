@@ -8,6 +8,7 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 
 import pytest
+from litestar import Litestar
 from litestar.testing import TestClient
 
 from data.loader import EventLoader
@@ -17,8 +18,10 @@ from plugins.chess_results.chess_results_session import ChessResultsSession
 from plugins.sce.sce_tournament_results_builder import build_tournament_results
 from tests.test_config import ScreenType, TestUtils
 from tests.unit.http.client import ApiClient
+from tests.unit.http.conftest import FromLocalhost
 from tests.unit.http.events import EventUnderTest
 from utils.enum import Result
+from web.controllers.admin.pairings_admin_controller import PAIR_AND_PUBLISH_HEADER
 
 EVENT_ID = 'test-pairings-publication'
 TOURNAMENT_NAME = 'test-pairings-publication-tournament'
@@ -47,8 +50,15 @@ def public_tournament() -> Tournament:
     return event.tournaments_by_name[TOURNAMENT_NAME]
 
 
-def pair_round(http: TestClient, tournament: Tournament, round_: int) -> None:
-    response = http.post(f'/pairings/generate/{EVENT_ID}/{tournament.id}/{round_}')
+def pair_round(
+    http: TestClient, tournament: Tournament, round_: int, and_publish: bool = False
+) -> None:
+    """Pairs a round with the Pair choice of the Pair button, or with its Pair
+    and publish choice."""
+    response = http.post(
+        f'/pairings/generate/{EVENT_ID}/{tournament.id}/{round_}',
+        headers={PAIR_AND_PUBLISH_HEADER: '1' if and_publish else '0'},
+    )
     assert response.status_code == 200
     assert EVENT.tournament().round_has_pairings(round_)
 
@@ -91,6 +101,41 @@ def test_a_paired_round_is_not_published(http: TestClient, tournament: Tournamen
     public = public_tournament()
     assert public.current_round == 0
     assert not public.boards
+
+
+@pytest.mark.unit
+def test_a_round_is_paired_and_published_by_default(
+    app: Litestar, tournament: Tournament
+):
+    """An arbiter who never chose between Pair and Pair and publish gets the
+    round published as soon as it is paired, for the players to see it on the
+    screens. The module's client has made that choice already: a new one, with
+    a session of its own, is used."""
+    with TestClient(FromLocalhost(app)) as http:
+        response = http.post(f'/pairings/generate/{EVENT_ID}/{tournament.id}/1')
+    assert response.status_code == 200
+    assert EVENT.tournament().round_has_pairings(1)
+    assert EVENT.tournament().published_round == 1
+    assert public_tournament().boards
+
+
+@pytest.mark.unit
+def test_pair_and_publish_publishes_the_round(http: TestClient, tournament: Tournament):
+    pair_round(http, tournament, 1, and_publish=True)
+    assert EVENT.tournament().published_round == 1
+
+
+@pytest.mark.unit
+def test_the_pair_choice_is_remembered(http: TestClient, tournament: Tournament):
+    """Once the arbiter chose Pair, a round paired without saying which
+    choice of the button is used stays unpublished."""
+    pair_round(http, tournament, 1)
+    publish(http, tournament, 1)
+    enter_all_results(http, tournament, 1)
+    response = http.post(f'/pairings/generate/{EVENT_ID}/{tournament.id}/2')
+    assert response.status_code == 200
+    assert EVENT.tournament().round_has_pairings(2)
+    assert EVENT.tournament().published_round == 1
 
 
 @pytest.mark.unit

@@ -517,7 +517,7 @@ def display_item_option(
         elif item.screen_type.input_option:
             badges.append(
                 Markup(
-                    '<span class="badge sc-badge sc-badge-neutral">'
+                    '<span class="badge sc-badge sc-badge-tonal">'
                     '<i class="bi-eye" aria-hidden="true"></i>{label}</span>'
                 ).format(label=_('View only'))
             )

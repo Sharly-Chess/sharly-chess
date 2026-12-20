@@ -493,10 +493,14 @@ class FFEUtils:
     @classmethod
     def licence_number(cls, player: Player) -> str | None:
         """The FFE licence number of a player, carried as their national
-        id."""
+        id. Players who register online type theirs in freely: None when
+        what they gave is not a well-formed licence number."""
         if player.national_source != NATIONAL_SOURCE_ID:
             return None
-        return player.national_id
+        licence_number = (player.national_id or '').strip().upper()
+        if not PlayerFFELicence.validate(licence_number):
+            return None
+        return licence_number
 
     @classmethod
     def licence(cls, player: Player) -> PlayerFFELicence:
@@ -922,12 +926,6 @@ class FfePlayerPluginData(PluginData):
     ffe_licence: PlayerFFELicence
     league: str | None
     ffe_id: int | None = None
-
-    @property
-    def no_licence(self) -> PlayerFFELicence:
-        """The licence of a player without a licence number, which the
-        templates showing the licence fall back on."""
-        return PlayerFFELicence.NONE
 
     @classmethod
     def from_stored_value(cls, stored_value: dict[str, Any]) -> Self:
