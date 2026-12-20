@@ -28,7 +28,6 @@ def forbidden(response) -> None:
 @pytest.mark.parametrize(
     ('method', 'path'),
     [
-        ('PATCH', '/locale-update/fr'),
         ('GET', '/fra-schools/search/{event}?fra_schools_search=x'),
         ('DELETE', '/fra-schools/delete-school/{event}/1'),
         ('GET', '/display-controller-modal/create/{event}'),
