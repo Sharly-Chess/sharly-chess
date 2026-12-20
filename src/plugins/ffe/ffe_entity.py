@@ -514,6 +514,12 @@ class FfeLicencePlayersTabColumn(FilterPlayersTabColumn):
     def cell_template(self) -> str | None:
         return '/ffe_player_licence_cell.html'
 
+    def get_licence_number(self, player: Player) -> str | None:
+        return FFEUtils.licence_number(player)
+
+    def get_licence(self, player: Player) -> PlayerFFELicence:
+        return FFEUtils.licence(player)
+
     def _get_sort_key(self, player: Player) -> tuple:
         return (FFEUtils.licence(player),)
 

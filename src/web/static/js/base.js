@@ -316,6 +316,70 @@ window.addEventListener('click', function(event) {
     }
 }, true);
 
+// The copy buttons (copy_button() of the admin components) put the text of
+// their data-sc-copy in the clipboard, then show for a while whether it went.
+// The clipboard API only exists on a secure page (https or localhost): from
+// another device of the network, the text is copied from a hidden field. The
+// field goes next to the button, where an open modal lets it take the focus.
+const COPY_FEEDBACK_DELAY = 2000;
+
+async function copyToClipboard(text, near) {
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            // falls back on the hidden field
+        }
+    }
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.top = '0';
+    field.style.left = '0';
+    field.style.opacity = '0';
+    (near?.parentElement || document.body).appendChild(field);
+    field.select();
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } catch {
+        copied = false;
+    }
+    field.remove();
+    near?.focus({ preventScroll: true });
+    return copied;
+}
+
+window.addEventListener('click', async function (event) {
+    const button = event.target instanceof Element
+        ? event.target.closest('[data-sc-copy]')
+        : null;
+    if (!button) return;
+    event.preventDefault();
+    const copied = await copyToClipboard(button.dataset.scCopy, button);
+    const icon = button.querySelector('i');
+    if (!icon) return;
+    if (button.dataset.scCopyIcon === undefined) {
+        button.dataset.scCopyIcon = icon.className;
+        button.dataset.scCopyLabel = button.getAttribute('aria-label') || '';
+    }
+    clearTimeout(button.scCopyTimeout);
+    icon.className = copied
+        ? 'bi-clipboard-check text-success'
+        : 'bi-exclamation-triangle-fill text-danger';
+    icon.setAttribute('aria-hidden', 'true');
+    button.setAttribute(
+        'aria-label',
+        copied ? button.dataset.scCopied : button.dataset.scCopyFailed
+    );
+    button.scCopyTimeout = setTimeout(() => {
+        icon.className = button.dataset.scCopyIcon;
+        button.setAttribute('aria-label', button.dataset.scCopyLabel);
+    }, COPY_FEEDBACK_DELAY);
+});
+
 // Close the player search results dropdown when clicking outside of it.
 window.addEventListener('click', function (event) {
     const results = document.getElementById('search-results');
@@ -477,17 +541,35 @@ window.addEventListener("show.bs.tooltip", function(event) {
 window.addEventListener("show.bs.dropdown", function(event) {
     // Close tooltip when a dropdown is opened
     closeTooltips();
+    // Limit a scrolling menu to the larger of the spaces above and below its
+    // button, the side Popper then opens it on.
+    const menu = event.target.parentElement?.querySelector(':scope > .dropdown-menu-scroll');
+    if (menu) {
+        const button = event.target.getBoundingClientRect();
+        const room = Math.max(button.top, document.documentElement.clientHeight - button.bottom);
+        menu.style.maxHeight = `${Math.max(room - 2 * DROPDOWN_MARGIN, 100)}px`;
+    }
 });
+
+// The space left between a menu and the edges of the window.
+const DROPDOWN_MARGIN = 8;
 
 // Open a hover-opened dropdown submenu on the side its parent submenu opened
 // on (the right for a first-level one), or on the other side when it does not
-// fit there; when it fits on neither, on the side with more room.
+// fit there; when it fits on neither, on the side with more room. It is level
+// with its item, or higher up when it would run off the bottom of the window,
+// and scrolls when it is taller than the window.
 function positionDropdownSubmenu(submenu) {
     const menu = submenu.querySelector(':scope > .dropdown-menu');
     if (!menu) return;
+    Object.assign(menu.style, {left: '0px', top: '0px'});
+    const origin = menu.getBoundingClientRect();
     const item = submenu.getBoundingClientRect();
     const width = menu.offsetWidth;
     const viewportWidth = document.documentElement.clientWidth;
+    const maxHeight = document.documentElement.clientHeight - 2 * DROPDOWN_MARGIN;
+    const fullHeight = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+    const height = Math.min(fullHeight, maxHeight);
     const fitsRight = item.right + width <= viewportWidth;
     const fitsLeft = item.left - width >= 0;
     const prefersLeft = submenu.parentElement.closest('.dropdown-submenu-flip-left') !== null;
@@ -500,6 +582,14 @@ function positionDropdownSubmenu(submenu) {
         left = item.left > viewportWidth - item.right;
     }
     submenu.classList.toggle('dropdown-submenu-flip-left', left);
+    menu.classList.toggle('dropdown-menu-scroll', fullHeight > maxHeight);
+    const x = left ? item.left - width + 1 : item.right - 1;
+    const y = Math.max(DROPDOWN_MARGIN, Math.min(item.top, maxHeight + DROPDOWN_MARGIN - height));
+    Object.assign(menu.style, {
+        maxHeight: `${maxHeight}px`,
+        left: `${x - origin.left}px`,
+        top: `${y - origin.top}px`,
+    });
 }
 document.addEventListener('mouseover', function(event) {
     const submenu = event.target.closest && event.target.closest('.dropdown-submenu');
@@ -507,6 +597,9 @@ document.addEventListener('mouseover', function(event) {
         requestAnimationFrame(() => positionDropdownSubmenu(submenu));
     }
 });
+document.addEventListener('scroll', function() {
+    document.querySelectorAll('.dropdown-submenu:hover').forEach(positionDropdownSubmenu);
+}, {capture: true, passive: true});
 
 const saveState = (element, isOpen) => {
     if (!element.id || element.classList.contains('collapse-state-not-saved')) return;
