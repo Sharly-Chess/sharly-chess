@@ -423,10 +423,6 @@ class DoubleEliminationMixin:
     def _board_participant_ids(self, board: Any) -> set[int]:
         raise NotImplementedError
 
-    def board_bracket(self, tournament: Tournament, board: Any) -> str | None:
-        match = self._board_match(tournament, board)
-        return match.bracket if match is not None else None
-
     def board_section_label(self, tournament: Tournament, board: Any) -> str | None:
         match = self._board_match(tournament, board)
         return self._match_section_label(tournament, match) if match else None

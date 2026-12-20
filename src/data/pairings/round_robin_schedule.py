@@ -112,13 +112,6 @@ class RoundRobinSchedule:
             for round_, schedule_round in sorted(self.rounds.items())
         }
 
-    def member_at(self, round_: int, seat: Seat) -> int | None:
-        schedule_round = self.rounds[round_]
-        table, side = seat
-        if table == REST:
-            return schedule_round.rest
-        return schedule_round.tables[table][side]
-
     def seat_of(self, round_: int, member: int) -> Seat | None:
         schedule_round = self.rounds[round_]
         if schedule_round.rest == member:

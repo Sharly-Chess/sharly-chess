@@ -316,6 +316,70 @@ window.addEventListener('click', function(event) {
     }
 }, true);
 
+// The copy buttons (copy_button() of the admin components) put the text of
+// their data-sc-copy in the clipboard, then show for a while whether it went.
+// The clipboard API only exists on a secure page (https or localhost): from
+// another device of the network, the text is copied from a hidden field. The
+// field goes next to the button, where an open modal lets it take the focus.
+const COPY_FEEDBACK_DELAY = 2000;
+
+async function copyToClipboard(text, near) {
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            // falls back on the hidden field
+        }
+    }
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.top = '0';
+    field.style.left = '0';
+    field.style.opacity = '0';
+    (near?.parentElement || document.body).appendChild(field);
+    field.select();
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } catch {
+        copied = false;
+    }
+    field.remove();
+    near?.focus({ preventScroll: true });
+    return copied;
+}
+
+window.addEventListener('click', async function (event) {
+    const button = event.target instanceof Element
+        ? event.target.closest('[data-sc-copy]')
+        : null;
+    if (!button) return;
+    event.preventDefault();
+    const copied = await copyToClipboard(button.dataset.scCopy, button);
+    const icon = button.querySelector('i');
+    if (!icon) return;
+    if (button.dataset.scCopyIcon === undefined) {
+        button.dataset.scCopyIcon = icon.className;
+        button.dataset.scCopyLabel = button.getAttribute('aria-label') || '';
+    }
+    clearTimeout(button.scCopyTimeout);
+    icon.className = copied
+        ? 'bi-clipboard-check text-success'
+        : 'bi-exclamation-triangle-fill text-danger';
+    icon.setAttribute('aria-hidden', 'true');
+    button.setAttribute(
+        'aria-label',
+        copied ? button.dataset.scCopied : button.dataset.scCopyFailed
+    );
+    button.scCopyTimeout = setTimeout(() => {
+        icon.className = button.dataset.scCopyIcon;
+        button.setAttribute('aria-label', button.dataset.scCopyLabel);
+    }, COPY_FEEDBACK_DELAY);
+});
+
 // Close the player search results dropdown when clicking outside of it.
 window.addEventListener('click', function (event) {
     const results = document.getElementById('search-results');

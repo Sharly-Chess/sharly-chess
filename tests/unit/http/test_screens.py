@@ -177,12 +177,12 @@ def test_a_screen_is_created_listed_and_deleted(
         ScreenType.BOARDS,
         {'init_set_tournament_ids': [tournament.id]},
     )
-    listed = http.get(f'/event/{EVENT_ID}/boards-screens')
+    listed = http.get(f'/event/{EVENT_ID}/screens')
     assert listed.status_code == 200
     assert 'A boards screen' in listed.text
 
     TestUtils.delete_screen(api, EVENT_ID, stored_screen.id)
-    emptied = http.get(f'/event/{EVENT_ID}/boards-screens')
+    emptied = http.get(f'/event/{EVENT_ID}/screens')
     assert emptied.status_code == 200
     assert 'A boards screen' not in emptied.text
 
@@ -812,6 +812,19 @@ def test_a_rotator_draws_its_page_again_only_when_it_changed(
         {'init_set_tournament_ids': [tournament.id]},
     )
     assert http.get(url, headers=redrawing).status_code == 200
+
+
+@pytest.mark.unit
+def test_a_rotator_with_no_screen_waits_for_one(
+    http: TestClient, api: ApiClient, tournament: StoredTournament
+):
+    rotator_id = TestUtils.create_rotator(api, EVENT_ID, 'Empty rotator')
+    url = f'/view/rotator/{EVENT_ID}/{rotator_id}'
+    for address in (url, f'{url}/3'):
+        page = http.get(address)
+        assert page.status_code == 200
+        assert 'rotator-waiting' in page.text
+        assert f'hx-get="{url}"' in page.text
 
 
 def current_player_ids() -> list[int]:

@@ -14,6 +14,6 @@
     {% if item.accepts_input %}
         {{ components.badge('primary', item.screen_type.input_badge, icon='bi-pencil-square') }}
     {% elif item.screen_type.input_option %}
-        {{ components.badge('neutral', _('View only'), icon='bi-eye') }}
+        {{ components.badge('tonal', _('View only'), icon='bi-eye') }}
     {% endif %}
 {% endmacro %}

@@ -441,24 +441,6 @@ class Result(IntEnum):
                 return None
 
     @property
-    def bbp_field(self) -> str:
-        match self:
-            case Result.LOSS:
-                return 'BBL'
-            case Result.DRAW:
-                return 'BBD'
-            case Result.WIN:
-                return 'BBW'
-            case Result.FORFEIT_LOSS:
-                return 'BBF'
-            case Result.PAIRING_ALLOCATED_BYE:
-                return 'BBU'
-            case Result.ZERO_POINT_BYE:
-                return 'BBZ'
-            case _:
-                raise ValueError(f'Result with no matching BBP field: {self}')
-
-    @property
     def is_win(self) -> bool:
         return self in (
             Result.WIN,
@@ -891,10 +873,6 @@ class RatingPreference(IntEnum):
                 return PlayerRatingType.NATIONAL, PlayerRatingType.FIDE
             case _:
                 return PlayerRatingType.FIDE, PlayerRatingType.NATIONAL
-
-    @property
-    def uses_national(self) -> bool:
-        return PlayerRatingType.NATIONAL in self.kinds
 
     @property
     def starting_rank_method(self) -> str:

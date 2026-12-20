@@ -16,7 +16,6 @@ from data.access_levels.manager import AccessLevelManager
 from data.access_levels.access_levels import AccessLevel
 from data.player import Player
 from data.tournament import Tournament
-from utils.enum import Result
 from web.session import SessionUserAccountId, SessionUserAccountPasswordHash
 
 if TYPE_CHECKING:
@@ -272,10 +271,6 @@ class Client:
             if access_level in manageable_access_levels
         ]
 
-    def can_manage_access_level(self, access_level: AccessLevel) -> bool:
-        """Returns True if the client can manage the access level."""
-        return access_level in self.manageable_access_levels
-
     @property
     def can_manage_accounts(self) -> bool:
         """Returns true if the client can manage (add/update/delete) accounts
@@ -371,6 +366,11 @@ class Client:
 
     def can_delete_player(self, player: Player) -> bool:
         return self.action_allowed_for_player(AuthAction.DELETE_PLAYERS, player)
+
+    def can_delete_tournament_players(self, tournament_id: int) -> bool:
+        return self.action_allowed_for_tournament(
+            AuthAction.DELETE_PLAYERS, tournament_id
+        )
 
     @property
     def can_distribute_players(self) -> bool:
@@ -491,13 +491,6 @@ class Client:
         return self.action_allowed_for_tournament(
             AuthAction.SET_ILLEGAL_MOVES, tournament_id
         )
-
-    def imputable_results_for_tournament(
-        self, tournament_id: int
-    ) -> tuple[Result, ...]:
-        if self.can_set_special_results(tournament_id):
-            return Result.admin_imputable_results()
-        return Result.user_imputable_results()
 
     # ---------------------------------------------------------------------------------
     # Screens

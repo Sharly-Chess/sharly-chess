@@ -8,7 +8,6 @@ from data.print_documents import (
 )
 from plugins.chess960 import PLUGIN_NAME
 from plugins.chess960.chess960_controller import (
-    Chess960Controller,
     Chess960SvgController,
 )
 from plugins.chess960.chess960_document import Chess960PrintDocument
@@ -85,7 +84,6 @@ class Chess960Plugin(Plugin):
     @property
     def controllers(self) -> list[type[BaseController]]:
         return [
-            Chess960Controller,
             Chess960SvgController,
         ]
 

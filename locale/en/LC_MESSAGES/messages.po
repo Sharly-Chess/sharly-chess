@@ -364,26 +364,6 @@ msgstr ""
 msgid "%t (%f to %l)"
 msgstr ""
 
-msgid "%t (by board)"
-msgstr ""
-
-msgid "%t (by match)"
-msgstr ""
-
-msgid "%t (by player)"
-msgstr ""
-
-msgid "%t (check-in)"
-msgstr ""
-
-#, python-format
-msgid "%t [Boards %f-%l]"
-msgstr ""
-
-#, python-format
-msgid "%t [Matches %f-%l]"
-msgstr ""
-
 msgid "%t crosstable"
 msgstr ""
 
@@ -2127,9 +2107,6 @@ msgstr ""
 msgid "By best single-round performance"
 msgstr ""
 
-msgid "By board"
-msgstr ""
-
 msgid "By default, other devices can only interact with public screens. This tab allows you to configure this behavior."
 msgstr ""
 
@@ -2153,9 +2130,6 @@ msgstr ""
 msgid "By first / last pairing (fixed boards keep their pairing position)"
 msgstr ""
 
-msgid "By match"
-msgstr ""
-
 msgid "By number of groups (balanced player counts)"
 msgstr ""
 
@@ -2163,9 +2137,6 @@ msgid "By pairing number"
 msgstr ""
 
 msgid "By pairing number, every player keeps their row and column all through the tournament; by rank, the leaders come first."
-msgstr ""
-
-msgid "By player"
 msgstr ""
 
 msgid "By rank"
@@ -2892,10 +2863,16 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Copied to the clipboard"
+msgstr ""
+
 msgid "Copy"
 msgstr ""
 
 msgid "Copy a schedule"
+msgstr ""
+
+msgid "Copy the address"
 msgstr ""
 
 msgid "Copy the category"
@@ -2908,6 +2885,9 @@ msgid "Copy to another prize bracket…"
 msgstr ""
 
 msgid "Copy to other tournaments…"
+msgstr ""
+
+msgid "Copy to the clipboard"
 msgstr ""
 
 msgid "Corners"
@@ -3174,10 +3154,6 @@ msgstr ""
 
 #, python-format
 msgid "Crosstable %f to %l"
-msgstr ""
-
-#, python-format
-msgid "Crosstable %f-%l"
 msgstr ""
 
 #, python-brace-format
@@ -4544,9 +4520,6 @@ msgstr ""
 msgid "Extended Sonneborn-Berger"
 msgstr ""
 
-msgid "Extracting…"
-msgstr ""
-
 msgctxt "short name for rating type FIDE"
 msgid "F"
 msgstr ""
@@ -4954,10 +4927,6 @@ msgid "Full-Point Bye"
 msgstr ""
 
 msgid "Full-Point Bye (deprecated)"
-msgstr ""
-
-#, python-brace-format
-msgid "Full-Point Bye attributed to team [{team}]."
 msgstr ""
 
 #, python-brace-format
@@ -7143,6 +7112,9 @@ msgstr ""
 msgid "No player is rated within this range; use the rating step method instead."
 msgstr ""
 
+msgid "No player to delete: the unpaired players of this tournament are paired in another tournament."
+msgstr ""
+
 msgid "No players"
 msgstr ""
 
@@ -8029,9 +8001,6 @@ msgid "PLAYER'S NAME"
 msgstr ""
 
 msgid "Padding"
-msgstr ""
-
-msgid "Page break between matches (one match per page)."
 msgstr ""
 
 #, python-brace-format
@@ -9354,10 +9323,6 @@ msgstr ""
 
 #, python-format
 msgid "Ranking %f to %l"
-msgstr ""
-
-#, python-format
-msgid "Ranking %f-%l"
 msgstr ""
 
 #, python-format
@@ -11659,6 +11624,9 @@ msgstr ""
 msgid "The bonus for the top finisher, as a percentage of their ranking points. Lower places in the rewarded group get proportionally less."
 msgstr ""
 
+msgid "The browser did not allow the copy."
+msgstr ""
+
 msgid "The captain must belong to the team roster."
 msgstr ""
 
@@ -11837,6 +11805,12 @@ msgstr ""
 msgid "The following features won't be imported:"
 msgstr ""
 
+#, python-format
+msgid "The following player, paired in no tournament, will be deleted:"
+msgid_plural "The following %(num)d players, paired in no tournament, will be deleted:"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "The forecast becomes available once the last round is paired. Once the tournament finishes, this report will list every achieved norm."
 msgstr ""
 
@@ -11914,9 +11888,6 @@ msgid "The lowest rating that a player should have for their expected score to b
 msgstr ""
 
 msgid "The main category is open to all the players."
-msgstr ""
-
-msgid "The manual match has been cleared."
 msgstr ""
 
 msgid "The manual tie-break has been reset."
@@ -12952,6 +12923,9 @@ msgstr[1] ""
 msgid "This prize bracket"
 msgstr ""
 
+msgid "This rotator is empty."
+msgstr ""
+
 msgid "This rotator is private (not visible by the spectators)."
 msgstr ""
 
@@ -13267,6 +13241,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Too few teams to generate the pairings (minimum: {min})."
+msgstr ""
+
+msgid "Too many attempts. Please try again in a minute."
 msgstr ""
 
 #, python-brace-format
@@ -14427,6 +14404,9 @@ msgid "You are not allowed to create tournaments."
 msgstr ""
 
 msgid "You are not allowed to decide what becomes of the absent players."
+msgstr ""
+
+msgid "You are not allowed to delete players."
 msgstr ""
 
 msgid "You are not allowed to delete the tournament."

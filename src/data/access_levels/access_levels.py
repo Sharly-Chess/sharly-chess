@@ -72,16 +72,6 @@ class AccessLevel(IdentifiableEntity, ABC):
         """The scope of effect of the access level."""
 
     @property
-    def has_application_scope(self) -> bool:
-        """Returns True if the access level has an application scope."""
-        return self.scope == AccessLevelScope.APPLICATION
-
-    @property
-    def has_event_scope(self) -> bool:
-        """Returns True if the access level has an event scope."""
-        return self.scope == AccessLevelScope.EVENT
-
-    @property
     def has_tournament_scope(self) -> bool:
         """Returns True if the access level has a tournament scope."""
         return self.scope == AccessLevelScope.TOURNAMENT

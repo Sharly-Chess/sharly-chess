@@ -92,9 +92,6 @@ class KnockoutEngine(
     ) -> list[tuple[int | None, int | None]]:
         return self._single_elim_bracket_pairs(tournament, round_)
 
-    def _round_loser_ids(self, tournament: Tournament, round_: int) -> list[int] | None:
-        return self._single_elim_round_loser_ids(tournament, round_)
-
     def _round_winner_ids(
         self, tournament: Tournament, round_: int
     ) -> list[int | None] | None:
@@ -487,11 +484,6 @@ class TeamKnockoutEngine(
         self, tournament: Tournament, round_: int
     ) -> list[tuple[int | None, int | None]]:
         return self._single_elim_bracket_pairs(tournament, round_)
-
-    def _round_loser_team_ids(
-        self, tournament: Tournament, round_: int
-    ) -> list[int] | None:
-        return self._single_elim_round_loser_ids(tournament, round_)
 
     def _round_winner_team_ids(
         self, tournament: Tournament, round_: int

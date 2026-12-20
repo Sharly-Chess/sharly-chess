@@ -48,10 +48,6 @@ class BorderPlaceCardCropMarks(PlaceCardCropMarks):
     def static_name() -> str:
         return _('Border')
 
-    @property
-    def top_border_style(self) -> str:
-        return ''
-
     def _css_properties(
         self,
         template_css_class: str,

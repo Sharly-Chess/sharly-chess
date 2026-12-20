@@ -43,7 +43,6 @@ from data.prize.prize_group import PrizeGroup
 from data.prohibited_pairings import ProhibitedPairings
 from data.screens.screen import Screen
 from data.teams.team_board import TeamBoard
-from data.teams.team_pairing_block import TeamPairingBlock
 from data.tournament_period import (
     TIE_BREAK_RATING_BY_ROUND,
     TournamentPeriod,
@@ -77,7 +76,6 @@ from utils.enum import (
     PlayerRatingType,
     RatingPreference,
     RoleType,
-    PlayerTitle,
     CheckInStatus,
     TitleNorm,
     TeamByeType,
@@ -366,18 +364,6 @@ class Tournament:
             if stop_date is None or today <= stop_date:
                 return period
         return self.periods[-1]
-
-    @property
-    def schedule_first_datetime(self) -> datetime | None:
-        """Return the earliest scheduled round datetime, or None if no schedule."""
-        datetimes = [v for v in self.round_datetimes.values() if v is not None]
-        return min(datetimes) if datetimes else None
-
-    @property
-    def schedule_last_datetime(self) -> datetime | None:
-        """Return the latest scheduled round datetime, or None if no schedule."""
-        datetimes = [v for v in self.round_datetimes.values() if v is not None]
-        return max(datetimes) if datetimes else None
 
     @property
     def round_schedule_tooltip_str(self) -> str:
@@ -1363,7 +1349,6 @@ class Tournament:
             'team_boards_by_id',
             'team_boards_by_round',
             'team_match_by_team_and_round',
-            'team_pairing_blocks',
         )
 
     @cached_property
@@ -1407,26 +1392,6 @@ class Tournament:
             matches.setdefault((stb.team_a_id, team_board.round), team_board)
             matches.setdefault((stb.team_b_id, team_board.round), team_board)
         return matches
-
-    @cached_property
-    def team_pairing_blocks(self) -> list[TeamPairingBlock]:
-        return [
-            TeamPairingBlock(self, stored_block)
-            for stored_block in self.stored_tournament.stored_team_pairing_blocks
-        ]
-
-    def get_round_team_pairing_blocks(self, round_: int) -> list[TeamPairingBlock]:
-        return [
-            block
-            for block in self.team_pairing_blocks
-            if block.applies_to_round(round_)
-        ]
-
-    def is_team_pair_blocked(self, team_a_id: int, team_b_id: int, round_: int) -> bool:
-        return any(
-            block.involves(team_a_id, team_b_id)
-            for block in self.get_round_team_pairing_blocks(round_)
-        )
 
     # -------------------------------------------------------------------------
     # Pairing settings
@@ -1570,10 +1535,6 @@ class Tournament:
             criterion.is_player_included_function(tournament_player)
             for criterion in self.criteria
         )
-
-    @property
-    def sorted_criteria(self) -> list[TournamentCriterion]:
-        return sorted(self.criteria, key=lambda criteria: criteria.id)
 
     @property
     def criteria_string(self) -> str:
@@ -1985,10 +1946,6 @@ class Tournament:
         return self.point_system.pab
 
     @property
-    def zpb_points(self) -> float:
-        return self.point_system.zpb
-
-    @property
     def team_bye_is_rest(self) -> bool:
         return self.point_system.bye_is_rest
 
@@ -2283,13 +2240,6 @@ class Tournament:
         Cached on the Tournament instance for per-applicant lookup.
         """
         return compute_high_level_tournament(self)
-
-    @property
-    def has_titled_players(self) -> bool:
-        return any(
-            player.strongest_title != PlayerTitle.NONE
-            for player in self.tournament_players
-        )
 
     @property
     def has_norm_eligible_titled_players(self) -> bool:
@@ -3325,10 +3275,6 @@ class Tournament:
                 )
 
     @property
-    def absent_teams(self) -> list[Team]:
-        return [team for team in self.teams if not team.check_in]
-
-    @property
     def team_check_in_status_grouped_counts(self) -> Counter[CheckInStatus]:
         counter: Counter[CheckInStatus] = Counter()
         for team in self.teams:
@@ -3388,12 +3334,4 @@ class Tournament:
             screen
             for screen in self.event.basic_screens_by_id.values()
             if screen.screen_type.depends_on_tournament(screen, self)
-        ]
-
-    @property
-    def related_screens(self) -> list[Screen]:
-        return [
-            screen
-            for screen in self.event.basic_screens_by_id.values()
-            if screen.screen_type.relates_to_tournament(screen, self)
         ]

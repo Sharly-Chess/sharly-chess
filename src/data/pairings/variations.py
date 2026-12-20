@@ -80,9 +80,6 @@ class PairingVariation(IdentifiableEntity, ABC):
         None for none."""
         return None
 
-    def validate_settings(self, tournament: Tournament) -> bool:
-        return all(setting.is_valid(tournament) for setting in self.settings)
-
     def get_settings_data_errors(
         self, tournament: Tournament, data: dict[str, str]
     ) -> dict[str, str]:

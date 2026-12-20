@@ -143,11 +143,6 @@ class FailureSCESyncStatus(SCESyncStatus, ABC):
     def details(self) -> str:
         """Reason why the sync failed, displayed in the tooltip."""
 
-    @property
-    def consult_logs_message(self) -> bool:
-        """Defines if the tooltip contains a message sending to the logs."""
-        return False
-
     def tooltip_message(self, last_attempt_at: datetime) -> str:
         return _(
             'Last synchronisation attempt failed on {last_attempt_date} '

@@ -1,5 +1,4 @@
-from data.pairings import PairingSystem, PairingVariation
-from data.pairings.systems import SwissPairingSystem, RoundRobinPairingSystem
+from data.pairings import PairingVariation
 from data.pairings.variations import StandardSwissVariation, BergerRoundRobinVariation
 from data.tie_breaks import TieBreak, tie_breaks
 from plugins.ffe import ffe_tie_breaks
@@ -18,15 +17,6 @@ from data.pairings.acceleration import (
 )
 from utils import CoreMapper
 from utils.enum import PlayerRatingType, PlayerTitle, PlayerGender
-
-
-class ChessEventPairingSystem(CoreMapper[int, PairingSystem]):
-    @staticmethod
-    def _core_object_by_outer_value() -> dict[int, PairingSystem]:
-        return {
-            1: SwissPairingSystem(),
-            2: RoundRobinPairingSystem(),
-        }
 
 
 class ChessEventPairingVariation(CoreMapper[int, PairingVariation]):

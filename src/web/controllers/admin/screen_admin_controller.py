@@ -23,7 +23,7 @@ from common.background import (
     inline_image_data,
     uploaded_image_is_an_image,
 )
-from common.i18n import _
+from common.i18n import _, get_locale, locale_set_to
 from common.remote_file import get_remote_file
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
@@ -1144,10 +1144,18 @@ class ScreenAdminController(ScreenAdminRenderer):
 
         event = web_context.get_admin_event()
         # The validation checks that a background image URL answers, and
-        # reads the colour the image is laid on.
-        stored_screen: StoredScreen = await asyncio.to_thread(
-            self._admin_validate_screen_update_data, action, web_context, data
-        )
+        # reads the colour the image is laid on. It runs in a worker thread,
+        # which is given the locale of the request (the locale is
+        # thread-local) for its error messages.
+        locale = get_locale()
+
+        def validate() -> StoredScreen:
+            with locale_set_to(locale):
+                return self._admin_validate_screen_update_data(
+                    action, web_context, data
+                )
+
+        stored_screen: StoredScreen = await asyncio.to_thread(validate)
         display_controller_ids = self._read_display_controller_ids(
             data, stored_screen.errors, event
         )
@@ -1727,6 +1735,10 @@ class ScreenAdminController(ScreenAdminRenderer):
             )
         event = RequestUtils.get_event(request)
         target = self._live_target(event, target_kind, target_uniq_id)
+        if not target.public and not web_context.client.can_view_private_screens:
+            raise PermissionDeniedException(
+                f'This client cannot see [{target.uniq_id}].'
+            )
         event_uniq_id = event.uniq_id
         origin = data.get('origin', '')
         values = self.read_live_layout_values(target, data)
@@ -2032,57 +2044,3 @@ class ScreenAdminController(ScreenAdminRenderer):
             screen_set_id=None,
             data=data,
         )
-
-    @get(
-        path='/event/{event_uniq_id:str}/check-in-screens',
-        name='admin-event-check-in-screens-tab',
-    )
-    async def htmx_admin_event_check_in_screens_tab(
-        self, request: HTMXRequest
-    ) -> Template | Redirect:
-        return self._admin_event_screens_render(request, screen_type='check-in')
-
-    @get(
-        path='/event/{event_uniq_id:str}/boards-screens',
-        name='admin-event-boards-screens-tab',
-    )
-    async def htmx_admin_event_boards_screens_tab(
-        self, request: HTMXRequest
-    ) -> Template | Redirect:
-        return self._admin_event_screens_render(request, screen_type='boards')
-
-    @get(
-        path='/event/{event_uniq_id:str}/players-screens',
-        name='admin-event-players-screens-tab',
-    )
-    async def htmx_admin_event_players_screens_tab(
-        self, request: HTMXRequest
-    ) -> Template | Redirect:
-        return self._admin_event_screens_render(request, screen_type='players')
-
-    @get(
-        path='/event/{event_uniq_id:str}/results-screens',
-        name='admin-event-results-screens-tab',
-    )
-    async def htmx_admin_event_results_screens_tab(
-        self, request: HTMXRequest
-    ) -> Template | Redirect:
-        return self._admin_event_screens_render(request, screen_type='results')
-
-    @get(
-        path='/event/{event_uniq_id:str}/ranking-screens',
-        name='admin-event-ranking-screens-tab',
-    )
-    async def htmx_admin_event_ranking_screens_tab(
-        self, request: HTMXRequest
-    ) -> Template | Redirect:
-        return self._admin_event_screens_render(request, screen_type='ranking')
-
-    @get(
-        path='/event/{event_uniq_id:str}/image-screens',
-        name='admin-event-image-screens-tab',
-    )
-    async def htmx_admin_event_image_screens_tab(
-        self, request: HTMXRequest
-    ) -> Template | Redirect:
-        return self._admin_event_screens_render(request, screen_type='image')

@@ -364,26 +364,6 @@ msgstr "%f à %l"
 msgid "%t (%f to %l)"
 msgstr "%t (%f à %l)"
 
-msgid "%t (by board)"
-msgstr "%t (par échiquier)"
-
-msgid "%t (by match)"
-msgstr "%t (par match)"
-
-msgid "%t (by player)"
-msgstr "%t (par ordre alpha.)"
-
-msgid "%t (check-in)"
-msgstr "%t (check-in)"
-
-#, python-format
-msgid "%t [Boards %f-%l]"
-msgstr "%t [Éch. %f-%l]"
-
-#, python-format
-msgid "%t [Matches %f-%l]"
-msgstr "%t [Matchs %f-%l]"
-
 msgid "%t crosstable"
 msgstr "Grille américaine %t"
 
@@ -2127,9 +2107,6 @@ msgstr "Par performance moyenne"
 msgid "By best single-round performance"
 msgstr "Par meilleure performance sur une ronde"
 
-msgid "By board"
-msgstr "Par échiquier"
-
 msgid "By default, other devices can only interact with public screens. This tab allows you to configure this behavior."
 msgstr "Par défaut, les autres appareils ne peuvent qu'interagir avec les écrans publics. Cet onglet vous permet de configurer ce comportement."
 
@@ -2153,9 +2130,6 @@ msgstr "Par premier / dernier numéro d'échiquier"
 msgid "By first / last pairing (fixed boards keep their pairing position)"
 msgstr "Par premier / dernier appariement (les échiquiers fixes gardent leur position d'appariement)"
 
-msgid "By match"
-msgstr "Par match"
-
 msgid "By number of groups (balanced player counts)"
 msgstr "Par nombre de groupes (effectifs équilibrés)"
 
@@ -2164,9 +2138,6 @@ msgstr "Par numéro d'appariement"
 
 msgid "By pairing number, every player keeps their row and column all through the tournament; by rank, the leaders come first."
 msgstr "Par numéro d'appariement, chaque joueur·euse garde sa ligne et sa colonne pendant tout le tournoi ; par classement, les premier·ères viennent en tête."
-
-msgid "By player"
-msgstr "Par ordre alpha."
 
 msgid "By rank"
 msgstr "Par classement"
@@ -2892,11 +2863,17 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] "Continuer avec %(num)d ronde ?"
 msgstr[1] "Continuer avec %(num)d rondes ?"
 
+msgid "Copied to the clipboard"
+msgstr "Copié dans le presse-papiers"
+
 msgid "Copy"
 msgstr "Copier"
 
 msgid "Copy a schedule"
 msgstr "Copier un calendrier"
+
+msgid "Copy the address"
+msgstr "Copier l'adresse"
 
 msgid "Copy the category"
 msgstr "Copier la catégorie"
@@ -2909,6 +2886,9 @@ msgstr "Copier vers un autre groupe non cumulable…"
 
 msgid "Copy to other tournaments…"
 msgstr "Copier vers d'autres tournois…"
+
+msgid "Copy to the clipboard"
+msgstr "Copier dans le presse-papiers"
 
 msgid "Corners"
 msgstr "Coins"
@@ -3175,10 +3155,6 @@ msgstr "Grille américaine"
 #, python-format
 msgid "Crosstable %f to %l"
 msgstr "Grille américaine %f à %l"
-
-#, python-format
-msgid "Crosstable %f-%l"
-msgstr "Grille américaine %f-%l"
 
 #, python-brace-format
 msgid "Crosstable after round #{round}"
@@ -4544,9 +4520,6 @@ msgstr "Confrontation directe étendue"
 msgid "Extended Sonneborn-Berger"
 msgstr "Sonneborn-Berger étendu"
 
-msgid "Extracting…"
-msgstr "Extraction…"
-
 msgctxt "short name for rating type FIDE"
 msgid "F"
 msgstr "F"
@@ -4955,10 +4928,6 @@ msgstr "Bye point entier"
 
 msgid "Full-Point Bye (deprecated)"
 msgstr "Bye point entier (obsolète)"
-
-#, python-brace-format
-msgid "Full-Point Bye attributed to team [{team}]."
-msgstr "Bye à point entier attribué à l’équipe [{team}]"
 
 #, python-brace-format
 msgid "Full-Point Bye given to {name}."
@@ -7143,6 +7112,9 @@ msgstr "Aucun·e joueur·euse ne peut prétendre à une norme à la ronde {round
 msgid "No player is rated within this range; use the rating step method instead."
 msgstr "Aucun·e joueur·euse n'a de Elo dans cette plage ; utilisez plutôt la méthode par pas de Elo."
 
+msgid "No player to delete: the unpaired players of this tournament are paired in another tournament."
+msgstr "Aucun·e joueur·euse à supprimer : les joueur·euses non apparié·es de ce tournoi sont apparié·es dans un autre tournoi."
+
 msgid "No players"
 msgstr "Aucun·e joueur·euse"
 
@@ -8032,9 +8004,6 @@ msgstr "NOM JOUEUR·EUSE"
 
 msgid "Padding"
 msgstr "Marge"
-
-msgid "Page break between matches (one match per page)."
-msgstr "Saut de page entre les matchs (un match par page)."
 
 #, python-brace-format
 msgid "Page {page} of [{family}] has been sent to channel [{display_controller}]."
@@ -9357,10 +9326,6 @@ msgstr "Classement"
 #, python-format
 msgid "Ranking %f to %l"
 msgstr "Classement %f à %l"
-
-#, python-format
-msgid "Ranking %f-%l"
-msgstr "Classement %f-%l"
 
 #, python-format
 msgid "Ranking after round #%(round)d"
@@ -11661,6 +11626,9 @@ msgstr "Le numéro de l'échiquier qui sera assigné au·à la joueur·euse (à 
 msgid "The bonus for the top finisher, as a percentage of their ranking points. Lower places in the rewarded group get proportionally less."
 msgstr "Le bonus du premier, en pourcentage de ses points de classement. Les places inférieures du groupe récompensé en reçoivent proportionnellement moins."
 
+msgid "The browser did not allow the copy."
+msgstr "Le navigateur n'a pas autorisé la copie."
+
 msgid "The captain must belong to the team roster."
 msgstr "Le ou la capitaine doit faire partie de l'effectif de l'équipe."
 
@@ -11839,6 +11807,12 @@ msgstr "Les catégories suivantes vont aussi être supprimées :"
 msgid "The following features won't be imported:"
 msgstr "Les fonctionnalités suivant ne seront pas importées :"
 
+#, python-format
+msgid "The following player, paired in no tournament, will be deleted:"
+msgid_plural "The following %(num)d players, paired in no tournament, will be deleted:"
+msgstr[0] "Le·a joueur·euse suivant·e, apparié·e dans aucun tournoi, va être supprimé·e :"
+msgstr[1] "Les %(num)d joueur·euses suivant·es, apparié·es dans aucun tournoi, vont être supprimé·es :"
+
 msgid "The forecast becomes available once the last round is paired. Once the tournament finishes, this report will list every achieved norm."
 msgstr "Les prévisions sont disponibles une fois la dernière ronde appariée. À la fin du tournoi, ce rapport listera toutes les normes réalisées."
 
@@ -11917,9 +11891,6 @@ msgstr "Le classement le plus bas qu'un·e joueur·euse doit avoir pour que son 
 
 msgid "The main category is open to all the players."
 msgstr "La catégorie générale est ouverte à tou·tes les joueur·euses."
-
-msgid "The manual match has been cleared."
-msgstr "La correspondance manuelle a été effacée."
 
 msgid "The manual tie-break has been reset."
 msgstr "Le départage manuel a été réinitialisé."
@@ -12954,6 +12925,9 @@ msgstr[1] "Ce plug-in est utilisé par %(num)d évènements."
 msgid "This prize bracket"
 msgstr "Ce groupe non cumulable"
 
+msgid "This rotator is empty."
+msgstr "Cet écran rotatif est vide."
+
 msgid "This rotator is private (not visible by the spectators)."
 msgstr "Cet écran rotatif est privé (non visible des spectateur·ices)."
 
@@ -13270,6 +13244,9 @@ msgstr "Trop peu de joueur·euses pour générer les appariements (minimum : {m
 #, python-brace-format
 msgid "Too few teams to generate the pairings (minimum: {min})."
 msgstr "Trop peu d'équipes pour générer les appariements (minimum : {min})."
+
+msgid "Too many attempts. Please try again in a minute."
+msgstr "Trop de tentatives. Veuillez réessayer dans une minute."
 
 #, python-brace-format
 msgid "Too many byes for player [{player_name}]."
@@ -14430,6 +14407,9 @@ msgstr "Vous n'êtes pas autorisé·e à créer des tournois."
 
 msgid "You are not allowed to decide what becomes of the absent players."
 msgstr "Vous n'êtes pas autorisé·e à décider du sort des joueur·euses absent·es."
+
+msgid "You are not allowed to delete players."
+msgstr "Vous n'êtes pas autorisé·e à supprimer des joueur·euses."
 
 msgid "You are not allowed to delete the tournament."
 msgstr "Vous n'êtes pas autorisé·e à supprimer le tournoi."

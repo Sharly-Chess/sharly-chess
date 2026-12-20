@@ -161,6 +161,10 @@ class RotatorUserWebContext(ScreenEntityUserWebContext):
         self.is_rotator = True
 
     @property
+    def has_screen(self) -> bool:
+        return self._screen is not None
+
+    @property
     def screen(self) -> Screen:
         assert self._screen is not None
         return self._screen
@@ -282,6 +286,33 @@ class MenuWaitingWebContext(EventUserWebContext):
             'waiting_refresher_class': 'menu-refresher',
             'waiting_url': self.request.app.route_reverse(
                 'user-menu', event_uniq_id=event_uniq_id, menu_id=self.menu.id
+            ),
+            'waiting_ws_event': None,
+            'waiting_live_events': f'ws:screens-changed|{event_uniq_id}',
+            'waiting_delay': SharlyChessConfig.user_screen_update_delay,
+        }
+
+
+class RotatorWaitingWebContext(EventUserWebContext):
+    """A rotator with no screen to show, until it is given one."""
+
+    def __init__(self, request: HTMXRequest):
+        super().__init__(request, user_event_tab='rotators')
+        self.rotator = RequestUtils.get_rotator(request)
+
+    @property
+    def template_context(self) -> dict[str, Any]:
+        event_uniq_id = self.user_event.uniq_id
+        return super().template_context | {
+            'waiting_name': self.rotator.name,
+            'waiting_message': _('This rotator is empty.'),
+            'waiting_icon': 'bi-repeat',
+            'waiting_testid': 'rotator-waiting',
+            'waiting_refresher_class': 'rotator-refresher',
+            'waiting_url': self.request.app.route_reverse(
+                'user-rotator',
+                event_uniq_id=event_uniq_id,
+                rotator_id=self.rotator.id,
             ),
             'waiting_ws_event': None,
             'waiting_live_events': f'ws:screens-changed|{event_uniq_id}',

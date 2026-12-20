@@ -9,7 +9,6 @@ import zipfile
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
-from math import floor
 from pathlib import Path
 from sqlite3 import connect, DatabaseError
 from time import time
@@ -87,47 +86,6 @@ class FileCredentials:
                     'ascii'
                 )
             )
-
-
-class DatabaseLoaderProgress:
-    """A utility class to display the progress of database operations."""
-
-    def __init__(
-        self,
-        log_prefix: str,
-        total_count: int,
-        delay: int = 10,
-    ):
-        self.log_prefix = log_prefix
-        self.total_count = total_count
-        assert self.total_count > 0
-        self.delay: int = delay
-        assert self.delay > 0
-        self.start_time: float = time()
-        self.last_message_time: float = self.start_time
-        self.last_message_count: int = 0
-
-    def log(
-        self,
-        count: int,
-    ) -> None:
-        now: float = time()
-        if now - self.last_message_time < self.delay:
-            return
-        remaining_count: int = self.total_count - count
-        items_per_second: float = (
-            (count - self.last_message_count) / (now - self.last_message_time)
-            + count / (now - self.start_time)
-        ) / 2
-        eta: int = floor(remaining_count / items_per_second)
-        logger.info(
-            self.log_prefix + '%d%% ETA: %02d:%02d',
-            floor(count / self.total_count * 100),
-            eta // 60,
-            eta % 60,
-        )
-        self.last_message_count = count
-        self.last_message_time = now
 
 
 class LocalSourceDatabase(SQLiteDatabase, IdentifiableEntity, ABC):
@@ -926,25 +884,6 @@ class GitHubLocalSourceDatabase(LocalSourceDatabase, ABC):
     ) -> bool:
         url: str = f'https://github.com/Sharly-Chess/databases/releases/download/{self.github_tag()}/{remote_filename}'
         return self._download_file(url, source_file_dir / remote_filename)
-
-    def _download_zip_source_file(self, source_file_dir: Path) -> bool:
-        zip_filename = self._source_file_name.replace('.db', '.zip')
-        if not self._download_from_github(source_file_dir, zip_filename):
-            return False
-        zip_target: Path = source_file_dir / zip_filename
-        credentials: FileCredentials = FileCredentials(self.credentials_file())
-        logger.info(self.log_prefix + 'Extracting zip archive...')
-        self._report_progress(_('Extracting…'))
-        try:
-            with zipfile.ZipFile(zip_target, 'r') as zf:
-                zf.extractall(source_file_dir, pwd=credentials.password.encode())
-        except Exception as ex:
-            logger.exception(self.log_prefix + 'Could not extract zip archive: %s.', ex)
-            return False
-        finally:
-            zip_target.unlink(missing_ok=True)
-        logger.info(self.log_prefix + 'Extraction complete.')
-        return True
 
     def _download_enc_source_file(self, source_file_dir: Path) -> bool:
         enc_filename = self._source_file_name.replace('.db', '.enc')

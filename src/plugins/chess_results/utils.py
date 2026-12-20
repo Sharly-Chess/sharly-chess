@@ -269,16 +269,6 @@ class CRUtils:
             statuses.append(PendingCRUploadStatus())
         return statuses
 
-    @staticmethod
-    def linked_organiser_slug(event: Event) -> str | None:
-        """The organiser of the event on Sharly-Chess.com, when the event is
-        linked to it."""
-        sce_plugin_data = event.plugin_data.get('sce')
-        if not getattr(sce_plugin_data, 'id', None):
-            return None
-        slug = getattr(sce_plugin_data, 'organiser_slug', None)
-        return slug if isinstance(slug, str) else None
-
     @classmethod
     def owner_locked(cls, event: Event) -> bool:
         """Whether the owner of the event can no longer change: once one of
@@ -326,12 +316,6 @@ class CRUtils:
         if recorded:
             return recorded.owner_name, recorded.creator_id, True
         return None, plugin_data.creator_id, by_tnr is not None
-
-    @staticmethod
-    def is_linked(tournament: Tournament) -> bool:
-        """Whether the tournament is one of an event on Sharly-Chess.com, and so
-        belongs to the event's organiser."""
-        return bool(getattr(tournament.plugin_data.get('sce'), 'id', None))
 
     @classmethod
     def upload_unavailable_message(cls, tournament: Tournament) -> str | None:

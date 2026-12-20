@@ -537,8 +537,15 @@
                     root.style.setProperty('--message-duration', duration + 's');
                     // A refresh may keep the band or replace it, so the position
                     // is set on the animation itself rather than from its start.
+                    // Setting it makes the scroll stutter, so an animation already
+                    // in its place is left to run.
+                    const cycle = duration * 1000;
+                    const position = (elapsed * 1000) % cycle;
                     for (const animation of text.getAnimations()) {
-                        animation.currentTime = (elapsed % duration) * 1000;
+                        const offset = Math.abs((animation.currentTime ?? 0) % cycle - position);
+                        if (Math.min(offset, cycle - offset) > 100) {
+                            animation.currentTime = position;
+                        }
                     }
                 }
                 // Measured again whenever the text or the band changes size: once

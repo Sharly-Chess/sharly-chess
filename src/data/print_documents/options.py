@@ -1048,14 +1048,6 @@ class NormChoicePrintOption(PrintOption[str]):
     def default_value(self) -> str:
         return 'GM'
 
-    @property
-    def norm_choices(self) -> dict[str, str]:
-        """{value: label} mapping for the dropdown. Mirrors `TitleNorm`'s
-        four members in `values()` order (WIM, WGM, IM, GM)."""
-        from utils.enum import TitleNorm
-
-        return {tn.name: tn.name for tn in TitleNorm.values()}
-
     @override
     def validate(self) -> None:
         super().validate()
