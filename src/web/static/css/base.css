@@ -4583,6 +4583,16 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     background-color: var(--bs-primary);
 }
 
+/* The tonal badge takes the look of the main button: a translucent wash of
+   the accent, with an outline and text in the accent. The outline is drawn
+   inside, so that the badge keeps the height of its neighbours. */
+.sc-badge-tonal {
+    --bs-badge-color: var(--pw-btn-primary-color);
+    --bs-badge-font-weight: 500;
+    background-color: rgba(var(--bs-primary-rgb), .16);
+    box-shadow: inset 0 0 0 1px rgba(var(--bs-primary-rgb), .5);
+}
+
 .sc-badge-neutral {
     --bs-badge-color: var(--bs-body-color);
     --bs-badge-font-weight: 500;
