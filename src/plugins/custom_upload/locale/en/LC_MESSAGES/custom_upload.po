@@ -214,6 +214,9 @@ msgstr ""
 msgid "Upload tournament documents to custom location"
 msgstr ""
 
+msgid "You are not allowed to update the event."
+msgstr ""
+
 msgid "consult the logs"
 msgstr ""
 

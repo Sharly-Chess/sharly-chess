@@ -2850,10 +2850,16 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Copied to the clipboard"
+msgstr ""
+
 msgid "Copy"
 msgstr ""
 
 msgid "Copy a schedule"
+msgstr ""
+
+msgid "Copy the address"
 msgstr ""
 
 msgid "Copy the category"
@@ -2866,6 +2872,9 @@ msgid "Copy to another prize bracket…"
 msgstr ""
 
 msgid "Copy to other tournaments…"
+msgstr ""
+
+msgid "Copy to the clipboard"
 msgstr ""
 
 msgid "Corners"
@@ -7084,6 +7093,9 @@ msgid "No player is in contention for a title norm in round {round}."
 msgstr ""
 
 msgid "No player is rated within this range; use the rating step method instead."
+msgstr ""
+
+msgid "No player to delete: the unpaired players of this tournament are paired in another tournament."
 msgstr ""
 
 msgid "No players"
@@ -11554,6 +11566,9 @@ msgstr ""
 msgid "The bonus for the top finisher, as a percentage of their ranking points. Lower places in the rewarded group get proportionally less."
 msgstr ""
 
+msgid "The browser did not allow the copy."
+msgstr ""
+
 msgid "The captain must belong to the team roster."
 msgstr ""
 
@@ -11607,6 +11622,9 @@ msgid "The competitors have been unmerged."
 msgstr ""
 
 msgid "The configuration has been saved."
+msgstr ""
+
+msgid "The contents of the archive are too large."
 msgstr ""
 
 msgid "The criteria the standings are ranked on, as TRF26 acronyms, comma-separated."
@@ -11725,6 +11743,12 @@ msgstr ""
 
 msgid "The following features won't be imported:"
 msgstr ""
+
+#, python-format
+msgid "The following player, paired in no tournament, will be deleted:"
+msgid_plural "The following %(num)d players, paired in no tournament, will be deleted:"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "The forecast becomes available once the last round is paired. Once the tournament finishes, this report will list every achieved norm."
 msgstr ""
@@ -12811,6 +12835,9 @@ msgstr[1] ""
 msgid "This prize bracket"
 msgstr ""
 
+msgid "This rotator is empty."
+msgstr ""
+
 msgid "This rotator is private (not visible by the spectators)."
 msgstr ""
 
@@ -13123,6 +13150,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Too few teams to generate the pairings (minimum: {min})."
+msgstr ""
+
+msgid "Too many attempts. Please try again in a minute."
 msgstr ""
 
 #, python-brace-format
@@ -14280,6 +14310,9 @@ msgid "You are not allowed to create tournaments."
 msgstr ""
 
 msgid "You are not allowed to decide what becomes of the absent players."
+msgstr ""
+
+msgid "You are not allowed to delete players."
 msgstr ""
 
 msgid "You are not allowed to delete the tournament."

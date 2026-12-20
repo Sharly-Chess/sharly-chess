@@ -7,6 +7,7 @@ from litestar.response import Template
 from litestar.status_codes import HTTP_304_NOT_MODIFIED
 from litestar_htmx import HTMXTemplate
 
+from data.access_levels.actions import AuthAction
 from web.channels import screens_changed_at
 from web.controllers.user.base_screen_user_controller import (
     BaseScreenUserController,
@@ -16,10 +17,12 @@ from web.controllers.user.base_screen_user_controller import (
     MenuWaitingWebContext,
     PagedScreenUserWebContext,
     RotatorUserWebContext,
+    RotatorWaitingWebContext,
     ScreenUserWebContext,
     ScreenEntityUserWebContext,
 )
 from web.guards import (
+    ActionGuard,
     EventGuard,
     ViewScreenGuard,
     ViewRotatorGuard,
@@ -113,6 +116,11 @@ class ScreenUserController(BaseScreenUserController):
         rotator_screen_index: FromPath[int] = 0,
     ) -> Template | Reswap:
         web_context = RotatorUserWebContext(request, rotator_screen_index)
+        if not web_context.has_screen:
+            return HTMXTemplate(
+                template_name='user/waiting.html',
+                context=RotatorWaitingWebContext(request).template_context,
+            )
         return self._user_rotating_screen_render(request, web_context)
 
     @head(
@@ -153,6 +161,7 @@ class ScreenUserController(BaseScreenUserController):
             '/view/menu/{event_uniq_id:str}/{menu_id:int}',
         ],
         name='user-menu',
+        guards=[ActionGuard(AuthAction.VIEW_PUBLIC_SCREENS)],
     )
     async def htmx_user_menu(
         self,

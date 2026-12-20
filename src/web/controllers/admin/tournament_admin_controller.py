@@ -2720,10 +2720,13 @@ class TournamentAdminController(BaseEventAdminController):
                 )
             if sections:
                 message_type = 'warning'
-                message = ''.join(
-                    f'{title}<ul class="mb-0">'
-                    + ''.join(f'<li>{escape(item)}</li>' for item in items)
-                    + '</ul>'
+                message = Markup('').join(
+                    Markup('{}<ul class="mb-0">{}</ul>').format(
+                        title,
+                        Markup('').join(
+                            Markup('<li>{}</li>').format(item) for item in items
+                        ),
+                    )
                     for title, items in sections
                 )
 
@@ -3693,9 +3696,47 @@ class TournamentAdminController(BaseEventAdminController):
             )
         )
 
+    @staticmethod
+    def _unpaired_players_to_delete(tournament: Tournament) -> list[TournamentPlayer]:
+        """The players of the started tournament paired in no tournament of
+        the event, those the deletion of the unpaired players removes."""
+        if not tournament.started:
+            raise ClientException(f'Tournament [{tournament.name}] is not started.')
+        return sorted(
+            (
+                player
+                for player in tournament.tournament_players
+                if player.paired_tournament is None
+            ),
+            key=lambda player: player.display_name_sort_key,
+        )
+
     @get(
+        path='/delete-unpaired-players-modal/{event_uniq_id:str}/{tournament_id:int}',
+        name='delete-unpaired-players-modal',
+        guards=[TournamentActionGuard(AuthAction.DELETE_PLAYERS)],
+    )
+    async def htmx_delete_unpaired_players_modal(
+        self,
+        request: HTMXRequest,
+        tournament_id: FromPath[int],
+    ) -> Template:
+        web_context = TournamentAdminWebContext(request, tournament_id)
+        return self._admin_base_event_render(
+            web_context.template_context
+            | {
+                'modal': 'delete-unpaired-players',
+                'unpaired_players': self._unpaired_players_to_delete(
+                    web_context.get_admin_tournament()
+                ),
+            }
+        )
+
+    @delete(
         path='/delete-unpaired-players/{event_uniq_id:str}/{tournament_id:int}',
         name='delete-unpaired-players',
+        guards=[TournamentActionGuard(AuthAction.DELETE_PLAYERS)],
+        status_code=HTTP_200_OK,
     )
     async def htmx_delete_unpaired_players(
         self,
@@ -3704,14 +3745,7 @@ class TournamentAdminController(BaseEventAdminController):
     ) -> Template:
         web_context = TournamentAdminWebContext(request, tournament_id)
         event = web_context.get_admin_event()
-        tournament = web_context.get_admin_tournament()
-        if not tournament.started:
-            raise ClientException(f'Tournament [{tournament.name}] is not started.')
-        players = [
-            player
-            for player in tournament.tournament_players
-            if player.paired_tournament is None
-        ]
+        players = self._unpaired_players_to_delete(web_context.get_admin_tournament())
         for player in players:
             event.delete_player(player)
         Message.success(
@@ -3808,6 +3842,7 @@ class TournamentAdminController(BaseEventAdminController):
     @get(
         path='/distribute-players-modal/{event_uniq_id:str}',
         name='admin-distribute-players-modal',
+        guards=[ActionGuard(AuthAction.DISTRIBUTE_PLAYERS)],
     )
     async def htmx_admin_distribute_players_modal(
         self,
@@ -4120,6 +4155,7 @@ class TournamentAdminController(BaseEventAdminController):
     @post(
         path='/distribute-players/{event_uniq_id:str}',
         name='admin-distribute-players',
+        guards=[ActionGuard(AuthAction.DISTRIBUTE_PLAYERS)],
     )
     async def htmx_admin_distribute_players(
         self,

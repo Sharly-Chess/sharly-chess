@@ -709,6 +709,8 @@
                     {% endfor %}
                 {% endcall %}
                 {% set delete_unpaired_disabled = (
+                    _('You are not allowed to delete players.')
+                    if not client.can_delete_tournament_players(tournament.id) else
                     _('Unavailable before the tournament start.')
                     if not tournament.started else
                     _('All players are paired.')
@@ -718,10 +720,11 @@
                     _('Delete unpaired players'),
                     icon='delete',
                     url=url_for(
-                        'delete-unpaired-players',
+                        'delete-unpaired-players-modal',
                         event_uniq_id=admin_event.uniq_id,
                         tournament_id=tournament.id,
                     ),
+                    modal=true,
                     allowed=not delete_unpaired_disabled,
                     reason=delete_unpaired_disabled,
                 ) }}

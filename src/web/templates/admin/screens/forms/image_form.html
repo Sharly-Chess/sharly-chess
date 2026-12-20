@@ -5,16 +5,19 @@
     <div class="col-12 d-none" id="background-image-alert">
         {{ components.banner(
             'error',
-            '<span id="background-image-alert-text"></span>'
+            '<span id="background-image-alert-text"></span>'|safe
         ) }}
     </div>
     <div class="col-12">
+        {# The error of the image is shown once, under the field it is
+           about: under the URL, unless an image was uploaded. #}
+        {% set _uploaded = data.get('background_image_upload') %}
         {{ admin_macros.text_input(
             name='background_image',
             label=_('Background image URL:'),
             placeholder=_('E.g.: https://my.club.us/tournament.jpg'),
             tooltip_text=_('The URL of the image to display.'),
-            data=data, errors=errors
+            data=data, errors={} if _uploaded else errors
         ) }}
         <label class="form-label mt-2" for="background-image-file">
             {{ _('Or upload an image (stored with the event, max 2 MB):') }}
@@ -39,8 +42,9 @@
                 {% if _current %}style="--screen-image: url('{{ _current }}');"{% endif %}
             ></div>
         </div>
-        {% if errors.get('background_image') %}
-            <div class="invalid-feedback d-block">{{ errors.get('background_image') }}</div>
+        {% if _uploaded and errors.get('background_image') %}
+            {# The id the URL field gives its own error, which is not shown. #}
+            <div class="invalid-feedback d-block" id="background-image-error">{{ errors.get('background_image') }}</div>
         {% endif %}
     </div>
 </div>

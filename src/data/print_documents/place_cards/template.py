@@ -455,7 +455,7 @@ class PlaceCardTemplate(PlaceCardItemStyle):
                 card_height=f'{faces * self.height / 2 + margin}{self.unit}',
                 preview=True,
             )
-            | {'bleed': f'{margin / 2}{self.unit}'},
+            | {'bleed': f'{margin / 2}{self.unit}', 'in_tooltip': crop_marks},
         )
 
     def editor_card_html(self, example: int = 0) -> str:
