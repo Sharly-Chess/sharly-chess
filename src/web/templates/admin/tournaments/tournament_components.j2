@@ -718,10 +718,11 @@
                     _('Delete unpaired players'),
                     icon='delete',
                     url=url_for(
-                        'delete-unpaired-players',
+                        'delete-unpaired-players-modal',
                         event_uniq_id=admin_event.uniq_id,
                         tournament_id=tournament.id,
                     ),
+                    modal=true,
                     allowed=not delete_unpaired_disabled,
                     reason=delete_unpaired_disabled,
                 ) }}
