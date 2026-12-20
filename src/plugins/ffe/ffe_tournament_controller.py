@@ -348,9 +348,7 @@ class FfeTournamentController(BaseEventAdminController):
 
     @staticmethod
     def tournament_fees_file(tournament: Tournament) -> Path:
-        return (
-            ffe.TMP_DIR / 'fees' / tournament.event.uniq_id / f'{tournament.name}.html'
-        )
+        return ffe.TMP_DIR / 'fees' / tournament.event.uniq_id / f'{tournament.id}.html'
 
     @classmethod
     def _extract_fees(cls, tournament: Tournament, locale: str) -> str | None:
