@@ -352,18 +352,6 @@ class ChampionshipLoader:
                     )
                 )
 
-    def clear_team_override(
-        self,
-        championship_uniq_id: str,
-        event_uniq_id: str,
-        tournament_id: int,
-        source_team_id: int,
-    ) -> None:
-        with ChampionshipDatabase(championship_uniq_id, write=True) as database:
-            database.delete_stored_team_override(
-                event_uniq_id, tournament_id, source_team_id
-            )
-
     def clear_team_override_group(
         self, championship_uniq_id: str, group_key: str
     ) -> None:

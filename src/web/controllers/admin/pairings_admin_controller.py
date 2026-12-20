@@ -2370,30 +2370,6 @@ class PairingsAdminController(BaseEventAdminController):
 
     @patch(
         path=(
-            '/pairings/set-team-fpb/{event_uniq_id:str}/'
-            '{tournament_id:int}/{team_id:int}/{round:int}'
-        ),
-        name='pairings-set-team-fpb',
-        guards=[TournamentActionGuard(AuthAction.SET_HPB)],
-    )
-    async def htmx_set_team_fpb(
-        self,
-        request: HTMXRequest,
-        tournament_id: FromPath[int],
-        round: FromPath[int],
-        team_id: FromPath[int],
-    ) -> Template:
-        return await self._set_team_bye(
-            request,
-            tournament_id,
-            round,
-            team_id,
-            TeamByeType.FPB,
-            _('Full-Point Bye attributed to team [{team}].'),
-        )
-
-    @patch(
-        path=(
             '/pairings/cancel-team-bye/{event_uniq_id:str}/'
             '{tournament_id:int}/{team_id:int}/{round:int}'
         ),
