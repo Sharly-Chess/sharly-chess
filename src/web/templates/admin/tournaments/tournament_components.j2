@@ -719,17 +719,14 @@
                 {{ components.menu_item(
                     _('Delete unpaired players'),
                     icon='delete',
+                    url=url_for(
+                        'delete-unpaired-players-modal',
+                        event_uniq_id=admin_event.uniq_id,
+                        tournament_id=tournament.id,
+                    ),
+                    modal=true,
                     allowed=not delete_unpaired_disabled,
                     reason=delete_unpaired_disabled,
-                    attrs={
-                        'hx-delete': url_for(
-                            'delete-unpaired-players',
-                            event_uniq_id=admin_event.uniq_id,
-                            tournament_id=tournament.id,
-                        ),
-                        'hx-target': 'body',
-                        'hx-indicator': '#please-wait',
-                    },
                 ) }}
                 {{ components.menu_item(
                     _('Choose a random player'),

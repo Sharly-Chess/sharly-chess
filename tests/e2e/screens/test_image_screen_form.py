@@ -36,9 +36,9 @@ NOT_AN_IMAGE = b'\x00\x01\x00\x00Standard Jet DB\x00'
 @pytest.mark.e2e
 class TestImageScreenFormBackground:
     @staticmethod
-    def _open_creation_form(page: Page):
+    def _open_creation_form(page: Page, create_a_screen: str = 'Create a screen'):
         page.goto(f'/event/{EVENT_ID}/screens')
-        page.get_by_text('Create a screen').first.click()
+        page.get_by_text(create_a_screen).first.click()
         page.locator('[data-testid="create-screen-type-image"]').click()
         modal = page.locator('.modal-dialog')
         expect(modal).to_be_visible()
@@ -178,3 +178,19 @@ class TestImageScreenFormBackground:
         expect(error).to_be_visible()
         modal.locator('[name="background_image"]').fill(f'{IMAGE_URL}?other')
         expect(error).to_be_hidden()
+
+    def test_a_url_error_is_said_once_in_the_language_of_the_user(self, page: Page):
+        """The URL is checked in a worker thread, which is given the
+        language of the user: the error is in French for a user who chose
+        French, and is shown once, under the URL, not again under the
+        upload."""
+        page.goto('/?locale=fr')
+        modal = self._open_creation_form(page, 'Créer un écran')
+        modal.locator('[name="background_image"]').fill('not a URL')
+        TestUtils.submit_modal(
+            page, page.get_by_role('button', name='Créer', exact=True)
+        )
+        TestUtils.wait_for_htmx_idle(page)
+        errors = page.locator('.modal-dialog .invalid-feedback:visible')
+        expect(errors).to_have_count(1)
+        expect(errors).to_have_text('URL [not a URL] non valide.')

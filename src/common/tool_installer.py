@@ -1,3 +1,4 @@
+import hashlib
 import os
 import platform
 import stat
@@ -21,6 +22,7 @@ from common.logger import (
     print_interactive_error,
     print_interactive_info,
 )
+from common.tool_checksums import TOOL_CHECKSUMS
 
 logger = get_logger()
 
@@ -86,9 +88,17 @@ class ToolInstaller(ABC):
         print_interactive_info(f'Downloading {url}...')
         response = requests.get(url, stream=True, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
+        checksum = hashlib.sha256()
         with open(dest_file, 'wb') as f:
             for chunk in response.iter_content(chunk_size=8192):
                 f.write(chunk)
+                checksum.update(chunk)
+        if checksum.hexdigest() != TOOL_CHECKSUMS.get(url):
+            dest_file.unlink()
+            raise RuntimeError(
+                f'The SHA-256 of [{url}] is [{checksum.hexdigest()}], '
+                f'expected [{TOOL_CHECKSUMS.get(url)}] (see tool_checksums.py).'
+            )
         print_interactive_success('Done.')
 
     @staticmethod
@@ -245,13 +255,7 @@ class WebLibFileInstaller(WebLibInstaller):
     def install(self) -> bool:
         check_file: Path = next(iter(self.check_files))
         check_file.parent.mkdir(parents=True, exist_ok=True)
-        print_interactive_info(f'Downloading {self.url} to {check_file}...')
-        response = requests.get(self.url, stream=True, timeout=REQUEST_TIMEOUT)
-        response.raise_for_status()
-        with open(check_file, 'wb') as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                f.write(chunk)
-        print_interactive_success('Done.')
+        self.download_file(self.url, check_file)
         return self.is_installed
 
 

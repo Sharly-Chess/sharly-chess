@@ -1,6 +1,6 @@
 """The Pair button of a Swiss tournament is a split button offering to pair
-alone or to pair and publish at once; the browser keeps the last choice made
-for each event."""
+alone or to pair and publish at once, pairing and publishing by default; the
+browser keeps the last choice made for each event."""
 
 import contextlib
 
@@ -85,28 +85,32 @@ def _pair_from_menu(page: Page, item: str) -> None:
     expect(page.locator('#pairings-table')).to_be_visible()
 
 
+def _split_button(page: Page, name: str):
+    return page.locator('#pairing-buttons .sc-split-button').get_by_role(
+        'button', name=name, exact=True
+    )
+
+
 @pytest.mark.e2e
-def test_pair_and_publish_is_remembered(page: Page):
-    _pair_from_menu(page, 'Pair and publish')
-    assert _published_round() == 1
-    expect(page.get_by_role('button', name='Unpublish')).to_be_visible()
-
-    page.get_by_role('button', name='Unpublish').click()
-    expect(page.get_by_role('button', name='Publish', exact=True)).to_be_visible()
-    page.get_by_role('button', name='Unpair').click()
-    page.locator('#modal-wrapper').get_by_role('button', name='Proceed').click()
-    expect(
-        page.locator('#pairing-buttons .sc-split-button').get_by_role(
-            'button', name='Pair and publish', exact=True
-        )
-    ).to_be_visible()
-
-    # Another event keeps its own choice.
-    page.goto(f'/event/{OTHER_EVENT_ID}/pairings')
-    expect(
-        page.locator('#pairing-buttons').get_by_role('button', name='Pair', exact=True)
-    ).to_be_visible()
+def test_pair_and_publish_is_the_default_and_the_choice_is_remembered(page: Page):
+    # An event where no choice was made yet pairs and publishes.
+    page.goto(f'/event/{EVENT_ID}/pairings')
+    expect(_split_button(page, 'Pair and publish')).to_be_visible()
 
     _pair_from_menu(page, 'Pair')
     assert _published_round() == 0
     expect(page.get_by_role('button', name='Publish', exact=True)).to_be_visible()
+
+    page.get_by_role('button', name='Unpair').click()
+    proceed = page.locator('#modal-wrapper').get_by_role('button', name='Proceed')
+    with contextlib.suppress(PlaywrightTimeoutError):
+        proceed.click(timeout=2000)
+    expect(_split_button(page, 'Pair')).to_be_visible()
+
+    # Another event keeps its own choice.
+    page.goto(f'/event/{OTHER_EVENT_ID}/pairings')
+    expect(_split_button(page, 'Pair and publish')).to_be_visible()
+
+    _pair_from_menu(page, 'Pair and publish')
+    assert _published_round() == 1
+    expect(page.get_by_role('button', name='Unpublish')).to_be_visible()

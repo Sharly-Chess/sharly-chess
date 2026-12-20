@@ -24,7 +24,10 @@
                     width="220"
                     height="220"
                 />
-                <code data-testid="display-controller-connect-url" class="user-select-all">{{ link.url }}</code>
+                <div class="d-flex align-items-center gap-2">
+                    <code data-testid="display-controller-connect-url" class="user-select-all">{{ link.url }}</code>
+                    {{ components.copy_button(link.url, _('Copy the address')) }}
+                </div>
             </div>
         {% endfor %}
     {% else %}

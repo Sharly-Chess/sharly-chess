@@ -1,9 +1,9 @@
 {% import '/common/macros.j2' as macros with context %}
 {% import '/ffe_macros.j2' as ffe_macros %}
 
-{% set licence_number = player.national_id or '' %}
-{# A licence type without a licence number means no licence. #}
-{% set licence = player.plugin_data.ffe.ffe_licence if licence_number else player.plugin_data.ffe.no_licence %}
+{# A licence type without a well-formed licence number means no licence. #}
+{% set licence_number = column.get_licence_number(player) or '' %}
+{% set licence = column.get_licence(player) %}
 <span
     {% if not licence_number or licence == '' %}
         {{ macros.tooltip_attributes('', licence.name, 'right') }}

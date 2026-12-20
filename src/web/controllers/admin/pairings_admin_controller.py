@@ -5498,6 +5498,9 @@ class PairingsAdminController(BaseEventAdminController):
         web_context = PairingsAdminWebContext(request, tournament_id=tournament_id)
 
         tournament = web_context.get_admin_tournament()
+        # The groups below are read from the standings: compute them here
+        # rather than rely on a page that showed them before.
+        tournament.compute_tournament_player_ranks()
 
         player_data = data['player']
         ordered_player_ids: list[int] = (

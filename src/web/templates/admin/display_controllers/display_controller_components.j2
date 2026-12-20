@@ -1,3 +1,4 @@
+{% import '/admin/screens/screen_badges.j2' as screen_badges with context %}
 {% macro item_class(item, view) -%}
     collection-status-{{ 'public' if item.public else 'private' }}
 {%- endmacro %}
@@ -157,11 +158,16 @@
     {% endfor %}
 {% endmacro %}
 
+{% macro _assign_badges(display_controller, item) %}
+    {{ screen_badges.input(item) }}
+    {{ _other_channels(display_controller, item) }}
+{% endmacro %}
+
 {% macro _assign_family_item(display_controller, family) %}
     {% call components.submenu(
         family.display_name,
         leading=macros.screen_type_icon(family.screen_type),
-        trailing=_other_channels(display_controller, family),
+        trailing=_assign_badges(display_controller, family),
     ) %}
         {% if family.allowed_in_rotators %}
             {% call components.menu_item(
@@ -198,31 +204,45 @@
     {% endcall %}
 {% endmacro %}
 
-{# What can be sent, grouped under a heading per kind: each screen type (its
-   screens, then its paged screens), the menus and the rotators. #}
-{% macro _assign_items(display_controller, screens, families, menus, rotators) %}
+{# A kind of item that can be sent: a heading followed by its items, or a
+   submenu holding them. #}
+{% macro _assign_group(label, icon, as_submenu) %}
+    {% set items = caller() %}
+    {% if as_submenu %}
+        {% call components.submenu(label, leading=icon) %}{{ items }}{% endcall %}
+    {% else %}
+        {{ components.menu_header(label) }}
+        {{ items }}
+    {% endif %}
+{% endmacro %}
+
+{# What can be sent, grouped by kind: each screen type (its screens, then its
+   paged screens), the menus and the rotators. #}
+{% macro _assign_items(display_controller, screens, families, menus, rotators, as_submenus=false) %}
     {% set screen_types = ((screens|map(attribute='screen_type')|list) + (families|map(attribute='screen_type')|list))|unique(attribute='id')|list %}
     {% for screen_type in screen_types %}
-        {% set of_type = (screens|selectattr('screen_type.id', 'equalto', screen_type.id)|list) + (families|selectattr('screen_type.id', 'equalto', screen_type.id)|list) %}
-        {{ components.menu_header(of_type[0].type_str) }}
-        {% for basic_screen in screens if basic_screen.screen_type.id == screen_type.id %}
-            {{ _assign_screen_item(display_controller, basic_screen) }}
-        {% endfor %}
-        {% for family in families if family.screen_type.id == screen_type.id %}
-            {{ _assign_family_item(display_controller, family) }}
-        {% endfor %}
+        {% call _assign_group(screen_type.name, macros.screen_type_icon(screen_type), as_submenus) %}
+            {% for basic_screen in screens if basic_screen.screen_type.id == screen_type.id %}
+                {{ _assign_screen_item(display_controller, basic_screen) }}
+            {% endfor %}
+            {% for family in families if family.screen_type.id == screen_type.id %}
+                {{ _assign_family_item(display_controller, family) }}
+            {% endfor %}
+        {% endcall %}
     {% endfor %}
     {% if menus %}
-        {{ components.menu_header(_('Menus')) }}
-        {% for menu in menus %}
-            {{ _assign_menu_item(display_controller, menu) }}
-        {% endfor %}
+        {% call _assign_group(_('Menus'), '<i class="bi-list-nested"></i>'|safe, as_submenus) %}
+            {% for menu in menus %}
+                {{ _assign_menu_item(display_controller, menu) }}
+            {% endfor %}
+        {% endcall %}
     {% endif %}
     {% if rotators %}
-        {{ components.menu_header(_('Rotators')) }}
-        {% for rotator in rotators %}
-            {{ _assign_rotator_item(display_controller, rotator) }}
-        {% endfor %}
+        {% call _assign_group(_('Rotators'), '<i class="bi-repeat"></i>'|safe, as_submenus) %}
+            {% for rotator in rotators %}
+                {{ _assign_rotator_item(display_controller, rotator) }}
+            {% endfor %}
+        {% endcall %}
     {% endif %}
 {% endmacro %}
 
@@ -279,7 +299,7 @@
         },
     ) %}
         {{ macros.screen_type_icon(basic_screen.screen_type) }} <b>{{ basic_screen.name }}</b>
-        {{ _other_channels(display_controller, basic_screen) }}
+        {{ _assign_badges(display_controller, basic_screen) }}
     {% endcall %}
 {% endmacro %}
 
@@ -322,6 +342,7 @@
                     size='sm',
                     class='d-inline-block',
                     toggle_class='dropdown-toggle',
+                    scroll=true,
                 ) %}
                         {% set item_screens = display_controller.item_screens %}
                         {% set item_families = display_controller.item_families %}
@@ -337,13 +358,10 @@
                             {{ _assign_items(display_controller, item_screens, item_families, item_menus, item_rotators) }}
                             {% if has_others %}
                                 {{ components.menu_divider() }}
-                                {% call components.submenu(_('Other screens'), icon='bi-three-dots') %}
-                                    {{ _assign_items(display_controller, other_screens, other_families, other_menus, other_rotators) }}
-                                {% endcall %}
+                                {{ components.menu_header(_('Other screens')) }}
                             {% endif %}
-                        {% else %}
-                            {{ _assign_items(display_controller, other_screens, other_families, other_menus, other_rotators) }}
                         {% endif %}
+                        {{ _assign_items(display_controller, other_screens, other_families, other_menus, other_rotators, as_submenus=true) }}
                 {% endcall %}
                 {% if display_controller.assigned_object %}
                     {{ components.button(

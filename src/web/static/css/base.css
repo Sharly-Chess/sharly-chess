@@ -2043,9 +2043,15 @@ body[data-sc-interface=admin] .htmx-indicator {
     color: var(--bs-dropdown-link-color);
     background-color: transparent;
 }
+/* Placed by `positionDropdownSubmenu`, in the window rather than in the menu it
+   opens from, which would cut it off when scrolling. */
 .dropdown-submenu > .dropdown-menu {
-    left: 100%;
-    margin-top: -37px;
+    position: fixed;
+    margin: 0;
+}
+.dropdown-menu-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .dropdown-submenu:hover > .dropdown-menu {
     display: block !important;
@@ -2063,10 +2069,6 @@ body[data-sc-interface=admin] .htmx-indicator {
 .dropdown-submenu.dropdown-submenu-flip-left > .dropdown-menu::before {
     right: auto;
     left: 100%;
-}
-.dropdown-submenu.dropdown-submenu-flip-left > .dropdown-menu {
-    left: auto;
-    right: 100%;
 }
 .dropdown-toggle::after {
     font-size: var(--font-md);
@@ -3733,7 +3735,7 @@ body:not([data-sc-interface=admin]) .btn-outline-primary {
 }
 
 [data-sc-interface=admin] .dropdown-menu .dropdown-item > i:first-child,
-[data-sc-interface=admin] .dropdown-menu .dropdown-item > span > i:first-child {
+[data-sc-interface=admin] .dropdown-menu .dropdown-item > span:not(.badge) > i:first-child {
     color: var(--bs-secondary-color);
 }
 
@@ -4579,6 +4581,16 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
 .sc-badge-primary {
     --bs-badge-color: var(--pw-contrast-text);
     background-color: var(--bs-primary);
+}
+
+/* The tonal badge takes the look of the main button: a translucent wash of
+   the accent, with an outline and text in the accent. The outline is drawn
+   inside, so that the badge keeps the height of its neighbours. */
+.sc-badge-tonal {
+    --bs-badge-color: var(--pw-btn-primary-color);
+    --bs-badge-font-weight: 500;
+    background-color: rgba(var(--bs-primary-rgb), .16);
+    box-shadow: inset 0 0 0 1px rgba(var(--bs-primary-rgb), .5);
 }
 
 .sc-badge-neutral {

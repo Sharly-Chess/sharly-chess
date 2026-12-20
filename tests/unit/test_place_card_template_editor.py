@@ -1,4 +1,6 @@
 import toml
+import zipfile
+
 import pytest
 
 from data.print_documents.place_cards import editor as editor_module
@@ -703,3 +705,19 @@ def test_new_edit_clears_redo(custom_dir):
     # A fresh mutation invalidates the redo stack.
     PlaceCardTemplateEditor.save_item(template_id, 'other', 'text', {'text': 'x'})
     assert PlaceCardTemplateEditor.can_redo(template_id) is False
+
+
+@pytest.mark.unit
+def test_import_rejects_an_archive_too_large_once_extracted(
+    custom_dir, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        'data.print_documents.place_cards.editor.MAX_ARCHIVE_CONTENT_BYTES', 1000
+    )
+    archive_path = tmp_path / 'template.zip'
+    with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('card.template', '')
+        archive.writestr('images/large.png', b'0' * 1001)
+    with pytest.raises(PlaceCardTemplateEditorError):
+        PlaceCardTemplateEditor.import_zip(archive_path)
+    assert not list(custom_dir.rglob('*.template'))
