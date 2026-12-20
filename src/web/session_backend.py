@@ -12,8 +12,10 @@ skipped entirely, eliminating the vast majority of session-DB writes for
 read-only requests (screen polling, 304 responses, etc.).
 """
 
+import secrets
 from hashlib import sha256
-from typing import Any, cast
+from time import monotonic
+from typing import Any, ClassVar, cast
 
 from litestar.connection import ASGIConnection
 from litestar.datastructures import MutableScopeHeaders, Cookie
@@ -27,11 +29,39 @@ from common.logger import get_logger
 
 logger = get_logger()
 _SESSION_HASH_KEY = '_sharly_session_hash'
+_NEW_SESSION_ID_KEY = '_sharly_new_session_id'
+_REPLACED_ID_SECONDS = 60.0
+
+
+def renew_session_id(connection: ASGIConnection) -> None:
+    """Continue the session under a new identifier, unknown to anyone who
+    knew the one it had so far."""
+    cast(dict[str, Any], connection.scope)[_NEW_SESSION_ID_KEY] = secrets.token_hex(32)
 
 
 class SkipUnchangedSessionBackend(ServerSideSessionBackend):
     """A session backend that avoids writing to the store when the session
     data did not change during the request lifecycle."""
+
+    # When each identifier was replaced by another. The requests under way at
+    # that time still carry the old one, and their answers must neither bring
+    # it back to the browser nor store anything under it.
+    _replaced_ids: ClassVar[dict[str, float]] = {}
+
+    @classmethod
+    def _replace_id(cls, session_id: str) -> None:
+        now = monotonic()
+        for old_id, replaced_at in list(cls._replaced_ids.items()):
+            if replaced_at <= now - _REPLACED_ID_SECONDS:
+                del cls._replaced_ids[old_id]
+        cls._replaced_ids[session_id] = now
+
+    @classmethod
+    def _is_replaced_id(cls, session_id: str) -> bool:
+        replaced_at = cls._replaced_ids.get(session_id)
+        return (
+            replaced_at is not None and monotonic() - replaced_at < _REPLACED_ID_SECONDS
+        )
 
     def get_session_id(self, connection: ASGIConnection) -> str:
         session_id = connection.cookies.get(self.config.key)
@@ -46,11 +76,10 @@ class SkipUnchangedSessionBackend(ServerSideSessionBackend):
                 )
                 dst: str = f'{connection.headers.get("host")}{connection.url.path}'
                 logger.debug(
-                    'New session for %s to %s (agent: %s): %s',
+                    'New session for %s to %s (agent: %s)',
                     src,
                     dst,
                     connection.headers.get('user-agent'),
-                    session_id,
                 )
         return session_id
 
@@ -78,6 +107,9 @@ class SkipUnchangedSessionBackend(ServerSideSessionBackend):
         store = self.config.get_store_from_app(scope['app'])
         headers = MutableScopeHeaders.from_message(message)
         session_id = self.get_session_id(connection)
+        new_session_id = cast(dict[str, Any], scope).get(_NEW_SESSION_ID_KEY)
+        if new_session_id is None and self._is_replaced_id(session_id):
+            return
 
         cookie_params = dict(
             extract_dataclass_items(
@@ -99,7 +131,12 @@ class SkipUnchangedSessionBackend(ServerSideSessionBackend):
             original_hash = cast(dict[str, Any], scope).get(_SESSION_HASH_KEY)
             current_hash = _hash_session(scope_session)
 
-            if original_hash != current_hash:
+            if new_session_id is not None:
+                self._replace_id(session_id)
+                await self.delete(session_id, store=store)
+                session_id = new_session_id
+
+            if original_hash != current_hash or new_session_id is not None:
                 # Session was modified — persist to the store.
                 serialised_data = self.serialize_data(scope_session, scope)
                 await self.set(session_id=session_id, data=serialised_data, store=store)
