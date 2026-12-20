@@ -13242,6 +13242,9 @@ msgstr "Trop peu de joueur·euses pour générer les appariements (minimum : {m
 msgid "Too few teams to generate the pairings (minimum: {min})."
 msgstr "Trop peu d'équipes pour générer les appariements (minimum : {min})."
 
+msgid "Too many attempts. Please try again in a minute."
+msgstr "Trop de tentatives. Veuillez réessayer dans une minute."
+
 #, python-brace-format
 msgid "Too many byes for player [{player_name}]."
 msgstr "Trop de byes pour le·la joueurÏeuse [{player_name}]."
