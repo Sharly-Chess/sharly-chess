@@ -16,6 +16,8 @@
         size='sm',
         icon_only=true,
         from_modal=true,
+        allowed=client.can_update_event,
+        reason=_('You are not allowed to update the event.'),
         class='ms-2',
     ) }}
 {% endblock %}

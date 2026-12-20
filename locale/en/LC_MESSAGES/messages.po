@@ -14312,6 +14312,9 @@ msgstr ""
 msgid "You are not allowed to decide what becomes of the absent players."
 msgstr ""
 
+msgid "You are not allowed to delete players."
+msgstr ""
+
 msgid "You are not allowed to delete the tournament."
 msgstr ""
 

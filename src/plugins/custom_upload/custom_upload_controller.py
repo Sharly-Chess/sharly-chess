@@ -47,13 +47,17 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     ) -> list[ConfiguredDocument]:
         """Documents the client is allowed to publish: event-wide documents, or
         documents targeting at least one tournament the client may publish."""
+        documents = CustomUploadUtils.get_event_plugin_data(event).documents
+        if web_context.client.action_allowed_without_tournament(
+            AuthAction.PUBLISH_RESULTS
+        ):
+            return documents
         allowed_ids = {
             tournament.id
             for tournament in web_context.client.allowed_tournaments_for_action(
                 AuthAction.PUBLISH_RESULTS
             )
         }
-        documents = CustomUploadUtils.get_event_plugin_data(event).documents
         allowed_documents: list[ConfiguredDocument] = []
         for document in documents:
             tournament_ids = document.tournament_ids()
@@ -63,12 +67,26 @@ class CustomUploadAdminEventController(BaseEventAdminController):
                 allowed_documents.append(document)
         return allowed_documents
 
+    @classmethod
+    def _allowed_document(
+        cls, web_context: BaseEventAdminWebContext, event: Event, document_id: str
+    ) -> ConfiguredDocument | None:
+        return next(
+            (
+                document
+                for document in cls._allowed_documents(web_context, event)
+                if document.id == document_id
+            ),
+            None,
+        )
+
     # ---------------------------------------------------------------------------------
     # Main modal (documents list)
     # ---------------------------------------------------------------------------------
 
-    @staticmethod
+    @classmethod
     def _upload_results_context(
+        cls,
         web_context: BaseEventAdminWebContext,
     ) -> dict[str, Any]:
         event = web_context.get_admin_event()
@@ -77,7 +95,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
             'connection_host': event_plugin_data.ftp_host,
             'connection_default_server_path': event_plugin_data.default_server_path,
             'connection_message': CustomUploadUtils.event_connection_message(event),
-            'documents': event_plugin_data.documents,
+            'documents': cls._allowed_documents(web_context, event),
             'custom_upload_delay': CUSTOM_UPLOAD_DELAY,
         }
 
@@ -124,7 +142,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     @get(
         path='/custom-upload/configuration-modal/{event_uniq_id:str}',
         name='custom-upload-event-configuration-modal',
-        guards=[EventGuard(), ActionGuard(AuthAction.PUBLISH_RESULTS)],
+        guards=[EventGuard(), ActionGuard(AuthAction.UPDATE_EVENT)],
     )
     async def htmx_admin_custom_upload_event_configuration_modal(
         self, request: HTMXRequest
@@ -150,7 +168,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     @patch(
         path='/custom-upload/configuration/{event_uniq_id:str}',
         name='custom-upload-event-configuration-update',
-        guards=[EventGuard(), ActionGuard(AuthAction.PUBLISH_RESULTS)],
+        guards=[EventGuard(), ActionGuard(AuthAction.UPDATE_EVENT)],
     )
     async def htmx_admin_custom_upload_event_configuration_update(
         self,
@@ -262,7 +280,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     ) -> Template:
         web_context = BaseEventAdminWebContext(request)
         event = web_context.get_admin_event()
-        document = CustomUploadUtils.get_document(event, document_id)
+        document = self._allowed_document(web_context, event, document_id)
         if not document:
             return self._render_upload_modal(web_context)
         picker_data = {
@@ -325,7 +343,9 @@ class CustomUploadAdminEventController(BaseEventAdminController):
             WebContext.form_data_to_str(flat_data, 'server_path')
         )
         plugin_data = CustomUploadUtils.get_event_plugin_data(event)
-        existing = CustomUploadUtils.get_document(event, edit_id) if edit_id else None
+        existing = (
+            self._allowed_document(web_context, event, edit_id) if edit_id else None
+        )
         if existing:
             # The document content may have changed: reset its upload state.
             existing.document_id = document_id
@@ -360,8 +380,8 @@ class CustomUploadAdminEventController(BaseEventAdminController):
         document_id: FromPath[str],
     ) -> Template:
         web_context = BaseEventAdminWebContext(request)
-        document = CustomUploadUtils.get_document(
-            web_context.get_admin_event(), document_id
+        document = self._allowed_document(
+            web_context, web_context.get_admin_event(), document_id
         )
         if not document:
             return self._render_upload_modal(web_context)
@@ -388,8 +408,11 @@ class CustomUploadAdminEventController(BaseEventAdminController):
         web_context = BaseEventAdminWebContext(request)
         event = web_context.get_admin_event()
         plugin_data = CustomUploadUtils.get_event_plugin_data(event)
+        removed_document = self._allowed_document(web_context, event, document_id)
         plugin_data.documents = [
-            document for document in plugin_data.documents if document.id != document_id
+            document
+            for document in plugin_data.documents
+            if document is not removed_document
         ]
         CustomUploadUtils.save_event_plugin_data(event, plugin_data)
 
@@ -425,7 +448,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     ) -> Template:
         web_context = BaseEventAdminWebContext(request)
         event = web_context.get_admin_event()
-        document = CustomUploadUtils.get_document(event, document_id)
+        document = self._allowed_document(web_context, event, document_id)
         if document:
             CustomUploadUploader.schedule_upload(event, document, web_context.client)
         return self._render_upload_results(web_context)
@@ -468,7 +491,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     ) -> Template:
         web_context = BaseEventAdminWebContext(request)
         event = web_context.get_admin_event()
-        document = CustomUploadUtils.get_document(event, document_id)
+        document = self._allowed_document(web_context, event, document_id)
         if document:
             document.auto_upload = WebContext.form_data_to_bool(
                 data, f'auto_upload_{document_id}'
@@ -496,10 +519,11 @@ class CustomUploadAdminEventController(BaseEventAdminController):
         event = web_context.get_admin_event()
         enabled = WebContext.form_data_to_bool(data, 'auto_upload_all')
         plugin_data = CustomUploadUtils.get_event_plugin_data(event)
-        for document in plugin_data.documents:
+        documents = self._allowed_documents(web_context, event)
+        for document in documents:
             document.auto_upload = enabled
         CustomUploadUtils.save_event_plugin_data(event, plugin_data)
-        self._apply_auto_upload(web_context, event, plugin_data.documents)
+        self._apply_auto_upload(web_context, event, documents)
         reloaded_web_context = BaseEventAdminWebContext(request, reload_event=True)
         return self._render_upload_results(reloaded_web_context)
 
@@ -510,7 +534,7 @@ class CustomUploadAdminEventController(BaseEventAdminController):
     @post(
         path='/custom-upload/test-auth/{event_uniq_id:str}',
         name='custom-upload-test-auth',
-        guards=[EventGuard(), ActionGuard(AuthAction.PUBLISH_RESULTS)],
+        guards=[EventGuard(), ActionGuard(AuthAction.UPDATE_EVENT)],
     )
     async def htmx_custom_upload_test_auth(
         self,

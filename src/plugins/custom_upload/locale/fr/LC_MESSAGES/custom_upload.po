@@ -218,6 +218,9 @@ msgstr "Mettre en ligne automatiquement toutes les %(delay)d minutes."
 msgid "Upload tournament documents to custom location"
 msgstr "Mise en ligne de documents sur un serveur personnel"
 
+msgid "You are not allowed to update the event."
+msgstr "Vous n'êtes pas autorisé·e à modifier l'évènement."
+
 msgid "consult the logs"
 msgstr "consulter les logs"
 

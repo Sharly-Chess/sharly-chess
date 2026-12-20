@@ -1,6 +1,7 @@
 import copy
 from data.journal import JournalAction
 import asyncio
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import cached_property
 from typing import Annotated, Any, ClassVar
@@ -17,6 +18,7 @@ from common.exception import SharlyChessException
 from common.i18n import _, ngettext
 from common.logger import get_logger
 from data.access_levels.actions import AuthAction
+from data.access_levels.client import Client
 from data.event import Event
 from data.loader import EventLoader
 from data.player import TournamentPlayer
@@ -54,7 +56,13 @@ from web.controllers.admin.player_admin_controller import (
     PlayerAdminWebContext,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard, TournamentActionGuard
+from web.guards import (
+    ActionGuard,
+    BaseGuard,
+    EventGuard,
+    PlayerTournamentActionGuard,
+    TournamentActionGuard,
+)
 from web.messages import Message
 from web.urls import build_internal_get_url, index_url, admin_event_url
 from web.utils import PKCEUtils
@@ -191,8 +199,33 @@ class SCEWebContext(AdminWebContext):
         return players
 
 
+@dataclass(frozen=True)
+class PendingOAuth:
+    """An authorization asked to Sharly-Chess.com, which the answer carrying
+    its state completes."""
+
+    code_verifier: str
+    expires_at: datetime
+    action: str
+    event_uniq_id: str | None
+
+
+class SCEOAuthCallbackGuard(BaseGuard):
+    """The rights the action the authorization was asked for requires."""
+
+    def authorize_client(self, client: Client, request: HTMXRequest) -> None:
+        match request.path_params['action']:
+            case 'import-event':
+                self._authorize_action(AuthAction.MANAGE_EVENTS, client)
+            case 'connect-event':
+                EventGuard().authorize_client(client, request)
+                self._authorize_action(AuthAction.PUBLISH_RESULTS, client)
+            case action:
+                raise NotFoundException(f'Unknown action [{action}]')
+
+
 class SCEAdminController(BaseAdminController):
-    OAUTH_CODE_VERIFIER_BY_STATE: ClassVar[dict[str, tuple[str, datetime]]] = {}
+    PENDING_OAUTH_BY_STATE: ClassVar[dict[str, PendingOAuth]] = {}
     publish_guards: ClassVar = [
         EventGuard(),
         TournamentActionGuard(AuthAction.PUBLISH_RESULTS),
@@ -259,7 +292,13 @@ class SCEAdminController(BaseAdminController):
         code_expires_at = datetime.now() + timedelta(
             minutes=CODE_VERIFIER_EXPIRATION_DELAY
         )
-        cls.OAUTH_CODE_VERIFIER_BY_STATE[state] = code_verifier, code_expires_at
+        now = datetime.now()
+        for pending_state, pending in list(cls.PENDING_OAUTH_BY_STATE.items()):
+            if pending.expires_at < now:
+                cls.PENDING_OAUTH_BY_STATE.pop(pending_state, None)
+        cls.PENDING_OAUTH_BY_STATE[state] = PendingOAuth(
+            code_verifier, code_expires_at, redirect_action, event_uniq_id
+        )
         route_params = {'action': redirect_action}
         if event_uniq_id:
             route_params['event_uniq_id'] = event_uniq_id
@@ -274,10 +313,9 @@ class SCEAdminController(BaseAdminController):
         )
         logger.info('Sharly-Chess.com OAuth ongoing')
         logger.debug(
-            'Sharly-Chess.com OAuth - code verifier: %s, expires at: %s, url: %s',
-            code_verifier,
+            'Sharly-Chess.com OAuth - redirect: %s, expires at: %s',
+            redirect_uri,
             code_expires_at.isoformat(),
-            oauth_url,
         )
         return ClientRedirect(oauth_url)
 
@@ -334,6 +372,7 @@ class SCEAdminController(BaseAdminController):
             '/sce/oauth/callback/{action:str}/{event_uniq_id:str}',
         ],
         name='sce-oauth-callback',
+        guards=[SCEOAuthCallbackGuard()],
     )
     async def htmx_sce_oauth_callback(
         self,
@@ -347,6 +386,7 @@ class SCEAdminController(BaseAdminController):
     ) -> Redirect:
         error_message: str | None = None
         tokens: SCETokens | None = None
+        pending = self.PENDING_OAUTH_BY_STATE.pop(state_param, None)
         if not sce_event_id:
             error_message = _('Sharly-Chess.com authorization canceled.')
         elif error:
@@ -354,19 +394,21 @@ class SCEAdminController(BaseAdminController):
             error_message = _(
                 'Authorization failed, consult the logs for more details.'
             )
-        elif state_param not in self.OAUTH_CODE_VERIFIER_BY_STATE:
+        elif pending is None or (pending.action, pending.event_uniq_id) != (
+            action,
+            event_uniq_id,
+        ):
             error_message = _('Authorization failed, possible CSRF attack!')
         elif not code:
             raise ClientException('Missing parameter: code')
+        elif pending.expires_at < datetime.now():
+            error_message = _('Authorization expired, please try again.')
         else:
-            code_verifier, expires_at = self.OAUTH_CODE_VERIFIER_BY_STATE[state_param]
-            if expires_at < datetime.now():
-                error_message = _('Authorization expired, please try again.')
             try:
                 tokens = await asyncio.to_thread(
                     SCESession.get_tokens_from_code,
                     code,
-                    code_verifier,
+                    pending.code_verifier,
                     str(request.url).split('?')[0],
                 )
             except SharlyChessException:
@@ -766,7 +808,10 @@ class SCEAdminController(BaseAdminController):
     @post(
         path='/sce/resolve-player-conflict/{event_uniq_id:str}/{player_id:int}/{choice:str}',
         name='sce-resolve-player-conflict',
-        guards=publish_guards,
+        guards=[
+            *publish_guards,
+            PlayerTournamentActionGuard(AuthAction.PUBLISH_RESULTS),
+        ],
     )
     async def htmx_sce_resolve_player_conflict(
         self,
@@ -927,7 +972,10 @@ class SCEAdminController(BaseAdminController):
     @post(
         path='/sce/withdraw-removed-player/{event_uniq_id:str}/{player_id:int}',
         name='sce-withdraw-removed-player',
-        guards=publish_guards,
+        guards=[
+            *publish_guards,
+            PlayerTournamentActionGuard(AuthAction.PUBLISH_RESULTS),
+        ],
     )
     async def htmx_sce_withdraw_removed_player(
         self,
@@ -946,7 +994,10 @@ class SCEAdminController(BaseAdminController):
     @post(
         path='/sce/register-removed-player-again/{event_uniq_id:str}/{player_id:int}',
         name='sce-register-removed-player-again',
-        guards=publish_guards,
+        guards=[
+            *publish_guards,
+            PlayerTournamentActionGuard(AuthAction.PUBLISH_RESULTS),
+        ],
     )
     async def htmx_sce_register_removed_player_again(
         self,
@@ -1021,7 +1072,10 @@ class SCEAdminController(BaseAdminController):
         path='/sce/delete-local-player/{event_uniq_id:str}/{player_id:int}',
         name='sce-delete-local-player',
         status_code=HTTP_200_OK,
-        guards=publish_guards,
+        guards=[
+            *publish_guards,
+            PlayerTournamentActionGuard(AuthAction.DELETE_PLAYERS),
+        ],
     )
     async def htmx_sce_delete_local_player(
         self,

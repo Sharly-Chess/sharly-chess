@@ -14314,6 +14314,9 @@ msgstr "Vous n'êtes pas autorisé·e à créer des tournois."
 msgid "You are not allowed to decide what becomes of the absent players."
 msgstr "Vous n'êtes pas autorisé·e à décider du sort des joueur·euses absent·es."
 
+msgid "You are not allowed to delete players."
+msgstr "Vous n'êtes pas autorisé·e à supprimer des joueur·euses."
+
 msgid "You are not allowed to delete the tournament."
 msgstr "Vous n'êtes pas autorisé·e à supprimer le tournoi."
 
