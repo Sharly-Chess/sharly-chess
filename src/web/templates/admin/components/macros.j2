@@ -13,6 +13,7 @@
     'add': 'bi-plus-lg',
     'back': 'bi-arrow-left-circle-fill',
     'cancel': 'bi-x-circle-fill',
+    'clipboard': 'bi-clipboard',
     'close': 'bi-x-lg',
     'confirm': 'bi-check-circle-fill',
     'copy': 'bi-copy',
@@ -46,7 +47,7 @@
 
 {% set _note_levels = ['info', 'warning', 'danger', 'secondary'] %}
 
-{% set _badge_kinds = ['primary', 'neutral', 'info', 'warning', 'danger', 'success'] %}
+{% set _badge_kinds = ['primary', 'tonal', 'neutral', 'info', 'warning', 'danger', 'success'] %}
 
 {# The class of an icon: a name of the list above, or a Bootstrap Icons class
    for a one-off icon. #}
@@ -185,6 +186,23 @@
     {%- endcall -%}
 {%- endmacro %}
 
+{# A small button that copies `text` to the clipboard (base.js), its icon
+   showing for a while whether it went. `label` is its tooltip. #}
+{% macro copy_button(text, label=none, class='') -%}
+    {{- button(
+        label or _('Copy to the clipboard'),
+        icon='clipboard',
+        icon_only=true,
+        size='sm',
+        class=class,
+        attrs={
+            'data-sc-copy': text,
+            'data-sc-copied': _('Copied to the clipboard'),
+            'data-sc-copy-failed': _('The browser did not allow the copy.'),
+        },
+    ) -}}
+{%- endmacro %}
+
 {# The Cancel button of a modal footer. #}
 {% macro cancel_button(label=none) -%}
     {{- button(label or _('Cancel'), kind='secondary', icon='cancel', attrs={'data-bs-dismiss': 'modal'}) -}}
@@ -255,10 +273,18 @@
     class='',
     toggle_class='',
     toggle_attrs={},
-    menu_class=''
+    menu_class='',
+    scroll=false
 ) -%}
     {%- set items = caller() -%}
     {%- set merged = {'data-bs-toggle': 'dropdown', 'aria-expanded': 'false'} -%}
+    {%- if scroll -%}
+        {#- Placed without a transform, which would cut off the submenus. -#}
+        {%- do merged.update({'data-bs-popper-config': ({'modifiers': [
+            {'name': 'offset', 'options': {'offset': [0, 2]}},
+            {'name': 'computeStyles', 'options': {'gpuAcceleration': false}},
+        ]} | tojson | string | forceescape)}) -%}
+    {%- endif -%}
     {%- if icon_only %}{% do merged.update({'aria-label': label}) %}{% endif -%}
     {%- do merged.update(toggle_attrs) -%}
     {%- set toggle_classes = ['sc-btn-icon-only' if icon_only else 'dropdown-toggle'] + ([toggle_class] if toggle_class else []) -%}
@@ -269,7 +295,7 @@
                 class=toggle_classes | join(' '), attrs=merged,
             ) %}{% if not icon_only %}{{ label }}{% endif %}{% endcall %}
             {% if allowed %}
-                <ul class="dropdown-menu{% if align == 'end' %} dropdown-menu-end{% endif %}{% if menu_class %} {{ menu_class }}{% endif %}">
+                <ul class="dropdown-menu{% if align == 'end' %} dropdown-menu-end{% endif %}{% if scroll %} dropdown-menu-scroll{% endif %}{% if menu_class %} {{ menu_class }}{% endif %}">
                     {{ items }}
                 </ul>
             {% endif %}
@@ -442,8 +468,9 @@
 {#
     A badge.
 
-    kind: primary (the accent: FIDE list, winner...), neutral (counts,
-        national lists), info, warning, danger, success.
+    kind: primary (the accent: FIDE list, winner...), tonal (the look of
+        the main button: a screen only shown), neutral (counts, national
+        lists), info, warning, danger, success.
     modal_url: makes the badge a link opening that modal.
     A `{% call %}` gives rich content in place of `text`.
 #}

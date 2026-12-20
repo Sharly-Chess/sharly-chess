@@ -42,7 +42,7 @@ def test_the_csv_export_of_the_players_holds_no_formula():
         ['name'], [[text] for text in FORMULAS]
     )
     try:
-        with path.open(encoding='utf-8', newline='') as file:
+        with path.open(encoding='utf-8-sig', newline='') as file:
             rows = list(csv.reader(file))
     finally:
         path.unlink()
