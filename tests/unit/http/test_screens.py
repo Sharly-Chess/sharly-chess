@@ -814,6 +814,19 @@ def test_a_rotator_draws_its_page_again_only_when_it_changed(
     assert http.get(url, headers=redrawing).status_code == 200
 
 
+@pytest.mark.unit
+def test_a_rotator_with_no_screen_waits_for_one(
+    http: TestClient, api: ApiClient, tournament: StoredTournament
+):
+    rotator_id = TestUtils.create_rotator(api, EVENT_ID, 'Empty rotator')
+    url = f'/view/rotator/{EVENT_ID}/{rotator_id}'
+    for address in (url, f'{url}/3'):
+        page = http.get(address)
+        assert page.status_code == 200
+        assert 'rotator-waiting' in page.text
+        assert f'hx-get="{url}"' in page.text
+
+
 def current_player_ids() -> list[int]:
     EventLoader.unload_event(EVENT_ID)
     event = EventLoader().load_event(EVENT_ID)
