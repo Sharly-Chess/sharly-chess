@@ -332,7 +332,8 @@ class SessionPairingsShowWithoutResults(BoolSessionVariable):
 
 class SessionPairingsPairAndPublish(EventSessionVariable[bool]):
     """Whether the Pair button of the pairings tab of an event publishes the
-    round as soon as it is paired."""
+    round as soon as it is paired: it does by default, for the players to see
+    the round on the screens as soon as it is paired."""
 
     @property
     def key(self) -> str:
@@ -340,7 +341,7 @@ class SessionPairingsPairAndPublish(EventSessionVariable[bool]):
 
     @property
     def default_value(self) -> bool:
-        return False
+        return True
 
 
 class SessionPairingsAllUnselectedTournaments(EventSessionVariable[list[int]]):

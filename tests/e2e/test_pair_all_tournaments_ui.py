@@ -131,7 +131,13 @@ def test_pair_then_publish_all_tournaments(page: Page):
     modal.locator(f'label[for="t{open_b.id}_present-all"]').click()
     modal.locator(f'label[for="t{open_b.id}_zpb-{last_absent.id}"]').click()
 
-    modal.locator('.modal-footer').get_by_role(
+    # The button pairs and publishes by default: Pair is chosen in its menu.
+    split = modal.locator('.modal-footer .sc-split-button')
+    expect(
+        split.get_by_role('button', name='Pair and publish', exact=True)
+    ).to_be_visible()
+    split.locator('.dropdown-toggle-split').click()
+    split.locator('.dropdown-menu').get_by_role(
         'button', name='Pair', exact=True
     ).click()
     # Every ticked tournament is paired before the modal comes back, on the
@@ -166,7 +172,9 @@ def test_pair_then_publish_all_tournaments(page: Page):
     # Publishing from the modal that came back leaves out the tournament
     # unticked.
     modal.get_by_label(f'{OPEN_B} Round 2').uncheck()
-    modal.locator('.modal-footer').get_by_role('button', name='Publish').click()
+    modal.locator('.modal-footer').get_by_role(
+        'button', name='Publish', exact=True
+    ).click()
     expect(modal.get_by_text('2 tournaments published.')).to_be_visible()
     event = _event()
     assert event.tournaments_by_name[OPEN_A].published_round == 2
