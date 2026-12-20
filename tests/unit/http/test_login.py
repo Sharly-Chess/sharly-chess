@@ -156,3 +156,18 @@ def test_a_successful_login_forgets_the_attempts(
         for _attempt in range(MAX_ATTEMPTS - 1):
             log_in(lan, 'wrong')
         assert logged_in(log_in(lan, PASSWORD))
+
+
+@pytest.mark.unit
+def test_a_successful_login_keeps_the_attempts_for_the_other_accounts(
+    http: TestClient, lan: TestClient, events
+):
+    sign_in(http, lan, [ResultsEntryAccessLevel])
+    create_other_account(http)
+    lan.cookies.clear()
+    for _attempt in range(MAX_ATTEMPTS - 1):
+        log_in(lan, 'wrong')
+    assert logged_in(log_in(lan, PASSWORD, OTHER_ACCOUNT))
+    lan.cookies.clear()
+    assert 'Invalid password.' in log_in(lan, 'wrong').text
+    assert 'Too many attempts.' in log_in(lan, PASSWORD).text

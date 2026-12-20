@@ -131,7 +131,7 @@ class ProfileController(BaseController):
             errors[field] = _('Please select the account.')
         else:
             password: str = WebContext.form_data_to_str(data, field := 'password') or ''
-            attempt_key = web_context.client.host
+            attempt_key = (web_context.client.host, (event_uniq_id, account_id))
             try:
                 account: Account = admin_event.active_user_accounts_by_id[account_id]
                 pw_hash = account.password_hash
@@ -139,7 +139,7 @@ class ProfileController(BaseController):
                     errors[field] = _(
                         'Please ask your administrator to set a password.'
                     )
-                elif not login_attempts.start(attempt_key):
+                elif not login_attempts.start(*attempt_key):
                     logger.warning(
                         'Too many attempts to log in as [%s] on event [%s] from [%s].',
                         account.full_name,
@@ -197,7 +197,7 @@ class ProfileController(BaseController):
                             'Something went wrong. Please ask your administrator to recreate your account.'
                         )
                     else:
-                        login_attempts.succeed(attempt_key)
+                        login_attempts.succeed(*attempt_key)
                         renew_session_id(request)
                         SessionUserAccountId(request, admin_event).set(account.id)
                         SessionUserAccountPasswordHash(request, admin_event).set(
