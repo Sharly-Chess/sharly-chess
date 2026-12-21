@@ -9538,6 +9538,9 @@ msgstr "Retirer de l'équipe"
 msgid "Remove the correction"
 msgstr "Supprimer la correction"
 
+msgid "Remove the image"
+msgstr "Retirer l'image"
+
 msgid "Remove the period"
 msgstr "Supprimer la période"
 
@@ -11840,6 +11843,9 @@ msgstr "Les horaires suivent déjà le calendrier."
 
 msgid "The image is too large (max 2 MB)."
 msgstr "L'image est trop volumineuse (max. 2 Mo)."
+
+msgid "The image shown was uploaded; a URL typed above replaces it."
+msgstr "L'image affichée a été téléversée ; une URL saisie ci-dessus la remplace."
 
 msgid "The journal is empty"
 msgstr "Le journal est vide"

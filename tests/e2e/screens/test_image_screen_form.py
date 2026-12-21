@@ -194,3 +194,53 @@ class TestImageScreenFormBackground:
         errors = page.locator('.modal-dialog .invalid-feedback:visible')
         expect(errors).to_have_count(1)
         expect(errors).to_have_text('URL [not a URL] non valide.')
+
+
+POSTER = {'name': 'poster.png', 'mimeType': 'image/png', 'buffer': ONE_PIXEL_PNG}
+
+
+@pytest.mark.e2e
+class TestImageScreenFormSource:
+    """The image comes from one source only, an uploaded file or a URL: the
+    server keeps the file when both are given, so setting one empties the
+    other, and the image can be taken away to start again."""
+
+    def test_a_url_typed_replaces_the_uploaded_image(self, page: Page):
+        modal = TestImageScreenFormBackground._open_creation_form(page)
+        upload = modal.locator('[name="background_image_upload"]')
+        note = modal.locator('#background-image-uploaded')
+        modal.locator('#background-image-file').set_input_files(files=[POSTER])
+        expect(upload).not_to_have_value('')
+        expect(note).to_be_visible()
+        modal.locator('[name="background_image"]').fill(IMAGE_URL)
+        expect(upload).to_have_value('')
+        expect(note).to_be_hidden()
+        expect(modal.locator('#background-image-preview')).to_be_visible()
+        expect(modal.locator('[name="background_blurred"]')).to_be_enabled()
+
+    def test_the_image_is_removed(self, page: Page):
+        modal = TestImageScreenFormBackground._open_creation_form(page)
+        upload = modal.locator('[name="background_image_upload"]')
+        modal.locator('#background-image-file').set_input_files(files=[POSTER])
+        expect(upload).not_to_have_value('')
+        modal.locator('#background-image-remove').click()
+        expect(upload).to_have_value('')
+        expect(modal.locator('[name="background_image"]')).to_have_value('')
+        expect(modal.locator('#background-image-preview')).to_be_hidden()
+        expect(modal.locator('#background-image-uploaded')).to_be_hidden()
+        expect(modal.locator('[name="background_blurred"]')).to_be_disabled()
+
+    def test_the_same_file_is_uploaded_again(self, page: Page):
+        """The file input forgets the file once read: choosing the same file
+        again after the image was taken away uploads it again."""
+        modal = TestImageScreenFormBackground._open_creation_form(page)
+        upload = modal.locator('[name="background_image_upload"]')
+        file_input = modal.locator('#background-image-file')
+        file_input.set_input_files(files=[POSTER])
+        expect(upload).not_to_have_value('')
+        expect(file_input).to_have_value('')
+        modal.locator('#background-image-remove').click()
+        expect(upload).to_have_value('')
+        file_input.set_input_files(files=[POSTER])
+        expect(upload).not_to_have_value('')
+        expect(modal.locator('#background-image-preview')).to_be_visible()
