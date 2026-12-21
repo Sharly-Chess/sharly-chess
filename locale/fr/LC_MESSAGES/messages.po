@@ -2863,6 +2863,9 @@ msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] "Continuer avec %(num)d ronde ?"
 msgstr[1] "Continuer avec %(num)d rondes ?"
 
+msgid "Copied"
+msgstr "Copié"
+
 msgid "Copied to the clipboard"
 msgstr "Copié dans le presse-papiers"
 

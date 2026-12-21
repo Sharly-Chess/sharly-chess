@@ -60,6 +60,7 @@ from data.print_documents.pdf_rendering import PdfRenderers
 from data.snapshot import move_snapshots_root
 from data.snapshot_worker import SnapshotScheduler
 from database.sqlite.config.config_database import ConfigDatabase
+from gui.clipboard import copy_to_clipboard
 from gui.gui_logger import GUILogHandler
 from gui.pdf_renderer import TogaPdfRenderer
 from gui.selection_popup import allow_truncated_value, limit_popup_height
@@ -1992,15 +1993,30 @@ class SharlyChessServerToga(toga.App):
         button.on_press = lambda widget, **kwargs: webbrowser.open(url)
         return button
 
-    def make_network_button(self, iface: dict[str, str], url: str) -> toga.Button:
-        """A button opening *url*, with the name of the network of *iface* on a
-        first line and *url* on a second one."""
-        button = self.make_link_button(url)
-        # toga.Button keeps only the first line of its text, which the native
-        # widgets can show on several lines.
-        button._impl.set_text(f'{network_label(iface)}\n{url}')
-        button.refresh()
-        return button
+    def _network_row(self, iface: dict[str, str], url: str) -> toga.Box:
+        """The name of the network of *iface* and *url*, with buttons to copy
+        and to open *url*."""
+        copy_button = toga.Button(_('Copy'))
+
+        def copy(widget: Any, **kwargs: Any) -> None:
+            copy_to_clipboard(url)
+            copy_button.text = _('Copied')
+            asyncio.get_running_loop().call_later(
+                2, lambda: setattr(copy_button, 'text', _('Copy'))
+            )
+
+        copy_button.on_press = copy
+        return toga.Box(
+            style=Pack(direction=ROW, align_items='center', gap=5, margin_top=5),
+            children=[
+                toga.Label(network_label(iface), style=Pack(flex=1)),
+                toga.Label(url, style=Pack(font_weight='bold')),
+                copy_button,
+                toga.Button(
+                    _('Open'), on_press=lambda widget, **kwargs: webbrowser.open(url)
+                ),
+            ],
+        )
 
     def on_server_ready(self) -> None:
         assert self.home_main_label is not None
@@ -2076,9 +2092,9 @@ class SharlyChessServerToga(toga.App):
                 style=Pack(margin_top=15, text_align='center'),
             )
         )
-        addresses = toga.Box(style=Pack(direction=COLUMN, align_items='center'))
+        addresses = toga.Box(style=Pack(direction=COLUMN, margin=(10, 20, 0)))
         for iface in lan_ifaces:
-            addresses.add(self.make_network_button(iface, config.app_url(iface['ip'])))
+            addresses.add(self._network_row(iface, config.app_url(iface['ip'])))
         self.networks_view.add(addresses)
 
     def _refresh_networks_view(
