@@ -34,13 +34,31 @@
             id="background-image-upload"
             value="{{ data.get('background_image_upload', '') }}"
         />
+        {# An uploaded image leaves the URL box empty: the arbiter is told
+           where the image shown comes from. #}
+        <div
+            class="form-text{% if not data.get('background_image_upload') %} d-none{% endif %}"
+            id="background-image-uploaded"
+        >
+            {{ _('The image shown was uploaded; a URL typed above replaces it.') }}
+        </div>
         {% set _current = data.get('background_image_upload') or data.get('background_image') %}
-        <div class="mt-2">
+        <div
+            class="mt-2 d-flex align-items-end gap-2{% if not _current %} d-none{% endif %}"
+            id="background-image-current"
+        >
             <div
                 id="background-image-preview"
-                class="screen-image-thumbnail screen-image-thumbnail-lg{% if data.get('background_blurred') == 'on' %} blurred-image-background{% endif %}{% if not _current %} d-none{% endif %}"
+                class="screen-image-thumbnail screen-image-thumbnail-lg{% if data.get('background_blurred') == 'on' %} blurred-image-background{% endif %}"
                 {% if _current %}style="--screen-image: url('{{ _current }}');"{% endif %}
             ></div>
+            {{ components.button(
+                _('Remove the image'),
+                kind='outline-danger',
+                icon='delete',
+                size='sm',
+                attrs={'id': 'background-image-remove'}
+            ) }}
         </div>
         {% if _uploaded and errors.get('background_image') %}
             {# The id the URL field gives its own error, which is not shown. #}
@@ -77,11 +95,58 @@
             event.preventDefault();
             show('');
         });
-        if (urlInput) {
-            // A URL typed instead of the file is another choice: the error
-            // of the file has nothing left to say.
-            urlInput.addEventListener('input', () => show(''));
+        const current = document.getElementById('background-image-current');
+        const uploadedNote = document.getElementById('background-image-uploaded');
+        const removeButton = document.getElementById('background-image-remove');
+        // The image comes from one source only, a file or a URL, the file
+        // being the one the server keeps when both are given: setting one
+        // empties the other. The preview shows the image and the note says
+        // whether it was uploaded, the URL box being empty then.
+        function showImage(image) {
+            if (image) {
+                preview.style.setProperty('--screen-image', `url(${JSON.stringify(image)})`);
+            } else {
+                preview.style.removeProperty('--screen-image');
+            }
+            current.classList.toggle('d-none', !image);
+            uploadedNote.classList.toggle('d-none', !hidden.value);
         }
+        function setUpload(image) {
+            hidden.value = image;
+            // The file input keeps the name of the last file, which would
+            // make the same file chosen again change nothing.
+            fileInput.value = '';
+            showImage(image);
+            // A hidden field fires nothing of its own: the colour fields and
+            // the live update are told that the image changed.
+            hidden.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+        if (urlInput) {
+            urlInput.addEventListener('input', () => {
+                // A URL typed instead of the file is another choice: the
+                // error of the file has nothing left to say.
+                show('');
+                const url = urlInput.value.trim();
+                // An uploaded image set elsewhere (by the live update of
+                // another modal) is no URL: it goes back to its own field.
+                if (url.startsWith('data:')) {
+                    urlInput.value = '';
+                    setUpload(url);
+                    return;
+                }
+                if (hidden.value) {
+                    setUpload('');
+                }
+                showImage(url);
+            });
+        }
+        removeButton.addEventListener('click', () => {
+            show('');
+            if (urlInput) {
+                urlInput.value = '';
+            }
+            setUpload('');
+        });
         // The image is stored in the event and read with it on every request,
         // so a photo is brought down to what a screen can show.
         const MAX_SIDE = 1920;
@@ -175,15 +240,10 @@
                 return;
             }
             show('');
-            hidden.value = image;
             if (urlInput) {
                 urlInput.value = '';
             }
-            preview.style.setProperty('--screen-image', `url('${image}')`);
-            preview.classList.remove('d-none');
-            // A hidden field fires nothing of its own: the colour fields are
-            // told that the screen now has an image.
-            hidden.dispatchEvent(new Event('change', {bubbles: true}));
+            setUpload(image);
         });
     })();
 </script>
