@@ -1526,7 +1526,7 @@ class CheckInScreenType(ScreenType):
     def family_item_range(self, family: Family) -> FamilyItemRange:
         tournament = family.tournament
         if tournament.is_team_tournament:
-            count = len(
+            total = len(
                 [
                     team
                     for team in family.event.teams_by_id.values()
@@ -1534,8 +1534,9 @@ class CheckInScreenType(ScreenType):
                 ]
             )
         else:
-            count = len(tournament.sorted_tournament_players)
-        return FamilyItemRange(1 if count else 0, count, count, False, False)
+            total = len(tournament.sorted_tournament_players)
+        first, last, count = _family_range_from_total(family, total)
+        return FamilyItemRange(first, last, count, False, False)
 
     @override
     def family_screen_label(self, screen_set: ScreenSet) -> str:
