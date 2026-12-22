@@ -38,6 +38,7 @@
 - A player search lists the players of a compound last name with the players whose last name the search starts: "le her" lists LE HER first, where it came after every HER… and every first name starting with Her, and "her" lists LE HER with the first names starting with Her (5.3.3)
 - Fix 403 errors raised when arbiters have different access levels on tournaments (5.3.8)
 - A name or a note starting like a formula is written as text in the files exported for spreadsheets (5.3.8)
+- The "Update" button of the ratings update is disabled when the ratings of all the players are up to date, unless a coefficient (K) changes (5.3.9)
 - "Delete unpaired players", in the actions menu of a tournament, lists the players to be deleted and asks for a confirmation before deleting them (5.3.8)
 - The players exported in CSV format are read correctly when the file is opened in a spreadsheet such as _Excel_: the accented letters were garbled ("Domloupéen" became "DomloupÃ©en"), the file now starting with a byte order mark as the journal export does (5.3.8)
 
