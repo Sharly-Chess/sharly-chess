@@ -228,8 +228,9 @@ def _players_numbers_str(screen_set: ScreenSet) -> str:
 class FamilyItemRange(NamedTuple):
     """How a family of a given type splits into screens: the first/last item
     numbers it spans, the item count, and two flags driving the per-screen
-    sizing (players are packed two columns deep; team-match ``number`` counts
-    matches per column)."""
+    sizing (a boards family counts boards, so two players each, even while it
+    is split by players before the first pairings; team-match ``number``
+    counts matches per column)."""
 
     first: int
     last: int
@@ -1549,6 +1550,14 @@ class CheckInScreenType(ScreenType):
     def shows_unpaired_players(self, screen: Screen) -> bool:
         return True
 
+    @override
+    def set_refresh_needed(self, screen_set: ScreenSet, since: datetime) -> bool:
+        # The byes shown beside the players are stored with the pairings.
+        return (
+            super().set_refresh_needed(screen_set, since)
+            or screen_set.tournament.last_pairing_update > since
+        )
+
     @property
     @override
     def set_template(self) -> str | None:
@@ -1600,7 +1609,7 @@ class CheckInScreenType(ScreenType):
     def family_item_range(self, family: Family) -> FamilyItemRange:
         tournament = family.tournament
         if tournament.is_team_tournament:
-            count = len(
+            total = len(
                 [
                     team
                     for team in family.event.teams_by_id.values()
@@ -1608,8 +1617,9 @@ class CheckInScreenType(ScreenType):
                 ]
             )
         else:
-            count = len(tournament.sorted_tournament_players)
-        return FamilyItemRange(1 if count else 0, count, count, True, False)
+            total = len(tournament.sorted_tournament_players)
+        first, last, count = _family_range_from_total(family, total)
+        return FamilyItemRange(first, last, count, False, False)
 
     @override
     def family_screen_label(self, screen_set: ScreenSet) -> str:

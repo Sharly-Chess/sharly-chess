@@ -10,6 +10,7 @@ from common import APP_NAME
 from plugins.utils import (
     ExtraStatisticsSection,
     NavDataTransferItem,
+    PlayerDataCheck,
     PluginData,
     AccountPluginData,
     TournamentConnectionField,
@@ -255,6 +256,11 @@ class AppHookSpecs:
         trf_national_player: TrfNationalPlayer,
     ) -> None:
         """Augment a stored player from a TRF national player."""
+
+    @hookspec
+    def get_player_data_checks(self, event: Event) -> Iterable[PlayerDataCheck]:
+        """The players of an event whose data is to be updated from a data
+        source, shown as banners in the players tab."""
 
     @hookspec(firstresult=True)
     def player_distribution_error_message(self, event: Event) -> str | None:

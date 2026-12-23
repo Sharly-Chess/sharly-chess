@@ -169,6 +169,14 @@ class RatingCheckRow:
         ) != key(self.proposed_official)
 
     @property
+    def changes_k_factor(self) -> bool:
+        return any(
+            self.current[tournament_rating].k_factor
+            != self.proposed[tournament_rating].k_factor
+            for tournament_rating in Cadence
+        )
+
+    @property
     def changes_anything(self) -> bool:
         return any(
             self.current[tournament_rating].stored_value
@@ -215,6 +223,18 @@ class RatingCheck:
         return [
             row for row in self.rows if not row.changes_rating and not row.arbiter_value
         ]
+
+    @property
+    def k_factor_updates(self) -> list[RatingCheckRow]:
+        """The source updates that change a coefficient (k), which the
+        rating variations are computed with."""
+        return [row for row in self.source_updates if row.changes_k_factor]
+
+    @property
+    def is_applicable(self) -> bool:
+        """Whether there is anything worth applying: a change of source or
+        snapshot alone is not, and waits for the next update."""
+        return bool(self.attention_count or self.k_factor_updates)
 
     def apply(self, player_ids: set[int]) -> list[Player]:
         """Apply the changes chosen, and the source updates."""

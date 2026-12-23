@@ -7,6 +7,7 @@ posts for a match.
 """
 
 import contextlib
+from datetime import date
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
@@ -403,6 +404,7 @@ class _MatchReportHarness(TestCase):
                             national_source=NATIONAL_SOURCE_ID
                             if licence_number
                             else None,
+                            date_of_birth=date(1990, 5, 17) if licence_number else None,
                         )
                     )
                     database.add_stored_tournament_player(

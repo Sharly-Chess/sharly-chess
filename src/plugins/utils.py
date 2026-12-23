@@ -409,6 +409,14 @@ class ExtraStatisticsSection(NamedTuple):
     subtitle: str | None
 
 
+class PlayerDataCheck(NamedTuple):
+    """Players whose data is incomplete, as a plugin finds them, shown in
+    the players tab with a button updating them from ``data_source_id``."""
+
+    message: str
+    data_source_id: str
+
+
 class NavDataTransferItem(NamedTuple):
     """Class representing an upload item in the navigation bar."""
 
