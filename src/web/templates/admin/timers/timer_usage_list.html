@@ -1,3 +1,4 @@
+{% import '/admin/screens/screen_badges.j2' as screen_badges with context %}
 {% for title, groups in usage_sections %}
     {{ components.section_heading(title, sub=true) }}
     <div class="timer-usage-groups">
@@ -35,11 +36,12 @@
                                     {{ macros.tooltip_attributes('info', _('Timer: %(timer_uniq_id)s', timer_uniq_id=item.other_timer), 'top') }}
                                 ></i>
                             {% endif %}
-                            {% for channel in item.channels %}
-                                {{ components.badge('neutral', channel) }}
-                            {% endfor %}
-                            {% if item.pages %}
-                                {{ components.badge('neutral', ngettext('%(num)d page', '%(num)d pages', item.pages), icon='bi-window-split') }}
+                            {% if screen_type %}
+                                {{ screen_badges.badges(item.item) }}
+                            {% else %}
+                                {% for display_controller in item.item.display_controllers %}
+                                    {{ components.badge('neutral', display_controller.name) }}
+                                {% endfor %}
                             {% endif %}
                         </label>
                     </span>
