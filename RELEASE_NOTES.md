@@ -90,6 +90,7 @@
 - A channel showing a single page of a paged screen names the range of that page, where it named the range of the whole paged screen (5.3.9)
 - The check-in screens show the byes of the round in play until it is finished, where a player's bye went from them as soon as the round was paired, and they follow the byes given or cancelled without having to be reloaded (5.3.9)
 - The window choosing the screens of a timer tells which screens take entries ("Result entry", "Check-in") and which are "View only", as the list of the screens does (5.3.9)
+- A paged check-in screen keeps to the players (or teams) between the first and the last set in its form, where it listed all of them (5.3.9)
 
 ## Prizes
 
