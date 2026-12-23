@@ -1544,7 +1544,7 @@ class CheckInScreenType(ScreenType):
         else:
             total = len(tournament.sorted_tournament_players)
         first, last, count = _family_range_from_total(family, total)
-        return FamilyItemRange(first, last, count, count, False, False)
+        return FamilyItemRange(first, last, count, False, False)
 
     @override
     def family_screen_label(self, screen_set: ScreenSet) -> str:
