@@ -9,18 +9,18 @@
         </h1>
         <h2>Identification de l'arbitre rédacteur·ice</h2>
         <section>
-            <div class="grid" style="grid-template-columns: 5fr 2fr 2fr;">
+            <div class="grid" style="grid-template-columns: 1fr auto auto;">
                 <div class="item">
                     <label for="writer-full-name">Nom et prénom :</label>
                     <input required id="writer-full-name" value="{% if writer %}{{ writer.last_name }} {{ writer.first_name }}{% endif %}" />
                 </div>
                 <div class="item">
                     <label for="writer-ffe-licence-number">Numéro de licence :</label>
-                    <input required id="writer-ffe-licence-number" value="{% if writer %}{{ writer.plugin_data.ffe.ffe_licence_number or '' }}{% endif %}"/>
+                    <input required id="writer-ffe-licence-number" value="{% if writer %}{{ writer.plugin_data.ffe.ffe_licence_number or '' }}{% endif %}" style="width: 5rem; flex-grow: 0;"/>
                 </div>
                 <div class="item">
                     <label for="writer-ffe-arbiter-title">Niveau :</label>
-                    <input required id="writer-ffe-arbiter-title" value="{% if writer %}{{ arbiter_qualification(writer) }}{% endif %}"/>
+                    <input required id="writer-ffe-arbiter-title" value="{% if writer %}{{ arbiter_qualification(writer) }}{% endif %}" style="width: 5rem; flex-grow: 0;"/>
                 </div>
             </div>
             <div class="grid" style="grid-template-columns: 1fr 1fr;">
