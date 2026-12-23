@@ -91,9 +91,12 @@
                                         checked
                                     {% endif %}
                                 >
-                                <div class="text-start text-nowrap flex-grow-1">
+                                <label
+                                    class="tournament-checkbox-label text-start text-nowrap flex-grow-1"
+                                    for="tournament-checkbox-{{ tournament.id }}"
+                                >
                                     {{ tournament.name }}
-                                </div>
+                                </label>
                                 <input
                                     id="player-count-{{ tournament.id }}"
                                     name="user_player_count_{{ tournament.id }}"
@@ -124,6 +127,10 @@
                         const type = $(this).val();
                         $('#use-balance-groups-container').toggle(type === 'rating');
                         $('.tournament-checkbox').toggle(type === 'criteria');
+                        // The name of a tournament must not change a hidden checkbox.
+                        $('.tournament-checkbox-label').css(
+                            'pointer-events', type === 'criteria' ? '' : 'none'
+                        );
                         $('#criteria-help').toggle(type === 'criteria');
                         $('.player-count').prop('disabled', type === 'criteria');
 
