@@ -224,8 +224,9 @@ def _players_numbers_str(screen_set: ScreenSet) -> str:
 class FamilyItemRange(NamedTuple):
     """How a family of a given type splits into screens: the first/last item
     numbers it spans, the item count, and two flags driving the per-screen
-    sizing (players are packed two columns deep; team-match ``number`` counts
-    matches per column)."""
+    sizing (a boards family counts boards, so two players each, even while it
+    is split by players before the first pairings; team-match ``number``
+    counts matches per column)."""
 
     first: int
     last: int
@@ -1542,7 +1543,7 @@ class CheckInScreenType(ScreenType):
             )
         else:
             count = len(tournament.sorted_tournament_players)
-        return FamilyItemRange(1 if count else 0, count, count, True, False)
+        return FamilyItemRange(1 if count else 0, count, count, False, False)
 
     @override
     def family_screen_label(self, screen_set: ScreenSet) -> str:
