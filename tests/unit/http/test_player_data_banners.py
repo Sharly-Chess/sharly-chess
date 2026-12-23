@@ -1,6 +1,7 @@
 """The banners of the players tab asking to update players from a data
 source, over HTTP."""
 
+import re
 from collections.abc import Iterator
 from datetime import date
 
@@ -88,3 +89,17 @@ def test_no_banner_when_the_dates_of_birth_are_known(
 
     assert response.status_code == 200
     assert 'table-status-bar' not in response.text
+
+
+@pytest.mark.unit
+def test_the_data_transfer_menu_follows_the_changes_of_the_players(
+    http: TestClient, tournament_id: int
+):
+    response = http.get(f'/event/{EVENT_ID}/players')
+
+    assert response.status_code == 200
+    wrapper = re.search(
+        r'<div\s+id="nav-admin-data-transfer-item-wrapper"[^>]*>', response.text
+    )
+    assert wrapper is not None
+    assert 'renumber_players from:body' in wrapper[0]
