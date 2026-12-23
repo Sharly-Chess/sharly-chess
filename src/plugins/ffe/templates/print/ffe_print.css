@@ -137,12 +137,15 @@ th {
 }
 @media print {
     body {
+        /* Fill the printable area of the page, whatever its margins: a fixed
+        width wider than that area cut the right side of the forms */
+        max-width: none;
         margin: 0;
-        padding: 5mm;
+        padding: 0;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
-        width: 210mm;
-        height: 297mm;
+        /* Fit the T1 cover on one page */
+        --row-gap: 0.5rem;
     }
     section {
         page-break-inside: avoid !important;
@@ -161,6 +164,6 @@ th {
     }
     @page {
         size: A4 portrait;
-        margin: 5mm;
+        margin: 10mm;
     }
 }
