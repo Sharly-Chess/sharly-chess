@@ -26,7 +26,7 @@
                             {% if screen_type %}
                                 {{ item.label }}
                             {% else %}
-                                {% call components.icon_text('bi-window-stack') %}{{ item.label }}{% endcall %}
+                                {% call components.icon_text(item.icon) %}{{ item.label }}{% endcall %}
                             {% endif %}
                             {% if item.other_timer %}
                                 <i

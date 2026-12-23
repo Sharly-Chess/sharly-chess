@@ -15,6 +15,7 @@ from litestar.testing import TestClient
 
 from common.sharly_chess_config import SharlyChessConfig
 from database.sqlite.event.event_database import EventDatabase
+from database.sqlite.event.event_store import StoredTimerHour
 from utils.date_time import format_datetime
 
 from tests.test_config import ScreenType, TestUtils
@@ -128,8 +129,8 @@ def timer_ids_by_name(http: TestClient) -> dict[str, int]:
 
 @pytest.mark.unit
 def test_the_checked_screens_display_the_timer(http: TestClient, event: str):
-    """The checked screens, multi-screens and rotators display the timer, even
-    when they showed another timer; the unchecked ones that displayed it are
+    """The checked screens, multi-screens, rotators and menus display the timer,
+    even when they showed another timer; the unchecked ones that displayed it are
     left without a timer, and the screens of the other timer keep it."""
     api = ApiClient(http)
     timer_ids = timer_ids_by_name(http)
@@ -162,6 +163,8 @@ def test_the_checked_screens_display_the_timer(http: TestClient, event: str):
         {'parts': 2},
     )
     rotator_id = TestUtils.create_rotator(api, EVENT_ID, 'Entrance')
+    http.post(f'/menu-create/{EVENT_ID}', data={'name': 'Main menu'})
+    menu_id = next(iter(EVENT.load().menus_by_id))
 
     response = http.patch(
         f'/timer-usage-update/{EVENT_ID}/{main_hall}',
@@ -170,6 +173,7 @@ def test_the_checked_screens_display_the_timer(http: TestClient, event: str):
             f'screen_{players.id}': 'on',
             f'family_{family.id}': 'on',
             f'rotator_{rotator_id}': 'on',
+            f'menu_{menu_id}': 'on',
         },
     )
     assert response.status_code == 200
@@ -178,6 +182,7 @@ def test_the_checked_screens_display_the_timer(http: TestClient, event: str):
     assert [screen.name for screen in timer.screens] == ['Boards', 'Players']
     assert [item.id for item in timer.families] == [family.id]
     assert [item.id for item in timer.rotators] == [rotator_id]
+    assert [item.id for item in timer.menus] == [menu_id]
     assert [screen.id for screen in loaded.timers_by_id[side_room].screens] == [kept.id]
 
     response = http.patch(
@@ -189,6 +194,7 @@ def test_the_checked_screens_display_the_timer(http: TestClient, event: str):
     assert loaded.basic_screens_by_id[boards.id].timer is None
     assert loaded.families_by_id[family.id].timer is None
     assert loaded.rotators_by_id[rotator_id].timer is None
+    assert loaded.menus_by_id[menu_id].timer is None
     assert [screen.name for screen in loaded.timers_by_id[main_hall].screens] == [
         'Players'
     ]
@@ -735,3 +741,94 @@ def test_a_quick_countdown_names_its_new_timer_as_a_new_timer_is(
     create_timer(http, name='Timer')
     quick_countdown(http, new_timer='on')
     assert sorted(timer_names()) == ['Timer', 'Timer (2)']
+
+
+@pytest.mark.unit
+def test_a_menu_shows_its_timer_instead_of_the_one_of_its_screens(
+    http: TestClient, event: str
+):
+    """The timer of a menu is shown on its screens, opened from the menu or on
+    a channel; without one, each screen keeps its own timer."""
+    api = ApiClient(http)
+    timer_ids = timer_ids_by_name(http)
+    main_hall, side_room = timer_ids['Main hall'], timer_ids['Side room']
+    loaded = EVENT.load()
+    for timer_id, label in (
+        (main_hall, 'Menu countdown'),
+        (side_room, 'Own countdown'),
+    ):
+        loaded.timers_by_id[timer_id].add_timer_hour(
+            StoredTimerHour(
+                id=None,
+                timer_id=timer_id,
+                triggered_at=datetime.now() + timedelta(minutes=5),
+                label=label,
+            )
+        )
+    screen = TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Boards',
+        ScreenType.BOARDS,
+        {'init_set_tournament_ids': [EVENT.tournament().id], 'timer_id': side_room},
+    )
+    http.post(
+        f'/menu-create/{EVENT_ID}', data={'name': 'Hall', 'timer_id': str(main_hall)}
+    )
+    menu_id = next(iter(EVENT.load().menus_by_id))
+    assert EVENT.load().menus_by_id[menu_id].timer_id == main_hall
+    http.post(
+        f'/menu-items/create/{EVENT_ID}/{menu_id}',
+        data={'item_id': f'screen:{screen.id}'},
+    )
+    channel = TestUtils.create_display_controller(api, EVENT_ID, 'Tablets')
+    with EventDatabase(EVENT_ID, write=True) as database:
+        database.execute(
+            'UPDATE `display_controller` SET `menu_id` = ? WHERE `id` = ?',
+            (menu_id, channel.id),
+        )
+    urls = (
+        f'/view/menu/{EVENT_ID}/{menu_id}',
+        f'/view/display-controller/{EVENT_ID}/{channel.id}',
+    )
+    for url in urls:
+        text = http.get(url).text
+        assert 'Menu countdown' in text
+        assert 'Own countdown' not in text
+    assert 'Own countdown' in http.get(f'/view/screen/{EVENT_ID}/{screen.uniq_id}').text
+
+    http.patch(
+        f'/menu-update/{EVENT_ID}/{menu_id}', data={'name': 'Hall', 'timer_id': ''}
+    )
+    for url in urls:
+        assert 'Own countdown' in http.get(url).text
+
+
+@pytest.mark.unit
+def test_a_menu_refuses_an_unknown_timer(http: TestClient, event: str):
+    response = http.post(
+        f'/menu-create/{EVENT_ID}', data={'name': 'Hall', 'timer_id': '999'}
+    )
+    assert 'Timer [999] not found.' in response.text
+    assert not EVENT.load().menus_by_id
+
+
+@pytest.mark.unit
+def test_a_menu_loses_a_deleted_timer_and_its_copy_keeps_the_timer(
+    http: TestClient, event: str
+):
+    main_hall = timer_ids_by_name(http)['Main hall']
+    http.post(
+        f'/menu-create/{EVENT_ID}', data={'name': 'Hall', 'timer_id': str(main_hall)}
+    )
+    menu_id = next(iter(EVENT.load().menus_by_id))
+    modal = http.get(f'/menu-modal/clone/{EVENT_ID}/{menu_id}')
+    assert 'name="timer_id"' in modal.text
+    http.post(
+        f'/menu-clone/{EVENT_ID}/{menu_id}',
+        data={'name': 'Hall copy', 'timer_id': str(main_hall)},
+    )
+    assert len(EVENT.load().timers_by_id[main_hall].menus) == 2
+
+    assert http.delete(f'/timer-delete/{EVENT_ID}/{main_hall}').status_code == 200
+    assert [menu.timer_id for menu in EVENT.load().sorted_menus] == [None, None]

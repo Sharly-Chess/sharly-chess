@@ -290,12 +290,13 @@
 
 ### `menu` table (menus)
 
-| Field          | Type      | Constraint                                 | Description                                                |
-|----------------|-----------|--------------------------------------------|------------------------------------------------------------|
-| `id`           | `INTEGER` | NOT NULL<br/>PRIMARY KEY<br/>AUTOINCREMENT | The menu's identifier                                      |
-| `name`         | `TEXT`    |                                            | The menu's name, optional                                  |
-| `default_type` | `TEXT`    |                                            | The menu's screen type                                     |
-| `submenu_mode` | `TEXT`    | NOT NULL<br/>DEFAULT 'automatic'           | The display mode: `dropdown`, `no_dropdown` or `automatic` |
+| Field          | Type      | Constraint                                  | Description                                                                                                |
+|----------------|-----------|---------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `id`           | `INTEGER` | NOT NULL<br/>PRIMARY KEY<br/>AUTOINCREMENT  | The menu's identifier                                                                                      |
+| `name`         | `TEXT`    |                                             | The menu's name, optional                                                                                  |
+| `default_type` | `TEXT`    |                                             | The menu's screen type                                                                                     |
+| `submenu_mode` | `TEXT`    | NOT NULL<br/>DEFAULT 'automatic'            | The display mode: `dropdown`, `no_dropdown` or `automatic`                                                 |
+| `timer_id`     | `INTEGER` | REFERENCES `timer`(`id`) ON DELETE SET NULL | The ID of the timer shown on the screens of the menu, instead of theirs (`NULL`: the timer of each screen) |
 
 ### `menu_item` table (menu items)
 

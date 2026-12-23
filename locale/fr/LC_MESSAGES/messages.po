@@ -125,6 +125,12 @@ msgstr[0] "%(num)d informative"
 msgstr[1] "%(num)d informatives"
 
 #, python-format
+msgid "%(num)d menu"
+msgid_plural "%(num)d menus"
+msgstr[0] "%(num)d menu"
+msgstr[1] "%(num)d menus"
+
+#, python-format
 msgid "%(num)d minute"
 msgid_plural "%(num)d minutes"
 msgstr[0] "%(num)d minute"
@@ -784,14 +790,14 @@ msgstr "Une ronde comprise entre 1 et {max} est attendue."
 msgid "A screen"
 msgstr "Un écran"
 
-msgid "A screen or rotator shows one timer: checking it below replaces the timer it showed previously."
-msgstr "Un écran ou un écran rotatif affiche un seul chronomètre : le cocher ci-dessous remplace le chronomètre qu'il affichait précédemment."
-
 msgid "A screen shows pairings, rankings, results or check-in for one or more tournaments, on one page or over several pages that turn by themselves."
 msgstr "Un écran affiche les appariements, classements, résultats ou le pointage d'un ou plusieurs tournois, sur une page ou sur plusieurs qui défilent toutes seules."
 
 msgid "A screen that accepts input cannot go through a rotator, so that it does not change under someone using it."
 msgstr "Un écran qui accepte la saisie ne peut pas passer dans un écran rotatif, pour ne pas changer pendant qu'on l'utilise."
+
+msgid "A screen, rotator or menu shows one timer: checking it below replaces the timer it showed previously."
+msgstr "Un écran, un écran rotatif ou un menu affiche un seul chronomètre : le cocher ci-dessous remplace le chronomètre qu'il affichait précédemment."
 
 #, python-brace-format
 msgid "A set named [{name}] already exists. Tick the overwrite option to replace it."
@@ -2556,11 +2562,11 @@ msgstr "Choisir les colonnes affichées."
 msgid "Choose the player to replace."
 msgstr "Choisissez le·la joueur·euse à remplacer."
 
-msgid "Choose the screens and rotators that display this timer."
-msgstr "Choisissez les écrans et les écrans rotatifs qui affichent ce chronomètre."
-
 msgid "Choose the screens that display the timer"
 msgstr "Choisir les écrans qui affichent le chronomètre"
+
+msgid "Choose the screens, rotators and menus that display this timer."
+msgstr "Choisissez les écrans, les écrans rotatifs et les menus qui affichent ce chronomètre."
 
 msgid "Choose the tournament to add the players to."
 msgstr "Choisir le tournoi dans lequel ajouter les joueur·euses."

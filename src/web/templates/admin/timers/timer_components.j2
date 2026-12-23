@@ -45,6 +45,9 @@
             <span {{ macros.tooltip_attributes('info', _('Number of rotators'), 'top') }}>
                 {% call components.icon_text('bi-window-stack', icon_class='text-secondary') %}{{ item.rotators|length }}{% endcall %}
             </span>
+            <span {{ macros.tooltip_attributes('info', _('Number of menus'), 'top') }}>
+                {% call components.icon_text('bi-list-nested', icon_class='text-secondary') %}{{ item.menus|length }}{% endcall %}
+            </span>
         </span>
     {% endset %}
     {% if view == 'list' %}

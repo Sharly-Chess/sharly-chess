@@ -1,7 +1,8 @@
 {% extends '/common/base.html' %}
 
 {% set rotator = display_controller.rotator if display_controller else rotator %}
-{% set timer = rotator.timer if rotator and rotator.timer else screen.timer %}
+{% set shown_menu = display_controller.menu if display_controller else menu %}
+{% set timer = (rotator and rotator.timer) or (shown_menu and shown_menu.timer) or screen.timer %}
 
 {% block header %}
     <div
@@ -575,7 +576,6 @@
 
 {% block content %}
     {% set menu_entries = [] %}
-    {% set shown_menu = display_controller.menu if display_controller else menu %}
     {% if shown_menu %}
         {% set menu_entries = shown_menu.nav_entries(screen, client.can_view_private_screens) %}
         {% set menu_screen_indexes = shown_menu.screen_indexes(client.can_view_private_screens) %}

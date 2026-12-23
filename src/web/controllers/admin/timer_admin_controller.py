@@ -17,6 +17,7 @@ from data.access_levels.actions import AuthAction
 from data.event import Event
 from data.screens.family import Family
 from data.screens.manager import ScreenTypeManager
+from data.screens.menu import Menu
 from data.screens.rotator import Rotator
 from data.screens.screen import Screen
 from data.screens.screen_types import ScreenType
@@ -45,6 +46,7 @@ class TimerUsageItem:
     checked: bool
     channels: list[str] = dataclass_field(default_factory=list)
     pages: int | None = None
+    icon: str = 'bi-window-stack'
 
 
 class TimerAdminWebContext(BaseEventAdminWebContext):
@@ -521,7 +523,7 @@ class TimerAdminController(BaseEventAdminController):
         shown = [
             timer.id
             for timer in event.timers
-            if timer.screens or timer.families or timer.rotators
+            if timer.screens or timer.families or timer.rotators or timer.menus
         ]
         return shown or [timer.id for timer in event.timers]
 
@@ -680,11 +682,12 @@ class TimerAdminController(BaseEventAdminController):
     @staticmethod
     def _timer_usage_items(
         event: Event,
-    ) -> list[tuple[str, Screen | Family | Rotator]]:
+    ) -> list[tuple[str, Screen | Family | Rotator | Menu]]:
         return (
             [(f'screen_{screen.id}', screen) for screen in event.sorted_basic_screens]
             + [(f'family_{family.id}', family) for family in event.sorted_families]
             + [(f'rotator_{rotator.id}', rotator) for rotator in event.sorted_rotators]
+            + [(f'menu_{menu.id}', menu) for menu in event.sorted_menus]
         )
 
     @classmethod
@@ -694,13 +697,14 @@ class TimerAdminController(BaseEventAdminController):
         timer: Timer | None,
         data: dict[str, str] | None = None,
     ) -> list[tuple[str, list[tuple[ScreenType | None, list[TimerUsageItem]]]]]:
-        """The screens, multi-screens and rotators of the event, grouped for the
-        checkboxes that choose those showing the timer: checked as in `data`
+        """The screens, multi-screens, rotators and menus of the event, grouped for
+        the checkboxes that choose those showing the timer: checked as in `data`
         when the form is shown again, as they are otherwise."""
         items_by_kind: dict[str, list[TimerUsageItem]] = {
             'screen': [],
             'family': [],
             'rotator': [],
+            'menu': [],
         }
         for field, item in cls._timer_usage_items(event):
             kind = field.split('_')[0]
@@ -713,7 +717,9 @@ class TimerAdminController(BaseEventAdminController):
                 TimerUsageItem(
                     field=field,
                     label=item.display_name if isinstance(item, Family) else item.name,
-                    screen_type=None if isinstance(item, Rotator) else item.screen_type,
+                    screen_type=(
+                        None if isinstance(item, Rotator | Menu) else item.screen_type
+                    ),
                     other_timer=(
                         item.timer.name if item.timer and not on_timer else None
                     ),
@@ -730,6 +736,11 @@ class TimerAdminController(BaseEventAdminController):
                         len(item.screens_by_uniq_id)
                         if isinstance(item, Family)
                         else None
+                    ),
+                    icon=(
+                        'bi-list-nested'
+                        if isinstance(item, Menu)
+                        else 'bi-window-stack'
                     ),
                 )
             )
@@ -755,6 +766,7 @@ class TimerAdminController(BaseEventAdminController):
                 ],
             ),
             (_('Rotators'), [(None, items_by_kind['rotator'])]),
+            (_('Menus'), [(None, items_by_kind['menu'])]),
         ]
         return [
             (
@@ -769,8 +781,8 @@ class TimerAdminController(BaseEventAdminController):
     def _apply_timer_usage(
         cls, event: Event, timer: Timer, data: dict[str, str]
     ) -> None:
-        """Shows the timer on the checked screens, multi-screens and rotators,
-        and takes it off the unchecked ones that showed it."""
+        """Shows the timer on the checked screens, multi-screens, rotators and
+        menus, and takes it off the unchecked ones that showed it."""
         for field, item in cls._timer_usage_items(event):
             on_timer = item.timer is not None and item.timer.id == timer.id
             if WebContext.form_data_to_bool(data, field):

@@ -125,6 +125,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(num)d menu"
+msgid_plural "%(num)d menus"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(num)d minute"
 msgid_plural "%(num)d minutes"
 msgstr[0] ""
@@ -784,13 +790,13 @@ msgstr ""
 msgid "A screen"
 msgstr ""
 
-msgid "A screen or rotator shows one timer: checking it below replaces the timer it showed previously."
-msgstr ""
-
 msgid "A screen shows pairings, rankings, results or check-in for one or more tournaments, on one page or over several pages that turn by themselves."
 msgstr ""
 
 msgid "A screen that accepts input cannot go through a rotator, so that it does not change under someone using it."
+msgstr ""
+
+msgid "A screen, rotator or menu shows one timer: checking it below replaces the timer it showed previously."
 msgstr ""
 
 #, python-brace-format
@@ -2556,10 +2562,10 @@ msgstr ""
 msgid "Choose the player to replace."
 msgstr ""
 
-msgid "Choose the screens and rotators that display this timer."
+msgid "Choose the screens that display the timer"
 msgstr ""
 
-msgid "Choose the screens that display the timer"
+msgid "Choose the screens, rotators and menus that display this timer."
 msgstr ""
 
 msgid "Choose the tournament to add the players to."

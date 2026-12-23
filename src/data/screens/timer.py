@@ -18,6 +18,7 @@ from utils.date_time import format_date, format_time, format_datetime
 if TYPE_CHECKING:
     from data.event import Event
     from data.screens.family import Family
+    from data.screens.menu import Menu
     from data.screens.rotator import Rotator
     from data.screens.screen import Screen
     from data.tournament import Tournament
@@ -280,6 +281,10 @@ class Timer:
             for rotator in self.event.sorted_rotators
             if rotator.timer_id == self.id
         ]
+
+    @property
+    def menus(self) -> list[Menu]:
+        return [menu for menu in self.event.sorted_menus if menu.timer_id == self.id]
 
     @property
     def first_date(self) -> date:
