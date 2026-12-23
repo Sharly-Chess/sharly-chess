@@ -692,3 +692,49 @@ class TestDeleteModal:
             '/admin-timer-hours-clear/event/2'
         )
         assert root.only('button', 'btn-danger').text() == 'Clear all'
+
+
+def _render_admin(source: str, **context: Any) -> Node:
+    return _render(
+        "{% import '/common/macros.j2' as macros with context %}"
+        "{% import '/admin/common/macros.j2' as admin_macros with context %}" + source,
+        **context,
+    )
+
+
+@pytest.mark.unit
+class TestCheckboxLabels:
+    """The text of a checkbox is a label, so that clicking it changes the
+    state of the checkbox."""
+
+    @pytest.mark.parametrize('macro', ['checkbox_input', 'switch_input'])
+    def test_the_text_beside_the_box_is_its_label(self, macro: str) -> None:
+        root = _render_admin(
+            f"{{{{ admin_macros.{macro}(name='my_box', label='', placeholder='Text',"
+            " tooltip_text='Help') }}"
+        )
+        label = root.only('label')
+        assert root.only('input')['id'] == label['for'] == 'my-box'
+        assert label.text() == 'Text'
+        # A click on the icon shows its tooltip and changes nothing.
+        assert root.only('i') and not label.find_all('i')
+
+    @pytest.mark.parametrize('macro', ['checkbox_input', 'switch_input'])
+    def test_the_text_above_the_box_is_its_label(self, macro: str) -> None:
+        root = _render_admin(
+            f"{{{{ admin_macros.{macro}(name='my_box', label='Title',"
+            " placeholder='Text', tooltip_text='Help') }}"
+        )
+        labels = root.find_all('label')
+        assert [label.text() for label in labels] == ['Title', 'Text']
+        assert {label['for'] for label in labels} == {'my-box'}
+        assert not any(label.find_all('i') for label in labels)
+
+    def test_the_text_of_the_default_checkbox_is_its_label(self) -> None:
+        root = _render_admin(
+            "{{ admin_macros.text_input(name='field', label='Title',"
+            " default_checkbox=true, default_checkbox_text='By default') }}"
+        )
+        label = root.only('label')
+        assert label.text() == 'By default'
+        assert label.only('input')['id'] == 'field-checkbox'
