@@ -7,6 +7,7 @@ from collections.abc import Iterator
 import pytest
 from litestar.testing import TestClient
 
+from data.loader import EventLoader
 from data.pairings.variations import StandardTeamSwissVariation
 from data.tournament import Tournament
 from tests.test_config import ScreenType, TestUtils
@@ -72,6 +73,34 @@ def test_checking_in_a_team_on_a_destination_stays_on_it(
     assert response.status_code == 200
     assert f'/view/display-controller/{EVENT_ID}/{controller.id}' in response.text
     assert next(iter(EVENT.tournament().teams)).check_in
+
+
+@pytest.mark.unit
+def test_a_paged_team_check_in_screen_keeps_to_the_teams_selected(
+    http: TestClient, api: ApiClient, tournament: Tournament
+):
+    for name in ('Team A', 'Team B', 'Team C', 'Team D'):
+        create_team(http, tournament, name=name)
+    family = TestUtils.create_family(
+        api,
+        EVENT_ID,
+        tournament.stored_tournament,
+        'team-check-in-selection',
+        ScreenType.CHECK_IN,
+        {'first': 2, 'last': 3, 'number': 1},
+    )
+    assert family.id is not None
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    pages = [
+        [
+            team.name
+            for column in page.sorted_screen_sets[0].teams_by_name_lists
+            for team in column
+        ]
+        for page in event.families_by_id[family.id].screens_by_uniq_id.values()
+    ]
+    assert pages == [['Team B'], ['Team C']]
 
 
 @pytest.mark.unit

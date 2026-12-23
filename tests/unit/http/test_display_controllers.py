@@ -400,6 +400,55 @@ def test_the_pages_of_a_check_in_multi_screen_count_players(
     assert sum(sizes) == players
 
 
+@pytest.mark.parametrize(
+    ('first', 'last', 'number', 'parts', 'sizes'),
+    [
+        (3, 10, 5, None, [5, 3]),
+        (3, 10, None, 2, [4, 4]),
+        (3, 10, None, None, [8]),
+        (None, 4, None, None, [4]),
+        (5, None, None, None, None),
+        (3, 1000, None, None, None),
+    ],
+)
+def test_the_pages_of_a_check_in_multi_screen_keep_to_the_players_selected(
+    api: ApiClient,
+    tournament: StoredTournament,
+    first: int | None,
+    last: int | None,
+    number: int | None,
+    parts: int | None,
+    sizes: list[int] | None,
+) -> None:
+    family = TestUtils.create_family(
+        api,
+        EVENT_ID,
+        tournament,
+        'check-in-selection',
+        ScreenType.CHECK_IN,
+        {'first': first, 'last': last, 'number': number, 'parts': parts},
+    )
+    assert family.id is not None and tournament.id is not None
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    players = event.tournaments_by_id[tournament.id].sorted_tournament_players
+    assert len(players) > 10
+
+    pages = [
+        [
+            player.id
+            for column in page.sorted_screen_sets[0].tournament_players_by_name_lists
+            for player in column
+        ]
+        for page in event.families_by_id[family.id].screens_by_uniq_id.values()
+    ]
+    assert [player_id for page in pages for player_id in page] == [
+        player.id for player in players[(first or 1) - 1 : last]
+    ]
+    if sizes is not None:
+        assert [len(page) for page in pages] == sizes
+
+
 def test_sending_the_whole_multi_screen_lets_the_controller_cycle_again(
     http: TestClient, api: ApiClient, tournament: StoredTournament
 ) -> None:
