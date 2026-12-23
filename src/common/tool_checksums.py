@@ -48,17 +48,17 @@ TOOL_CHECKSUMS: dict[str, str] = {
     'https://unpkg.com/htmx-ext-ws@2.0.4': (
         '896afc2936ded7a56373edf16ce75b0fe9bf49c03d1f55aee9baa94cb87c8d3e'
     ),
-    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc10/bbpPairings-Windows.zip': (
-        '9d3a8d0d33770540807361f2034b92d062db202da3aef2bc9f531aead2570aa1'
+    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc11/bbpPairings-Windows.zip': (
+        'b4f2eeb046ca35defb951bcd264180f64e67957e7f5326244656a453f591dcb2'
     ),
-    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc10/bbpPairings-macOS.zip': (
-        'c81aff935f18013c09ab96eccf5fdad5715702353a1b883c91c9e016a1372e66'
+    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc11/bbpPairings-macOS.zip': (
+        'cec44d697ef1af516bae9573d97a87f2bdfe1e118bcdee9726c813d3c17aebfa'
     ),
-    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc10/bbpPairings-Linux-ARM64.zip': (
-        'bcf8c8302822af9e4260dc3607a844142bdd82d50c8ad4d4af6f4f6fb84996cf'
+    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc11/bbpPairings-Linux-ARM64.zip': (
+        'ecf2c9b06b030093eb7224afb248fa42a0ef5082ead626e32b349c0787ad9361'
     ),
-    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc10/bbpPairings-Linux-x86_64.zip': (
-        '83eabc48e1ef3bfb8aa15912e6fb87594e437701308aab1d3bc3cbdede3f29fb'
+    'https://github.com/Sharly-Chess/bbpPairings/releases/download/v6.0.0-sc11/bbpPairings-Linux-x86_64.zip': (
+        'e3b7b073591872f8dc5d97663b5d5de1d424bd69d5565810d66c3f4219e42ef1'
     ),
     'https://github.com/Sharly-Chess/papi-converter/releases/download/v1.4.0/papi-converter-windows.zip': (
         '8039994e96912cc847449f8fab0653ca236b34d24d7d84d5d4889bc372c5f187'
