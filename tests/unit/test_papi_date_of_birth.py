@@ -95,20 +95,9 @@ class PapiDateOfBirthTestCase(TestCase):
         self.add_player('ALPHA', 'A12345', date_of_birth=date(1990, 5, 17))
         self.add_player('BRAVO', 'B12345', year_of_birth=1990)
         self.add_player('CHARLIE', 'C12345')
+        self.add_player('DELTA', None, year_of_birth=1990)
 
         message = PapiConverter.papi_export_unavailable_message(self.tournament)
 
         assert message is not None
-        assert 'BRAVO' in message
-        assert 'CHARLIE' in message
-        assert 'ALPHA' not in message
-
-    def test_message_names_a_few_players_only(self) -> None:
-        for index in range(PapiConverter.MAX_NAMED_PLAYERS + 2):
-            self.add_player(f'P{index}', f'A1234{index}', year_of_birth=1990)
-
-        message = PapiConverter.papi_export_unavailable_message(self.tournament)
-
-        assert message is not None
-        assert str(PapiConverter.MAX_NAMED_PLAYERS + 2) in message
-        assert f'P{PapiConverter.MAX_NAMED_PLAYERS + 1}' not in message
+        assert '2 licensed players' in message

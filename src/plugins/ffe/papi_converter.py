@@ -816,8 +816,6 @@ class PapiConverter:
 
         return None
 
-    MAX_NAMED_PLAYERS = 5
-
     @classmethod
     def check_licensed_players_without_date_of_birth(
         cls, tournament: Tournament
@@ -826,27 +824,20 @@ class PapiConverter:
         is wrong, and a year of birth alone (as Sharly-Chess.com registrations
         give) would be sent as the 1st of January. The players without a
         licence number are not in the FFE database: their year is sent."""
-        names = sorted(
-            player.full_name
+        count = sum(
+            1
             for player in tournament.tournament_players
             if not player.date_of_birth and FFEUtils.licence_number(player)
         )
-        if not names:
+        if not count:
             return None
-        named = ', '.join(names[: cls.MAX_NAMED_PLAYERS])
-        if len(names) > cls.MAX_NAMED_PLAYERS:
-            named += ', …'
         return ngettext(
-            'The date of birth of {count} player with an FFE licence is '
-            'unknown ({players}). Update the players from the FFE database '
-            '(Category field): the FFE rejects the files with wrong dates of '
-            'birth.',
-            'The dates of birth of {count} players with an FFE licence are '
-            'unknown ({players}). Update the players from the FFE database '
-            '(Category field): the FFE rejects the files with wrong dates of '
-            'birth.',
-            len(names),
-        ).format(count=len(names), players=named)
+            'The date of birth of {count} licensed player is unknown. Update '
+            'the players from the FFE database (Category field).',
+            'The dates of birth of {count} licensed players are unknown. Update '
+            'the players from the FFE database (Category field).',
+            count,
+        ).format(count=count)
 
     @classmethod
     def papi_export_warning(cls, tournament: Tournament) -> str | None:

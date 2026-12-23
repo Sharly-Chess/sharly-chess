@@ -754,8 +754,8 @@ msgid "The account of the group director on the FFE website (administration of t
 msgstr ""
 
 #, python-brace-format
-msgid "The date of birth of {count} player with an FFE licence is unknown ({players}). Update the players from the FFE database (Category field): the FFE rejects the files with wrong dates of birth."
-msgid_plural "The dates of birth of {count} players with an FFE licence are unknown ({players}). Update the players from the FFE database (Category field): the FFE rejects the files with wrong dates of birth."
+msgid "The date of birth of {count} licensed player is unknown. Update the players from the FFE database (Category field)."
+msgid_plural "The dates of birth of {count} licensed players are unknown. Update the players from the FFE database (Category field)."
 msgstr[0] ""
 msgstr[1] ""
 
