@@ -114,6 +114,7 @@
 - An event whose tournaments are held at different places on _Sharly-Chess.com_ gives each tournament its own location, imported with the event and kept in step on every synchronisation; an event held at a single place still gives that place to all its tournaments (5.3.0)
 - In the settings of an event with the _Sharly-Chess.com_ plugin enabled, choosing France as the federation enables the _FFE_ plugin again, and the fields of the plugins that are not enabled are hidden: the form stopped working halfway through, so the _FFE_ features such as the _Papi_ import stayed unavailable (5.3.6)
 - An event with the _Sharly-Chess.com_ plugin enabled but not linked to an event of the site keeps its age categories and its multi-tournament players setting editable, and its settings explain how to link it, from the Data transfer menu (5.3.6)
+- A synchronisation with _Sharly-Chess.com_ keeps the full date of birth of a player when the site gives the same year of birth: any change brought from the site, such as a check-in, replaced it with the year alone (5.3.9)
 
 ## _FFE_
 
@@ -124,6 +125,7 @@
 - The teams of a team competition uploaded to the team module of the _FFE_ website are registered under the club of their affiliation, the one the pairing uses to keep the teams of a club apart, rather than under their players' most common club: a team whose players had no club was refused with "L'équipe doit avoir un club", the teams after it not being registered. A team without an affiliation now prevents the upload, and an affiliation that is not the name of a club on the _FFE_ website stops it before any team is registered, both naming the team (5.3.5)
 - Importing a Papi file whose name holds accents no longer writes a "UnicodeDecodeError" to the console on Windows (5.3.8)
 - A tournament can be exported to Papi and uploaded to the _FFE_ website when players have something else than a licence number as their licence number, such as "Francaise" typed at registration: the conversion failed when two of these values started with the same six characters. They are now left out, the player being given without a licence (5.3.8)
+- A tournament can no longer be exported to Papi nor uploaded to the _FFE_ website while players with a licence number have no full date of birth, as the players registered on _Sharly-Chess.com_, who only give their year of birth: the file gave them the 1st of January of that year, and the _FFE_ rejects the files with wrong dates of birth. The players are to be updated from the _FFE_ database first (Category field); the players without a licence number are still given with their year of birth (5.3.9)
 
 ## _French School Competitions_
 
