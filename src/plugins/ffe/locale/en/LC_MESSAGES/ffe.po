@@ -753,6 +753,12 @@ msgstr ""
 msgid "The account of the group director on the FFE website (administration of team competitions)."
 msgstr ""
 
+#, python-brace-format
+msgid "The date of birth of {count} player with an FFE licence is unknown ({players}). Update the players from the FFE database (Category field): the FFE rejects the files with wrong dates of birth."
+msgid_plural "The dates of birth of {count} players with an FFE licence are unknown ({players}). Update the players from the FFE database (Category field): the FFE rejects the files with wrong dates of birth."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "The games corrected for the rating report are exported as corrected: the standings on the FFE website may differ from those of the tournament."
 msgstr ""
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from common.exception import SharlyChessException, DictReaderException
-from common.i18n import _
+from common.i18n import _, ngettext
 from common.logger import get_logger
 from common.sharly_chess_config import SharlyChessConfig
 from common.tool_installer import PapiConverterInstaller
@@ -811,7 +811,42 @@ class PapiConverter:
                 'this tournament uses.'
             )
 
+        if message := cls.check_licensed_players_without_date_of_birth(tournament):
+            return message
+
         return None
+
+    MAX_NAMED_PLAYERS = 5
+
+    @classmethod
+    def check_licensed_players_without_date_of_birth(
+        cls, tournament: Tournament
+    ) -> str | None:
+        """The FFE rejects the files of licensed players whose date of birth
+        is wrong, and a year of birth alone (as Sharly-Chess.com registrations
+        give) would be sent as the 1st of January. The players without a
+        licence number are not in the FFE database: their year is sent."""
+        names = sorted(
+            player.full_name
+            for player in tournament.tournament_players
+            if not player.date_of_birth and FFEUtils.licence_number(player)
+        )
+        if not names:
+            return None
+        named = ', '.join(names[: cls.MAX_NAMED_PLAYERS])
+        if len(names) > cls.MAX_NAMED_PLAYERS:
+            named += ', …'
+        return ngettext(
+            'The date of birth of {count} player with an FFE licence is '
+            'unknown ({players}). Update the players from the FFE database '
+            '(Category field): the FFE rejects the files with wrong dates of '
+            'birth.',
+            'The dates of birth of {count} players with an FFE licence are '
+            'unknown ({players}). Update the players from the FFE database '
+            '(Category field): the FFE rejects the files with wrong dates of '
+            'birth.',
+            len(names),
+        ).format(count=len(names), players=named)
 
     @classmethod
     def papi_export_warning(cls, tournament: Tournament) -> str | None:
