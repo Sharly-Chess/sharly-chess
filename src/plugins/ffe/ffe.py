@@ -147,6 +147,7 @@ from plugins.sce.sce_tournament_results_builder import SCEUploadColumn
 from plugins.utils import (
     ExtraStatisticsSection,
     NavDataTransferItem,
+    PlayerDataCheck,
     Plugin,
     PluginUtils,
     PluginData,
@@ -1028,6 +1029,30 @@ class FfePlugin(Plugin):
     # ---------------------------------------------------------------------------------
 
     @hookimpl
+    def get_player_data_checks(self, event: Event) -> Iterable[PlayerDataCheck]:
+        if not FFEUtils.event_supports_ffe_transfer(event):
+            return []
+        count = FFEUtils.count_licensed_players_without_date_of_birth(event.players)
+        if not count:
+            return []
+        local = DataSourceManager().get_object(FfeLocalDataSource.static_id())
+        data_source_id = (
+            local.id if local.is_available else FfeOnlineDataSource.static_id()
+        )
+        return [
+            PlayerDataCheck(
+                ngettext(
+                    'The date of birth of {count} licensed player is unknown: '
+                    'the FFE rejects the files with wrong dates of birth.',
+                    'The dates of birth of {count} licensed players are unknown: '
+                    'the FFE rejects the files with wrong dates of birth.',
+                    count,
+                ).format(count=count),
+                data_source_id,
+            )
+        ]
+
+    @hookimpl
     def get_nav_data_transfer_items(
         self, event: Event
     ) -> Iterable[NavDataTransferItem]:
@@ -1041,6 +1066,12 @@ class FfePlugin(Plugin):
                 modal_route_name='ffe-upload-modal',
                 has_upload_error=any(
                     FFEUtils.get_tournament_plugin_data(tournament).upload_failure_id
+                    # Set up to be sent, but nothing can be
+                    or (
+                        FFEUtils.supports_ffe_transfer(tournament)
+                        and FFEUtils.is_configured(tournament)
+                        and FFEUtils.upload_unavailable_message(tournament)
+                    )
                     for tournament in event.tournaments
                 ),
             )
