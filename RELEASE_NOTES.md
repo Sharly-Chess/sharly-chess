@@ -85,6 +85,7 @@
 - A rotator with no screen shows a waiting page that names it and says that it is empty, instead of an internal server error, and shows its first screen by itself as soon as it is given one (5.3.8)
 - The "View only" badge of the screens no longer looks like the badges of the channels beside it (5.3.8)
 - The image of an image screen can be changed after an image was uploaded: a URL typed replaces the uploaded image, where it was ignored, the same file can be chosen again, and a Remove the image button takes the image away; a note under the upload field says when the image shown was uploaded (5.3.8)
+- The window choosing the screens of a timer tells which screens take entries ("Result entry", "Check-in") and which are "View only", as the list of the screens does (5.3.9)
 
 ## Prizes
 
