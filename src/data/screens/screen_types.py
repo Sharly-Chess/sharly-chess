@@ -1474,6 +1474,14 @@ class CheckInScreenType(ScreenType):
     def shows_unpaired_players(self, screen: Screen) -> bool:
         return True
 
+    @override
+    def set_refresh_needed(self, screen_set: ScreenSet, since: datetime) -> bool:
+        # The byes shown beside the players are stored with the pairings.
+        return (
+            super().set_refresh_needed(screen_set, since)
+            or screen_set.tournament.last_pairing_update > since
+        )
+
     @property
     @override
     def set_template(self) -> str | None:
