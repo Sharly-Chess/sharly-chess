@@ -575,7 +575,13 @@ with_indicator: display a loading indicator, optional
                         for="{{ id }}"
                         class="form-check-label flex-grow-1"
                     >
-                        <span id="{{ id }}-label-text">{{- label -}}</span>
+                        {%- if input_type in ['switch', 'checkbox'] -%}
+                            {# Only the text is the label: a click on the
+                               tooltip icon must not change the state. #}
+                            <label id="{{ id }}-label-text" for="{{ id }}" class="d-inline">{{- label -}}</label>
+                        {%- else -%}
+                            <span id="{{ id }}-label-text">{{- label -}}</span>
+                        {%- endif -%}
                         {%- if tooltip_text -%}
                             <span class="text-nowrap">
                                 <i
@@ -639,9 +645,9 @@ with_indicator: display a loading indicator, optional
                                 disabled
                             {% endif %}
                         />
-                        <span class="switch-placeholder">
+                        <label class="switch-placeholder d-inline" for="{{ id }}">
                             {{ placeholder }}
-                        </span>
+                        </label>
                     </span>
                     {%- if tooltip_text and not label -%}
                         <span class="text-nowrap tooltip-icon">
@@ -834,7 +840,7 @@ with_indicator: display a loading indicator, optional
                         ) }}
                     {% endif %}
                     {% if default_checkbox %}
-                        <div
+                        <label
                             class="input-group-text"
                             {% if default_checkbox_tooltip %}
                                 {{ macros.tooltip_attributes('info', default_checkbox_tooltip, 'top') }}
@@ -851,7 +857,7 @@ with_indicator: display a loading indicator, optional
 
                             />
                             {{ default_checkbox_text or _('Use default') }}
-                        </div>
+                        </label>
                     {% endif %}
                     {% if append %}
                         {{ append }}
@@ -1985,7 +1991,7 @@ with_indicator: display a loading indicator, optional
                         disabled
                     {% endif %}
                 >
-                <span>{{ plugin.name }}</span>
+                <label class="d-inline" for="{{ plugin.form_key }}">{{ plugin.name }}</label>
             </span>
             {% if used_message %}
                 <input
