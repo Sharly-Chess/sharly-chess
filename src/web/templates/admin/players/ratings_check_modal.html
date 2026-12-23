@@ -83,7 +83,7 @@
             {% include '/admin/players/ratings_check_lists.html' %}
             <form
                 id="modal-form"
-                hx-trigger="submit, enterKeypressFromModal"
+                hx-trigger="submit{% if rating_check.is_applicable %}, enterKeypressFromModal{% endif %}"
                 hx-patch="{{ url_for('admin-event-ratings-update', event_uniq_id=admin_event.uniq_id, tab=tab) }}"
                 {% if admin_tournament %}
                     hx-vals='{"tournament_id": "{{ admin_tournament.id }}"}'
@@ -105,15 +105,15 @@
                 {% endif %}
                 {% if not changes and not arbiter_values %}
                     <p>{{ _('The ratings of all the players are up to date.') }}</p>
-                    {% if rating_check.source_updates %}
-                        <p class="form-text">
-                            {{ ngettext(
-                                'Updating records the list the rating of %(num)d player now comes from, without changing it.',
-                                'Updating records the list the ratings of %(num)d players now come from, without changing them.',
-                                rating_check.source_updates|length,
-                            ) }}
-                        </p>
-                    {% endif %}
+                {% endif %}
+                {% if rating_check.k_factor_updates %}
+                    <p class="form-text">
+                        {{ ngettext(
+                            'Updating records the new coefficient (K) of %(num)d player, without changing their ratings.',
+                            'Updating records the new coefficient (K) of %(num)d players, without changing their ratings.',
+                            rating_check.k_factor_updates|length,
+                        ) }}
+                    </p>
                 {% endif %}
                 {% if rating_check.not_found %}
                     <p class="form-text text-warning">
@@ -131,6 +131,6 @@
         kind='primary',
         icon='save',
         type='submit',
-        attrs={'id': 'update-ratings-button', 'form': 'modal-form', 'disabled': not rating_check.rows},
+        attrs={'id': 'update-ratings-button', 'form': 'modal-form', 'disabled': not rating_check.is_applicable},
     ) }}
 {% endblock %}
