@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field as dataclass_field, replace
+from dataclasses import dataclass, replace
 from datetime import datetime, date, timedelta
 from typing import Annotated, Any
 
@@ -38,13 +38,12 @@ from web.session import SessionTimersAddOtherActive
 
 @dataclass
 class TimerUsageItem:
+    item: Screen | Family | Rotator
     field: str
     label: str
     screen_type: ScreenType | None
     other_timer: str | None
     checked: bool
-    channels: list[str] = dataclass_field(default_factory=list)
-    pages: int | None = None
 
 
 class TimerAdminWebContext(BaseEventAdminWebContext):
@@ -711,6 +710,7 @@ class TimerAdminController(BaseEventAdminController):
             )
             items_by_kind[kind].append(
                 TimerUsageItem(
+                    item=item,
                     field=field,
                     label=item.display_name if isinstance(item, Family) else item.name,
                     screen_type=None if isinstance(item, Rotator) else item.screen_type,
@@ -721,15 +721,6 @@ class TimerAdminController(BaseEventAdminController):
                         WebContext.form_data_to_bool(data, field)
                         if data is not None
                         else on_timer
-                    ),
-                    channels=[
-                        display_controller.name
-                        for display_controller in item.display_controllers
-                    ],
-                    pages=(
-                        len(item.screens_by_uniq_id)
-                        if isinstance(item, Family)
-                        else None
                     ),
                 )
             )

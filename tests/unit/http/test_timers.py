@@ -250,6 +250,49 @@ def test_the_screens_are_listed_with_the_channels_they_are_designed_for(
     assert response.text.index('Hall boards') < response.text.index('Entrance tablets')
 
 
+@pytest.mark.unit
+def test_the_screens_accepting_input_are_told_from_those_for_viewing_only(
+    http: TestClient, event: str
+):
+    api = ApiClient(http)
+    timer_ids = timer_ids_by_name(http)
+    tournament_id = EVENT.tournament().id
+    badges_by_screen_id: dict[int, str | None] = {}
+    for screen_type, accepts_input, badge in (
+        (ScreenType.BOARDS, True, 'Result entry'),
+        (ScreenType.BOARDS, False, 'View only'),
+        (ScreenType.CHECK_IN, True, 'Check-in'),
+        (ScreenType.CHECK_IN, False, 'View only'),
+        (ScreenType.RANKING, False, None),
+    ):
+        screen = TestUtils.create_screen(
+            api,
+            EVENT_ID,
+            f'{screen_type} {accepts_input}',
+            screen_type,
+            {
+                'init_set_tournament_ids': [tournament_id],
+                'accepts_input': accepts_input,
+            },
+        )
+        badges_by_screen_id[screen.id] = badge
+    response = http.get(f'/timer-usage-modal/{EVENT_ID}/{timer_ids["Main hall"]}')
+    assert response.status_code == 200
+    for screen_id, badge in badges_by_screen_id.items():
+        label = re.search(
+            rf'<label[^>]*for="screen-{screen_id}">(.*?)</label>',
+            response.text,
+            re.DOTALL,
+        )
+        assert label is not None
+        shown = [
+            text
+            for text in ('Result entry', 'Check-in', 'View only')
+            if text in label.group(1)
+        ]
+        assert shown == ([badge] if badge else [])
+
+
 def hour_time(hours: int = 14) -> str:
     """A time of the event's first day, as the hour form writes it."""
     start_date = EVENT.load().start_date
