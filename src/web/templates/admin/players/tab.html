@@ -144,10 +144,13 @@
         ></div>
     {% endif %}
     {% if client.can_update_players %}
+        {# Refreshed with the rows of the players changed in the tab #}
         <div
+            id="player-data-banners"
             hx-get="{{ url_for('admin-event-player-data-banners', event_uniq_id=admin_event.uniq_id) }}"
-            hx-trigger="load"
-            hx-swap="outerHTML"
+            hx-trigger="load, renumber_players from:body, renumber_players_and_close_modal from:body"
+            hx-swap="innerHTML"
+            hx-disinherit="*"
         ></div>
     {% endif %}
     <section class="pb-1">

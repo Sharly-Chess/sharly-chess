@@ -72,7 +72,7 @@ def test_licensed_players_with_a_year_only_are_to_be_updated(
     response = http.get(f'/event-player-data-banners/{EVENT_ID}')
 
     assert response.status_code == 200
-    assert 'player-data-banners' in response.text
+    assert 'table-status-bar' in response.text
     assert '2 licensed players' in response.text
     assert f'/event-players-diff-modal/{EVENT_ID}/ffe-' in response.text
 
@@ -87,4 +87,4 @@ def test_no_banner_when_the_dates_of_birth_are_known(
     response = http.get(f'/event-player-data-banners/{EVENT_ID}')
 
     assert response.status_code == 200
-    assert 'player-data-banners' not in response.text
+    assert 'table-status-bar' not in response.text
