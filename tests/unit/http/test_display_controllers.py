@@ -1,6 +1,8 @@
 """Display controllers: the devices of a venue and the screens set up for them."""
 
+import re
 from collections.abc import Iterator
+from html import unescape
 from typing import Any
 
 import pytest
@@ -531,6 +533,26 @@ def test_the_same_screen_can_be_in_several_menus(
     assert 'This screen already belongs to this menu.' in modal
 
 
+def assert_live_update_answered(
+    http: TestClient, page: str, screen_uniq_id: str
+) -> None:
+    """The page asks for its live updates at an address that gives those of
+    the screen it shows."""
+    match = re.search(
+        r'id="screen-live-update".*?data-url="([^"]+)".*?data-screen="([^"]+)"',
+        page,
+        re.DOTALL,
+    )
+    assert match
+    url, shown = unescape(match[1]), match[2]
+    assert shown == screen_uniq_id
+    response = http.get(
+        url, headers={'X-Sharly-Chess-Live-Update': '{"player_ids": []}'}
+    )
+    assert response.status_code == 200
+    assert f'data-screen="{shown}"' in response.text
+
+
 def test_entering_on_a_menu_opened_directly_stays_on_the_menu(
     http: TestClient, api: ApiClient, tournament: StoredTournament
 ) -> None:
@@ -549,6 +571,7 @@ def test_entering_on_a_menu_opened_directly_stays_on_the_menu(
     assert response.status_code == 200
     assert 'id="screen-menu"' in response.text
     assert f'/view/menu/{EVENT_ID}/{menu_id}/1' in response.text
+    assert_live_update_answered(http, response.text, check_in.uniq_id)
 
 
 def test_a_device_starts_on_the_first_page_of_what_it_is_sent_next(
@@ -614,6 +637,22 @@ def test_entering_on_a_menu_page_acts_on_that_page(
     assert response.status_code == 200
     assert 'data-page-title="Check-in"' in response.text
     assert f'{url}/1' in response.text
+    assert_live_update_answered(http, response.text, check_in.uniq_id)
+
+
+def test_the_live_update_goes_on_after_a_check_in_on_a_screen(
+    http: TestClient, api: ApiClient, tournament: StoredTournament
+) -> None:
+    check_in = check_in_screen(api, tournament, 'Check-in')
+    event = EventLoader().load_event(EVENT_ID)
+    assert tournament.id is not None
+    player = next(iter(event.tournaments_by_id[tournament.id].tournament_players))
+    response = http.patch(
+        f'/view/toggle-check-in/1/{EVENT_ID}/{check_in.uniq_id}'
+        f'/{tournament.id}/{player.id}'
+    )
+    assert response.status_code == 200
+    assert_live_update_answered(http, response.text, check_in.uniq_id)
 
 
 def test_a_menu_with_nothing_to_show_leaves_its_controller_waiting(

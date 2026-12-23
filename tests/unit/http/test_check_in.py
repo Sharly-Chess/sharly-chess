@@ -79,6 +79,38 @@ def test_a_row_opens_the_modal_and_shows_the_arrival(
     assert 'bi-check-circle-fill' in row_for('AMOS', http)
 
 
+def amos_route(tournament: Tournament) -> str:
+    amos = next(
+        player for player in tournament.tournament_players if player.last_name == 'AMOS'
+    )
+    return f'1/{EVENT_ID}/{SCREEN_ID}/{tournament.id}/{amos.id}'
+
+
+@pytest.mark.unit
+def test_the_modal_sends_the_arrival_it_shows(http: TestClient, tournament: Tournament):
+    route = amos_route(tournament)
+    modal = http.get(f'/view/checkin-modal/{route}')
+    assert modal.status_code == 200
+    assert f'/view/toggle-check-in/{route}?shown=0' in modal.text
+
+
+@pytest.mark.unit
+def test_a_check_in_sent_again_does_not_undo_it(
+    http: TestClient, tournament: Tournament
+):
+    """Tapped again after a wait for the server, the check-in comes twice from
+    the same screen: the second finds the player already checked in."""
+    url = f'/view/toggle-check-in/{amos_route(tournament)}?shown=0'
+    assert http.patch(url).status_code == 200
+    assert http.patch(url).status_code == 200
+    assert 'bi-check-circle-fill' in row_for('AMOS', http)
+
+    url = f'/view/toggle-check-in/{amos_route(tournament)}?shown=1'
+    assert http.patch(url).status_code == 200
+    assert http.patch(url).status_code == 200
+    assert 'bi-check-circle-fill' not in row_for('AMOS', http)
+
+
 @pytest.mark.unit
 def test_a_closed_check_in_takes_the_modal_off_the_rows(
     http: TestClient, tournament: Tournament

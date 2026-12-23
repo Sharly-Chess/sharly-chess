@@ -28,7 +28,9 @@ def test_lines_are_kept_while_the_log_file_cannot_be_renamed(
     handler = TolerantRotatingFileHandler(
         log_file, maxBytes=200, backupCount=3, encoding='UTF-8'
     )
-    handler.handleError = lambda record: pytest.fail('A line was lost.')
+    monkeypatch.setattr(
+        handler, 'handleError', lambda record: pytest.fail('A line was lost.')
+    )
     logger = _logger(handler)
     monkeypatch.setattr(handler, 'rotate', _held_rotate)
     for index in range(20):

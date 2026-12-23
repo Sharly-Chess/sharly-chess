@@ -13,6 +13,7 @@
         {% set becomes_visible = "visibilitychange[" ~ refresh_conditions ~ "] from:document," if not DEVEL_ENV else '' %}
         {% set notified = waiting_ws_event ~ '[' ~ refresh_conditions ~ '] from:body, ' if waiting_ws_event else '' %}
         {% if not request.query_params.get('preview') %}
+            {% include '/user/late_notice.html' %}
             <div
                 id="screen-live-update"
                 class="d-none"
@@ -24,6 +25,7 @@
                 hx-get="{{ waiting_url }}"
                 hx-trigger="{{ notified }}screen-refresh[{{ refresh_conditions }}] from:body, {{ becomes_visible }} every {{ waiting_delay }}s[{{ refresh_conditions }}]"
                 hx-target="body"
+                hx-request='{"timeout": 8000}'
             ></div>
         {% endif %}
     </div>

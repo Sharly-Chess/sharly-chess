@@ -9488,6 +9488,9 @@ msgstr "A reçu un forfait pour toutes les rondes à venir"
 msgid "Received a Zero-Point Bye for the next round"
 msgstr "A reçu un forfait pour la ronde à venir"
 
+msgid "Reconnecting… the screen will update by itself"
+msgstr "Reconnexion… l'écran se mettra à jour tout seul"
+
 msgid "Record"
 msgstr "Historique"
 

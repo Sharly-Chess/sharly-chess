@@ -66,11 +66,18 @@ def test_checking_in_a_team_on_a_destination_stays_on_it(
 
     modal = http.get(f'/view/team-checkin-modal/0/{route}')
     assert modal.status_code == 200
-    assert f'/view/team-toggle-check-in/0/{route}' in modal.text
+    assert f'/view/team-toggle-check-in/0/{route}?shown=0' in modal.text
 
     response = http.patch(f'/view/team-toggle-check-in/0/{route}')
     assert response.status_code == 200
     assert f'/view/display-controller/{EVENT_ID}/{controller.id}' in response.text
+    assert next(iter(EVENT.tournament().teams)).check_in
+
+    # Sent again from the modal that showed the team not checked in yet, the
+    # check-in finds it already done, and leaves it.
+    for _ in range(2):
+        response = http.patch(f'/view/team-toggle-check-in/0/{route}?shown=0')
+        assert response.status_code == 200
     assert next(iter(EVENT.tournament().teams)).check_in
 
 

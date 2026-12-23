@@ -1,7 +1,7 @@
 import re
 
 import pytest
-from playwright.sync_api import APIRequestContext, Page, expect
+from playwright.sync_api import APIRequestContext, Page, Route, expect
 
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredTournament
@@ -286,6 +286,53 @@ class TestDisplayControllers:
         expect(refresher).to_have_attribute(
             'hx-get', f'{url}/2{showing}', timeout=20_000
         )
+
+    def test_a_refresh_left_unanswered_is_given_up_and_said_on_the_screen(
+        self,
+        page: Page,
+        api_request_context: APIRequestContext,
+        tournament: StoredTournament,
+    ):
+        screen = TestUtils.create_screen(
+            api_request_context,
+            EVENT_ID,
+            'Check-in',
+            ScreenType.CHECK_IN,
+            {'init_set_tournament_ids': [tournament.id]},
+        )
+        page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
+        page.evaluate(
+            "document.body.addEventListener('htmx:timeout',"
+            ' () => { window.refreshGivenUp = true; })'
+        )
+        held: list[Route] = []
+
+        def hold(route: Route) -> None:
+            # Playwright tags its handler, which a builtin such as list.append
+            # cannot take.
+            held.append(route)
+
+        page.route(f'**/view/screen/{EVENT_ID}/**', hold)
+        refresher = page.locator('.screen-refresher')
+        expect(refresher).to_have_class(re.compile('htmx-request'), timeout=20_000)
+        expect(page.locator('#please-wait')).not_to_have_class(
+            re.compile('htmx-request')
+        )
+        notice = page.get_by_test_id('late-notice')
+        expect(notice).to_be_hidden()
+        page.wait_for_function('window.refreshGivenUp === true', timeout=20_000)
+        expect(notice).to_be_visible()
+        with page.expect_request(f'**/view/screen/{EVENT_ID}/**', timeout=20_000):
+            pass
+        with page.expect_request(
+            lambda request: 'refreshes-given-up' in (request.post_data or ''),
+            timeout=20_000,
+        ) as report:
+            page.unroute_all(behavior='ignoreErrors')
+        payload = report.value.post_data_json
+        assert payload is not None
+        assert payload['given_up'] >= 1
+        expect(notice).to_be_hidden()
 
     def test_the_refreshes_leave_the_scrolling_message_to_run(
         self,

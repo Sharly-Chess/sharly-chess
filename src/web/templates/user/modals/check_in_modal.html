@@ -28,23 +28,26 @@
                 data-bs-dismiss="modal"
                 class="result-cancel-button ms-0"
             >{{ _('Cancel') }}</button>
+            {% set toggle_url = (url_for(
+                'user-toggle-check-in',
+                event_uniq_id=user_event.uniq_id,
+                display_controller_id=display_controller.id,
+                tournament_id=tournament.id,
+                player_id=tournament_player.id
+            ) ~ display_controller_query if display_controller else url_for(
+                'user-toggle-check-in',
+                is_screen=1,
+                event_uniq_id=user_event.uniq_id,
+                screen_uniq_id=screen.uniq_id,
+                tournament_id=tournament.id,
+                player_id=tournament_player.id
+            ) ~ menu_query)|trim %}
+            {# The arrival shown goes with the request, so that a check-in sent
+               again, after a wait for the server, does not undo the first one. #}
             <button
                 type="button"
                 class="check-in-modal-button {% if tournament_player.check_in %}undo{% endif %}"
-                hx-patch="{{ url_for(
-                    'user-toggle-check-in',
-                    event_uniq_id=user_event.uniq_id,
-                    display_controller_id=display_controller.id,
-                    tournament_id=tournament.id,
-                    player_id=tournament_player.id
-                ) ~ display_controller_query if display_controller else url_for(
-                    'user-toggle-check-in',
-                    is_screen=1,
-                    event_uniq_id=user_event.uniq_id,
-                    screen_uniq_id=screen.uniq_id,
-                    tournament_id=tournament.id,
-                    player_id=tournament_player.id
-                ) ~ menu_query }}"
+                hx-patch="{{ toggle_url ~ ('&' if '?' in toggle_url else '?') }}shown={{ 1 if tournament_player.check_in else 0 }}"
                 hx-target="body"
                 hx-indicator="#please-wait"
             >{% if tournament_player.check_in %}{{ pgettext('check-in button', 'Cancel the check-in') }}{% else %}{{ pgettext('check-in button', 'Check in') }}{% endif %}</button>

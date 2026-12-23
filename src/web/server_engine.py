@@ -57,6 +57,11 @@ HANDLED_SIGNALS: list[int] = [
 if sys.platform == 'win32':  # pragma: py-not-win32
     HANDLED_SIGNALS.append(signal.SIGBREAK)  # Windows signal 21. Sent by Ctrl+Break.
 
+# How long an idle connection is kept open, in seconds. The screens ask for
+# their updates more often than that, so that they keep their connection rather
+# than look the name of the server up and connect again each time.
+_KEEP_ALIVE_TIMEOUT = 75
+
 _PORT_TIMEOUT = 10  # Timeout when looking for a specific port
 
 # Raised by Litestar when the connection drops while a request body is read.
@@ -294,6 +299,7 @@ class ServerEngine:
             port=sc_config.web_port,
             log_config=logging_config,
             timeout_graceful_shutdown=5,
+            timeout_keep_alive=_KEEP_ALIVE_TIMEOUT,
         )
         server = _Server(config, on_ready=on_ready)
         self.__class__.server = server
