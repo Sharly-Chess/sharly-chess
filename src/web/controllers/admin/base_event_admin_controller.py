@@ -273,7 +273,13 @@ class BaseEventAdminWebContext(AdminWebContext):
                         'title': _('Data transfer'),
                         'icon_class': 'bi-share',
                         'has_error': has_error,
-                        'refresh_trigger_event': 'ws:upload-event from:body',
+                        # A player changed may make a tournament uploadable
+                        # or not
+                        'refresh_trigger_event': (
+                            'ws:upload-event from:body, '
+                            'renumber_players from:body, '
+                            'renumber_players_and_close_modal from:body'
+                        ),
                         'refresh_url': data_transfer_item_url(
                             self.request, self.get_admin_event().uniq_id
                         ),

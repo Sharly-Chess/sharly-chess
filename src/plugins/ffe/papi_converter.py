@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from common.exception import SharlyChessException, DictReaderException
-from common.i18n import _
+from common.i18n import _, ngettext
 from common.logger import get_logger
 from common.sharly_chess_config import SharlyChessConfig
 from common.tool_installer import PapiConverterInstaller
@@ -811,7 +811,29 @@ class PapiConverter:
                 'this tournament uses.'
             )
 
+        if message := cls.check_licensed_players_without_date_of_birth(tournament):
+            return message
+
         return None
+
+    @classmethod
+    def check_licensed_players_without_date_of_birth(
+        cls, tournament: Tournament
+    ) -> str | None:
+        """A year of birth alone would be sent as the 1st of January. The
+        players without a licence number are sent with their year."""
+        count = FFEUtils.count_licensed_players_without_date_of_birth(
+            tournament.tournament_players
+        )
+        if not count:
+            return None
+        return ngettext(
+            'The date of birth of {count} licensed player is unknown. Update '
+            'the players from the FFE database (Category field).',
+            'The dates of birth of {count} licensed players are unknown. Update '
+            'the players from the FFE database (Category field).',
+            count,
+        ).format(count=count)
 
     @classmethod
     def papi_export_warning(cls, tournament: Tournament) -> str | None:
