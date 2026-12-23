@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING
 import weakref
 from _weakref import ReferenceType
 
-from common.i18n import _
 from common.sharly_chess_config import SharlyChessConfig
 from data.screens.family import Family
 from data.screens.menu import Menu
@@ -222,9 +221,7 @@ class DisplayController:
         obj = self.assigned_object
         if isinstance(obj, Family):
             if self.family_page:
-                return _('{name}, page {page}').format(
-                    name=obj.display_name, page=self.family_page
-                )
+                return obj.page_display_name(self.family_page)
             return obj.display_name
         return obj.name if obj else None
 
