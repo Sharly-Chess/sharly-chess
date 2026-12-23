@@ -1,0 +1,90 @@
+"""The banners of the players tab asking to update players from a data
+source, over HTTP."""
+
+from collections.abc import Iterator
+from datetime import date
+
+import pytest
+from litestar.testing import TestClient
+
+from database.sqlite.event.event_database import EventDatabase
+from database.sqlite.event.event_store import StoredPlayer, StoredTournamentPlayer
+from plugins.ffe import NATIONAL_SOURCE_ID, PLUGIN_NAME as FFE_PLUGIN_NAME
+from plugins.ffe.utils import FfePlayerPluginData, PlayerFFELicence
+from tests.test_config import TestUtils
+
+EVENT_ID = 'test-player-data-banners-http'
+
+
+@pytest.fixture
+def tournament_id() -> Iterator[int]:
+    TestUtils.create_event(EVENT_ID)
+    tournament_id = TestUtils.create_tournament(EVENT_ID, 'Open').id
+    with EventDatabase(EVENT_ID, write=True) as database:
+        stored_event = database.load_stored_event()
+        if FFE_PLUGIN_NAME not in stored_event.enabled_plugins:
+            stored_event.enabled_plugins = [
+                *stored_event.enabled_plugins,
+                FFE_PLUGIN_NAME,
+            ]
+        database.update_stored_event(stored_event)
+    yield tournament_id
+    TestUtils.delete_event(EVENT_ID)
+
+
+def add_player(
+    tournament_id: int, licence_number: str | None, date_of_birth: date | None
+) -> None:
+    with EventDatabase(EVENT_ID, write=True) as database:
+        player_id = database.add_stored_player(
+            StoredPlayer(
+                id=None,
+                last_name='PLAYER',
+                first_name='Player',
+                date_of_birth=date_of_birth,
+                year_of_birth=None if date_of_birth else 1990,
+                national_id=licence_number,
+                national_source=NATIONAL_SOURCE_ID if licence_number else None,
+                plugin_data={
+                    FFE_PLUGIN_NAME: FfePlayerPluginData(
+                        ffe_licence=PlayerFFELicence.A
+                        if licence_number
+                        else PlayerFFELicence.NONE,
+                        league=None,
+                    ).to_stored_value()
+                },
+            )
+        )
+        database.add_stored_tournament_player(
+            StoredTournamentPlayer(tournament_id=tournament_id, player_id=player_id)
+        )
+
+
+@pytest.mark.unit
+def test_licensed_players_with_a_year_only_are_to_be_updated(
+    http: TestClient, tournament_id: int
+):
+    add_player(tournament_id, 'A12345', None)
+    add_player(tournament_id, 'B12345', None)
+    add_player(tournament_id, 'C12345', date(1990, 5, 17))
+    add_player(tournament_id, None, None)
+
+    response = http.get(f'/event-player-data-banners/{EVENT_ID}')
+
+    assert response.status_code == 200
+    assert 'player-data-banners' in response.text
+    assert '2 licensed players' in response.text
+    assert f'/event-players-diff-modal/{EVENT_ID}/ffe-' in response.text
+
+
+@pytest.mark.unit
+def test_no_banner_when_the_dates_of_birth_are_known(
+    http: TestClient, tournament_id: int
+):
+    add_player(tournament_id, 'A12345', date(1990, 5, 17))
+    add_player(tournament_id, None, None)
+
+    response = http.get(f'/event-player-data-banners/{EVENT_ID}')
+
+    assert response.status_code == 200
+    assert 'player-data-banners' not in response.text

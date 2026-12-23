@@ -759,6 +759,12 @@ msgid_plural "The dates of birth of {count} licensed players are unknown. Update
 msgstr[0] ""
 msgstr[1] ""
 
+#, python-brace-format
+msgid "The date of birth of {count} licensed player is unknown: the FFE rejects the files with wrong dates of birth."
+msgid_plural "The dates of birth of {count} licensed players are unknown: the FFE rejects the files with wrong dates of birth."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "The games corrected for the rating report are exported as corrected: the standings on the FFE website may differ from those of the tournament."
 msgstr ""
 

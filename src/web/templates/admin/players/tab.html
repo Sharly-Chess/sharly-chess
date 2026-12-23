@@ -143,6 +143,13 @@
             hx-swap="outerHTML"
         ></div>
     {% endif %}
+    {% if client.can_update_players %}
+        <div
+            hx-get="{{ url_for('admin-event-player-data-banners', event_uniq_id=admin_event.uniq_id) }}"
+            hx-trigger="load"
+            hx-swap="outerHTML"
+        ></div>
+    {% endif %}
     <section class="pb-1">
         {% include '/admin/players/table/table.html' %}
     </section>

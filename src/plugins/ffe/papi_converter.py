@@ -820,14 +820,10 @@ class PapiConverter:
     def check_licensed_players_without_date_of_birth(
         cls, tournament: Tournament
     ) -> str | None:
-        """The FFE rejects the files of licensed players whose date of birth
-        is wrong, and a year of birth alone (as Sharly-Chess.com registrations
-        give) would be sent as the 1st of January. The players without a
-        licence number are not in the FFE database: their year is sent."""
-        count = sum(
-            1
-            for player in tournament.tournament_players
-            if not player.date_of_birth and FFEUtils.licence_number(player)
+        """A year of birth alone would be sent as the 1st of January. The
+        players without a licence number are sent with their year."""
+        count = FFEUtils.count_licensed_players_without_date_of_birth(
+            tournament.tournament_players
         )
         if not count:
             return None
