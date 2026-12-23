@@ -3830,6 +3830,7 @@ class EventDatabase(MigrationDatabase):
             name=row['name'],
             default_type=row['default_type'],
             submenu_mode=row['submenu_mode'],
+            timer_id=row['timer_id'],
         )
 
     def load_stored_menus(self) -> list[StoredMenu]:
@@ -3844,7 +3845,7 @@ class EventDatabase(MigrationDatabase):
     def add_stored_menu(self, stored_menu: StoredMenu) -> int:
         fields: dict[str, Any] = self._get_fields_dict(
             stored_menu,
-            ['name', 'default_type', 'submenu_mode'],
+            ['name', 'default_type', 'submenu_mode', 'timer_id'],
         )
         fields_str = ', '.join(f'`{f}`' for f in fields)
         values_str = ', '.join(['?'] * len(fields))
@@ -3859,13 +3860,19 @@ class EventDatabase(MigrationDatabase):
     def update_stored_menu(self, stored_menu: StoredMenu) -> None:
         fields: dict[str, Any] = self._get_fields_dict(
             stored_menu,
-            ['name', 'default_type', 'submenu_mode'],
+            ['name', 'default_type', 'submenu_mode', 'timer_id'],
         )
         field_sets = ', '.join(f'`{f}` = ?' for f in fields)
         assert stored_menu.id is not None
         self.execute(
             f'UPDATE `menu` SET {field_sets} WHERE `id` = ?',
             (*tuple(fields.values()), stored_menu.id),
+        )
+
+    def set_stored_menu_timer_id(self, menu_id: int, timer_id: int | None) -> None:
+        self.execute(
+            'UPDATE `menu` SET `timer_id` = ? WHERE `id` = ?',
+            (timer_id, menu_id),
         )
 
     def delete_stored_menu(self, menu_id: int) -> None:

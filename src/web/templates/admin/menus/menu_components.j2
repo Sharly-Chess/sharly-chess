@@ -46,6 +46,17 @@
     </span>
 {% endmacro %}
 
+{% macro timer(item, view, placement) %}
+    {% if item.timer %}
+        <span
+            class="text-truncate"
+            {{ macros.tooltip_attributes('info', _('Timer'), 'top') }}
+        >{% call components.icon_text('bi-clock', icon_class='text-secondary') %}{{ item.timer.name }}{% endcall %}</span>
+    {% else %}
+        <span class="text-secondary fst-italic">{{ _('Default timers') }}</span>
+    {% endif %}
+{% endmacro %}
+
 {% macro content(item, view, placement) %}
     {% call collection_macros.column_edit_button(
         not client.can_manage_screens,

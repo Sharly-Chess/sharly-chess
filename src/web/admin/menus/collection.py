@@ -19,6 +19,7 @@ COLLECTION_SPEC: AdminCollectionSpec = AdminCollectionSpec(
             ComponentPlacement('screens_count', 'ms-auto'),
             ComponentPlacement('families_count', 'me-auto'),
         ),
+        body=(ComponentPlacement('timer'),),
         details=(ComponentPlacement('details'),),
         footer=(ComponentPlacement('actions'),),
     ),
@@ -30,6 +31,7 @@ COLLECTION_SPEC: AdminCollectionSpec = AdminCollectionSpec(
                 width='minmax(min-content, 1.4fr)',
             ),
             ListColumn('content', label=_('Screens')),
+            ListColumn('timer', label=_('Timer')),
             ListColumn(
                 'actions',
                 label=_('Actions'),

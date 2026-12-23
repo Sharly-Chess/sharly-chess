@@ -55,7 +55,7 @@
         {% if usage_sections is not none %}
             {{ components.section_heading(_('Shown on')) }}
             {% if usage_sections %}
-                <p class="form-text">{{ _('A screen or rotator shows one timer: checking it below replaces the timer it showed previously.') }}</p>
+                <p class="form-text">{{ _('A screen, rotator or menu shows one timer: checking it below replaces the timer it showed previously.') }}</p>
                 {% include '/admin/timers/timer_usage_list.html' %}
             {% else %}
                 <p class="text-secondary fst-italic">{{ _('The event has no screens.') }}</p>
