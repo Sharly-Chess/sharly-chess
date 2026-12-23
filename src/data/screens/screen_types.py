@@ -1475,6 +1475,14 @@ class CheckInScreenType(ScreenType):
     def shows_unpaired_players(self, screen: Screen) -> bool:
         return True
 
+    @override
+    def set_refresh_needed(self, screen_set: ScreenSet, since: datetime) -> bool:
+        # The byes shown beside the players are stored with the pairings.
+        return (
+            super().set_refresh_needed(screen_set, since)
+            or screen_set.tournament.last_pairing_update > since
+        )
+
     @property
     @override
     def set_template(self) -> str | None:
@@ -1536,7 +1544,7 @@ class CheckInScreenType(ScreenType):
         else:
             total = len(tournament.sorted_tournament_players)
         first, last, count = _family_range_from_total(family, total)
-        return FamilyItemRange(first, last, count, False, False)
+        return FamilyItemRange(1 if count else 0, count, count, False, False)
 
     @override
     def family_screen_label(self, screen_set: ScreenSet) -> str:

@@ -38,6 +38,7 @@
 - A player search lists the players of a compound last name with the players whose last name the search starts: "le her" lists LE HER first, where it came after every HER… and every first name starting with Her, and "her" lists LE HER with the first names starting with Her (5.3.3)
 - Fix 403 errors raised when arbiters have different access levels on tournaments (5.3.8)
 - A name or a note starting like a formula is written as text in the files exported for spreadsheets (5.3.8)
+- The "Update" button of the ratings update is disabled when the ratings of all the players are up to date, unless a coefficient (K) changes (5.3.9)
 - "Delete unpaired players", in the actions menu of a tournament, lists the players to be deleted and asks for a confirmation before deleting them (5.3.8)
 - The players exported in CSV format are read correctly when the file is opened in a spreadsheet such as _Excel_: the accented letters were garbled ("Domloupéen" became "DomloupÃ©en"), the file now starting with a byte order mark as the journal export does (5.3.8)
 
@@ -87,6 +88,8 @@
 - The image of an image screen can be changed after an image was uploaded: a URL typed replaces the uploaded image, where it was ignored, the same file can be chosen again, and a Remove the image button takes the image away; a note under the upload field says when the image shown was uploaded (5.3.8)
 - The pages of a paged check-in screen hold the number of players (or teams) set as rows per page, where they held twice as many (5.3.9)
 - A channel showing a single page of a paged screen names the range of that page, where it named the range of the whole paged screen (5.3.9)
+- The check-in screens show the byes of the round in play until it is finished, where a player's bye went from them as soon as the round was paired, and they follow the byes given or cancelled without having to be reloaded (5.3.9)
+- The window choosing the screens of a timer tells which screens take entries ("Result entry", "Check-in") and which are "View only", as the list of the screens does (5.3.9)
 - A paged check-in screen keeps to the players (or teams) between the first and the last set in its form, where it listed all of them (5.3.9)
 
 ## Prizes

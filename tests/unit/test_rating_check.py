@@ -14,6 +14,7 @@ from data import rating_check
 from data.loader import EventLoader
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredPlayer, StoredTournamentPlayer
+from database.sqlite.fide.fide_database import FideDatabase
 from tests.test_config import TestUtils
 from utils.enum import PlayerRatingType, Cadence
 
@@ -91,6 +92,7 @@ class TestRatingCheck:
         )
         check = self._check(player)
         assert [row.proposed_rating.value for row in check.changes] == [1820]
+        assert check.is_applicable
 
     def test_a_new_snapshot_of_the_same_value_is_applied_unasked(self, monkeypatch):
         player = self._setup(
@@ -106,9 +108,27 @@ class TestRatingCheck:
         )
         check = self._check(player)
         assert check.changes == [] and check.arbiter_values == []
+        assert not check.is_applicable
         [updated] = check.apply(set())
         origin = updated.ratings[Cadence.STANDARD].origins
         assert origin[next(iter(origin))].version == '2026-10-01'
+
+    def test_a_new_coefficient_of_the_same_value_can_be_applied(self, monkeypatch):
+        monkeypatch.setattr(
+            FideDatabase, 'covers_rating_period', lambda self, date: True
+        )
+        origins = {'f': {'source': 'fide'}}
+        player = self._setup(
+            {'fide': 1800, 'k': 40, 'origins': origins},
+            monkeypatch,
+            {'fide': 1800, 'k': 20, 'origins': origins},
+        )
+        check = self._check(player)
+        assert check.changes == [] and check.arbiter_values == []
+        assert len(check.k_factor_updates) == 1
+        assert check.is_applicable
+        [updated] = check.apply(set())
+        assert updated.ratings[Cadence.STANDARD].k_factor == 20
 
     def test_a_correction_whose_list_value_moved_is_put_to_the_arbiter(
         self, monkeypatch
