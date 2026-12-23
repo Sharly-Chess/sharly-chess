@@ -13,6 +13,7 @@
             <div class="mb-3">
                 {% if not allow_sync %}
                     <input
+                        id="chessevent-allow-sync"
                         type="checkbox"
                         class="form-check-input"
                         hx-get="{{ url_for(
@@ -25,9 +26,9 @@
                             checked
                         {% endif %}
                     >
-                    <span class="ps-1">
+                    <label class="ps-1 d-inline" for="chessevent-allow-sync">
                         {{ _('I confirm that I have read and acknowledged the warning') }}
-                    </span>
+                    </label>
                 {% endif %}
             </div>
 
