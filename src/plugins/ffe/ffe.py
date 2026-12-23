@@ -1063,6 +1063,12 @@ class FfePlugin(Plugin):
                 modal_route_name='ffe-upload-modal',
                 has_upload_error=any(
                     FFEUtils.get_tournament_plugin_data(tournament).upload_failure_id
+                    # Set up to be sent, but nothing can be
+                    or (
+                        FFEUtils.supports_ffe_transfer(tournament)
+                        and FFEUtils.is_configured(tournament)
+                        and FFEUtils.upload_unavailable_message(tournament)
+                    )
                     for tournament in event.tournaments
                 ),
             )

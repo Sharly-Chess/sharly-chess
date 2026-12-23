@@ -12,8 +12,9 @@ from data.tournament import Tournament
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredPlayer, StoredTournamentPlayer
 from plugins.ffe import NATIONAL_SOURCE_ID, PLUGIN_NAME as FFE_PLUGIN_NAME
+from plugins.ffe.ffe import FfePlugin
 from plugins.ffe.papi_converter import PapiConverter
-from plugins.ffe.utils import FfePlayerPluginData, PlayerFFELicence
+from plugins.ffe.utils import FFEUtils, FfePlayerPluginData, PlayerFFELicence
 from tests.test_config import TestUtils
 
 EVENT_ID = 'test-papi-date-of-birth'
@@ -101,3 +102,31 @@ class PapiDateOfBirthTestCase(TestCase):
 
         assert message is not None
         assert '2 licensed players' in message
+
+    def has_upload_error(self, configured: bool) -> bool:
+        tournament = self.tournament
+        if configured:
+            plugin_data = FFEUtils.get_tournament_plugin_data(tournament)
+            plugin_data.ffe_id = 1
+            plugin_data.password = 'secret'
+        (item,) = FfePlugin().get_nav_data_transfer_items(self.event)
+        return item.has_upload_error
+
+    def test_a_configured_tournament_that_cannot_be_uploaded_is_flagged(
+        self,
+    ) -> None:
+        self.add_player('ALPHA', 'A12345', year_of_birth=1990)
+
+        assert self.has_upload_error(configured=True)
+
+    def test_a_tournament_not_configured_is_not_flagged(self) -> None:
+        self.add_player('ALPHA', 'A12345', year_of_birth=1990)
+
+        assert not self.has_upload_error(configured=False)
+
+    def test_a_configured_tournament_that_can_be_uploaded_is_not_flagged(
+        self,
+    ) -> None:
+        self.add_player('ALPHA', 'A12345', date_of_birth=date(1990, 5, 17))
+
+        assert not self.has_upload_error(configured=True)
