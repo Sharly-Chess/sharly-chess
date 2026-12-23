@@ -3691,6 +3691,32 @@ class PlayerAdminController(BaseEventAdminController):
             context=web_context.template_context | {'count': count},
         )
 
+    @get(
+        path='/event-player-data-banners/{event_uniq_id:str}',
+        name='admin-event-player-data-banners',
+        guards=[TournamentActionGuard(AuthAction.UPDATE_PLAYERS)],
+    )
+    async def htmx_admin_event_player_data_banners(
+        self, request: HTMXRequest
+    ) -> Template:
+        """The players the plugins find to be updated from a data source."""
+        web_context = PlayerAdminWebContext(request)
+        event = web_context.get_admin_event()
+        data_source_manager = DataSourceManager()
+        banners = [
+            (check, data_source_manager.get_object(check.data_source_id))
+            for checks in plugin_manager.hook_for_event(
+                event, 'get_player_data_checks'
+            )(event=event)
+            for check in checks
+        ]
+        if not banners:
+            return HTMXTemplate(template_name='/common/empty.html')
+        return HTMXTemplate(
+            template_name='/admin/players/player_data_banners.html',
+            context=web_context.template_context | {'banners': banners},
+        )
+
     @patch(
         path='/event-ratings-check-dismiss/{event_uniq_id:str}',
         name='admin-event-ratings-check-dismiss',
