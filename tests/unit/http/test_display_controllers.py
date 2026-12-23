@@ -1,6 +1,7 @@
 """Display controllers: the devices of a venue and the screens set up for them."""
 
 from collections.abc import Iterator
+from math import ceil
 from typing import Any
 
 import pytest
@@ -326,6 +327,77 @@ def test_a_controller_can_be_held_on_one_page(
     tab = http.get(f'/event/{EVENT_ID}/screens').text
     assert 'Send this page to a channel.' in tab
     assert 'already showing it' in tab
+
+
+@pytest.mark.parametrize('name', [None, 'Hall'])
+@pytest.mark.parametrize('screen_type', [ScreenType.BOARDS, ScreenType.CHECK_IN])
+def test_a_controller_held_on_one_page_names_the_range_of_the_page(
+    api: ApiClient,
+    tournament: StoredTournament,
+    screen_type: ScreenType,
+    name: str | None,
+) -> None:
+    family = family_with_pages(api, tournament, screen_type)
+    family.name = name
+    with EventDatabase(EVENT_ID, True) as database:
+        database.update_stored_family(family)
+    EventLoader.unload_event(EVENT_ID)
+    controller = TestUtils.create_display_controller(api, EVENT_ID, 'Projector')
+    assert controller.id is not None and family.id is not None
+    send_page(api, controller.id, f'{family.uniq_id}:002')
+
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    loaded_family = event.families_by_id[family.id]
+    page = loaded_family.screens_by_uniq_id[f'{family.uniq_id}:002']
+    first, last = page.sorted_screen_sets[0].range_bounds()
+    shown = event.display_controllers_by_id[controller.id].assigned_name
+    assert shown is not None
+    assert shown.startswith(name or TOURNAMENT_NAME)
+    assert f'({first} ' in shown
+    assert f' {last})' in shown
+    assert loaded_family.display_name not in shown
+
+
+@pytest.mark.parametrize(
+    ('columns', 'number', 'parts', 'expected'),
+    [(1, 5, None, 5), (2, 10, None, 10), (2, 5, None, 6), (1, None, 2, None)],
+)
+def test_the_pages_of_a_check_in_multi_screen_count_players(
+    api: ApiClient,
+    tournament: StoredTournament,
+    columns: int,
+    number: int | None,
+    parts: int | None,
+    expected: int | None,
+) -> None:
+    family = TestUtils.create_family(
+        api,
+        EVENT_ID,
+        tournament,
+        'check-in-pages',
+        ScreenType.CHECK_IN,
+        {'columns': columns, 'number': number, 'parts': parts},
+    )
+    assert family.id is not None and tournament.id is not None
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    players = len(event.tournaments_by_id[tournament.id].sorted_tournament_players)
+    if expected is None:
+        assert parts is not None
+        expected = ceil(players / parts)
+    assert players > expected
+
+    sizes = [
+        sum(
+            len(column)
+            for column in page.sorted_screen_sets[0].tournament_players_by_name_lists
+        )
+        for page in event.families_by_id[family.id].screens_by_uniq_id.values()
+    ]
+    assert sizes[0] == expected
+    assert max(sizes) == expected
+    assert sum(sizes) == players
 
 
 def test_sending_the_whole_multi_screen_lets_the_controller_cycle_again(
