@@ -13714,8 +13714,8 @@ msgid "Updating"
 msgstr ""
 
 #, python-format
-msgid "Updating records the list the rating of %(num)d player now comes from, without changing it."
-msgid_plural "Updating records the list the ratings of %(num)d players now come from, without changing them."
+msgid "Updating records the new coefficient (K) of %(num)d player, without changing their ratings."
+msgid_plural "Updating records the new coefficient (K) of %(num)d players, without changing their ratings."
 msgstr[0] ""
 msgstr[1] ""
 

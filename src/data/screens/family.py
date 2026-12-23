@@ -107,14 +107,19 @@ class Family:
             if self.id in display_controller.stored_display_controller.item_family_ids
         ]
 
-    def resolve_label(self, template: str, abbreviated: bool = False) -> str:
+    def resolve_label(
+        self, template: str, abbreviated: bool = False, page: int | None = None
+    ) -> str:
         """Substitute the tokens %t (tournament), %f/%l (first/last of the
-        family's overall range) and %r (the first–last range) in a label
-        template. ``abbreviated`` shortens player names (menu navigation)."""
+        family's overall range, or of the range of *page*, counted from 1) and
+        %r (the first–last range) in a label template. ``abbreviated``
+        shortens player names (menu navigation)."""
         text = template.replace('%t', self.tournament.name)
         if '%f' not in text and '%l' not in text and '%r' not in text:
             return text
         screens = list(self.screens_by_uniq_id.values())
+        if page is not None:
+            screens = screens[page - 1 : page]
         if not screens:
             first = last = '-'
         else:
@@ -137,6 +142,13 @@ class Family:
     def display_name(self) -> str:
         """The family's full name for admin display (cards, menu details)."""
         return self.resolve_label(self.label_template, abbreviated=False)
+
+    def page_display_name(self, page: int) -> str:
+        """The full name of one page (counted from 1) of the family: that of
+        the family, with the range of the page instead of the overall one."""
+        return _('{name}, page {page}').format(
+            name=self.resolve_label(self.label_template, page=page), page=page
+        )
 
     @property
     def nav_label(self) -> str:
