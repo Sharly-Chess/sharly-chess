@@ -1475,6 +1475,22 @@ class TournamentPlayer(Player):  # noqa: PLW1641
     def check_in_status_no_bye(self) -> CheckInStatus:
         return CheckInStatus.PRESENT if self.check_in else CheckInStatus.ABSENT
 
+    @property
+    def screen_check_in_status(self) -> CheckInStatus:
+        """The status shown on the check-in screens: the bye of the round in
+        play until that round is finished, the status for the next round
+        otherwise."""
+        next_round_status = self.check_in_status
+        round_ = self.tournament.arbiter_current_round
+        if (
+            next_round_status == CheckInStatus.WITHDRAWN
+            or not round_
+            or not self.pairings_by_round[round_].result.is_next_round_bye
+            or self.tournament.is_round_finished(round_)
+        ):
+            return next_round_status
+        return self.check_in_status_for_round(round_)
+
     def check_in_status_for_round(self, round_: int) -> CheckInStatus:
         if self.has_withdrawn_for_round(round_):
             return CheckInStatus.WITHDRAWN

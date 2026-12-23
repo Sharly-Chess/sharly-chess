@@ -4,6 +4,7 @@ Each row of the screen is a player; it opens the check-in modal while the
 check-in is open, and shows whether the player has arrived.
 """
 
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -14,6 +15,7 @@ from data.tournament import Tournament
 from tests.test_config import ScreenType, TestUtils
 from tests.unit.http.client import ApiClient
 from tests.unit.http.events import EventUnderTest
+from utils.enum import Result
 
 EVENT_ID = 'test-check-in-http'
 TOURNAMENT_NAME = 'test-check-in-http-tournament'
@@ -117,3 +119,95 @@ def test_a_closed_check_in_lists_the_players_of_a_paired_round(
     assert len(rows) == len(players)
     for player in players:
         assert sum(player.full_name in row for row in rows) == 1
+
+
+BYES = [('zpb', 'Zero-Point Bye'), ('hpb', 'Half-Point Bye')]
+
+
+def player_id_of(name: str, tournament: Tournament) -> int:
+    return next(
+        player.id
+        for player in tournament.tournament_players
+        if player.last_name == name
+    )
+
+
+def set_bye(
+    http: TestClient, tournament: Tournament, player_id: int, round_: int, bye: str
+) -> None:
+    response = http.patch(
+        f'/pairings/set-player-{bye}/{EVENT_ID}/{tournament.id}/{player_id}/{round_}'
+    )
+    assert response.status_code == 200
+
+
+def pair_first_round(http: TestClient, tournament: Tournament) -> None:
+    for action in ('set-all-present', 'generate'):
+        response = http.post(f'/pairings/{action}/{EVENT_ID}/{tournament.id}/1')
+        assert response.status_code == 200
+    assert EVENT.tournament().arbiter_current_round == 1
+
+
+def finish_first_round(http: TestClient, tournament: Tournament) -> None:
+    for board in EVENT.tournament().get_round_boards(1):
+        if not board.exempt:
+            response = http.put(
+                f'/pairing/set-result/{EVENT_ID}/{tournament.id}/1/{board.id}'
+                f'/{Result.WIN.value}'
+            )
+            assert response.status_code == 200
+    assert EVENT.tournament().is_round_finished(1)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(('bye', 'label'), BYES)
+def test_a_bye_is_shown_until_its_round_is_finished(
+    http: TestClient, tournament: Tournament, bye: str, label: str
+):
+    amos_id = player_id_of('AMOS', tournament)
+    set_bye(http, tournament, amos_id, 1, bye)
+    assert label in row_for('AMOS', http)
+
+    pair_first_round(http, tournament)
+    assert label in row_for('AMOS', http)
+
+    finish_first_round(http, tournament)
+    row = row_for('AMOS', http)
+    assert label not in row
+    assert 'bi-check-circle-fill' in row
+
+
+@pytest.mark.unit
+def test_a_bye_of_the_next_round_is_shown_during_the_round_in_play(
+    http: TestClient, tournament: Tournament
+):
+    pair_first_round(http, tournament)
+    set_bye(http, tournament, player_id_of('AMOS', tournament), 2, 'hpb')
+    assert 'Half-Point Bye' in row_for('AMOS', http)
+
+
+@pytest.mark.unit
+def test_a_withdrawn_player_is_shown_withdrawn_during_the_round_in_play(
+    http: TestClient, tournament: Tournament
+):
+    amos_id = player_id_of('AMOS', tournament)
+    set_bye(http, tournament, amos_id, 1, 'zpb')
+    pair_first_round(http, tournament)
+    for round_ in range(2, tournament.rounds + 1):
+        set_bye(http, tournament, amos_id, round_, 'zpb')
+    row = row_for('AMOS', http)
+    assert 'Withdrawn' in row
+    assert 'Zero-Point Bye' not in row
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize('bye', ['zpb', 'hpb'])
+def test_a_bye_redraws_the_screen(http: TestClient, tournament: Tournament, bye: str):
+    url = f'/view/screen/{EVENT_ID}/{SCREEN_ID}'
+    # The dates of the changes are kept to the millisecond.
+    time.sleep(0.05)
+    drawn = {'X-Sharly-Chess-If-Modified-Since': str(time.time())}
+    assert http.get(url, headers=drawn).status_code == 304
+    time.sleep(0.05)
+    set_bye(http, tournament, player_id_of('AMOS', tournament), 1, bye)
+    assert http.get(url, headers=drawn).status_code == 200
