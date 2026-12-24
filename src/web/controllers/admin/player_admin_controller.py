@@ -40,6 +40,7 @@ from web.channels import event_channel, mark_tournament_change_announced
 from common.exception import SharlyChessException, FormError
 from common.i18n import _, ngettext, pgettext
 from common.logger import get_logger
+from common.network import NetworkMonitor
 from common.sharly_chess_config import SharlyChessConfig
 from data.columns.handlers import PlayersTabColumnHandler, PlayerDatasheetColumnHandler
 from data.columns.player_datasheet import DatasheetColumn
@@ -47,7 +48,12 @@ from data.columns.players_tab import PlayersTabColumn
 from data.event import Event
 from data.access_levels.actions import AuthAction
 from data.access_levels.client import Client
-from data.input_output.data_source import DataSource, keep_reliable_k_factors
+from data.input_output.data_source import (
+    DataSource,
+    OnlineDataSource,
+    PlayerComparator,
+    keep_reliable_k_factors,
+)
 from data.input_output.managers import DataSourceManager, PlayerExporterManager
 from data.player import (
     Player,
@@ -3816,20 +3822,49 @@ class PlayerAdminController(BaseEventAdminController):
         data_source_id: FromPath[str],
         tab: FromPath[str],
         tournament_id: FromQuery[int | None] = None,
+        fallback_data_source_id: FromQuery[str | None] = None,
     ) -> Template:
+        """With *fallback_data_source_id*, the players are compared with that
+        data source when the one asked for cannot be reached."""
         web_context = PlayerAdminWebContext(
             request,
             tournament_id=tournament_id,
             data_source_id=data_source_id,
         )
         data_source = web_context.get_admin_data_source()
+        fallback: DataSource | None = None
+        if fallback_data_source_id:
+            fallback = DataSourceManager().get_object(fallback_data_source_id)
+            if not fallback.is_available:
+                fallback = None
         players: list[Player] = []
         if tournament := web_context.admin_tournament:
             players.extend(tournament.sorted_tournament_players)
         else:
             players = web_context.client.sorted_allowed_players
         fields = data_source.player_updater_fields
-        player_comparators = await data_source.get_player_comparators(players, fields)
+        player_comparators: list[PlayerComparator] | None = None
+        if not (
+            fallback
+            and isinstance(data_source, OnlineDataSource)
+            and not NetworkMonitor.connected()
+        ):
+            player_comparators = await data_source.get_player_comparators(
+                players, fields
+            )
+        if player_comparators is None and fallback:
+            Message.warning(
+                request,
+                _(
+                    'Could not connect to data source [{data_source}]: the '
+                    'players are compared with [{fallback}].'
+                ).format(data_source=data_source.name, fallback=fallback.name),
+            )
+            data_source = fallback
+            fields = data_source.player_updater_fields
+            player_comparators = await data_source.get_player_comparators(
+                players, fields
+            )
         if player_comparators is None:
             Message.error(
                 request,

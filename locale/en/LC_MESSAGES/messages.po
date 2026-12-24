@@ -2910,6 +2910,10 @@ msgstr ""
 msgid "Could not connect to data source [{data_source}]."
 msgstr ""
 
+#, python-brace-format
+msgid "Could not connect to data source [{data_source}]: the players are compared with [{fallback}]."
+msgstr ""
+
 msgid "Count"
 msgstr ""
 

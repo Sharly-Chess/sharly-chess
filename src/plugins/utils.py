@@ -428,10 +428,12 @@ class ExtraStatisticsSection(NamedTuple):
 
 class PlayerDataCheck(NamedTuple):
     """Players whose data is incomplete, as a plugin finds them, shown in
-    the players tab with a button updating them from ``data_source_id``."""
+    the players tab with a button updating them from ``data_source_id``,
+    or from ``fallback_data_source_id`` when it cannot be reached."""
 
     message: str
     data_source_id: str
+    fallback_data_source_id: str | None = None
 
 
 class NavDataTransferItem(NamedTuple):
