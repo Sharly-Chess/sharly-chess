@@ -139,8 +139,8 @@
                                 {% set player_class=player_unchanged_class %}
                             {% endif %}
                             <tr
-                                class="{% if player_updated %}player-updated{% elif comparator.not_found %}player-not-found{% else %}player-unchanged{% endif %}"
-                                style="{% if update_enabled and not player_updated and not comparator.not_found %}display: none{% endif %}"
+                                class="{% if player_updated %}player-updated{% elif comparator.not_found or comparator.warnings %}player-not-found{% else %}player-unchanged{% endif %}"
+                                style="{% if update_enabled and not player_updated and not comparator.not_found and not comparator.warnings %}display: none{% endif %}"
                             >
                                 {% if update_enabled %}
                                     <td scope="col" class="text-nowrap text-center {{ player_class }}">
@@ -162,10 +162,13 @@
                                     {% set field_updated=field.id in diff_field_ids %}
                                     {% set field_class=field_updated_class if field_updated else field_unchanged_class %}
                                     {% set field_not_found=comparator.not_found and field.id == data_source.import_identifier_column.id %}
+                                    {% set field_warning=comparator.warnings.get(field.id) %}
                                     <td
                                         scope="col"
-                                        class="text-nowrap {{ field.cell_classes }} {{ player_class }} {{ field_class }} {% if field_not_found %}error-cell{% endif %}"
-                                        {% if field_updated %}
+                                        class="text-nowrap {{ field.cell_classes }} {{ player_class }} {{ field_class }} {% if field_not_found or field_warning %}error-cell{% endif %}"
+                                        {% if field_warning %}
+                                            {{ macros.tooltip_attributes('warning', field_warning, 'top') }}
+                                        {% elif field_updated %}
                                             {{ macros.tooltip_attributes('info', field.updated_tooltip_message(player, match_player), 'top') }}
                                         {% elif field_not_found %}
                                             {{ macros.tooltip_attributes('warning', _('Player not found in the data source.'), 'top') }}

@@ -9,6 +9,7 @@ from packaging.version import Version
 
 from common import TEST_ENV, DEVEL_ENV
 from common.i18n import _, ngettext, pgettext
+from common.network import NetworkMonitor
 from data.account import Account
 from data.columns import player_table, player_datasheet
 from data.columns.player_datasheet import DatasheetColumn
@@ -1032,10 +1033,18 @@ class FfePlugin(Plugin):
         count = FFEUtils.count_licensed_players_without_date_of_birth(event.players)
         if not count:
             return []
-        local = DataSourceManager().get_object(FfeLocalDataSource.static_id())
-        data_source_id = (
-            local.id if local.is_available else FfeOnlineDataSource.static_id()
-        )
+        manager = DataSourceManager()
+        online = manager.get_object(FfeOnlineDataSource.static_id())
+        local = manager.get_object(FfeLocalDataSource.static_id())
+        # The installed copy misses some players the online database holds
+        data_source_id = online.id
+        fallback_data_source_id = local.id if local.is_available else None
+        if fallback_data_source_id and not (
+            online.is_active
+            and FfeOnlineDataSource.connection_status
+            and NetworkMonitor.connected()
+        ):
+            data_source_id, fallback_data_source_id = local.id, None
         return [
             PlayerDataCheck(
                 ngettext(
@@ -1046,6 +1055,7 @@ class FfePlugin(Plugin):
                     count,
                 ).format(count=count),
                 data_source_id,
+                fallback_data_source_id,
             )
         ]
 

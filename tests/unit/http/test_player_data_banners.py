@@ -8,9 +8,11 @@ from datetime import date
 import pytest
 from litestar.testing import TestClient
 
+from common.network import NetworkMonitor
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredPlayer, StoredTournamentPlayer
 from plugins.ffe import NATIONAL_SOURCE_ID, PLUGIN_NAME as FFE_PLUGIN_NAME
+from plugins.ffe.ffe_data_sources import FfeLocalDataSource, FfeOnlineDataSource
 from plugins.ffe.utils import FfePlayerPluginData, PlayerFFELicence
 from tests.test_config import TestUtils
 
@@ -103,3 +105,44 @@ def test_the_data_transfer_menu_follows_the_changes_of_the_players(
     )
     assert wrapper is not None
     assert 'renumber_players from:body' in wrapper[0]
+
+
+def set_data_sources(
+    monkeypatch: pytest.MonkeyPatch, installed: bool, reachable: bool
+) -> None:
+    monkeypatch.setattr(
+        FfeLocalDataSource, 'is_available', property(lambda _self: installed)
+    )
+    monkeypatch.setattr(FfeOnlineDataSource, 'is_active', property(lambda _self: True))
+    monkeypatch.setattr(FfeOnlineDataSource, 'connection_status', reachable)
+    monkeypatch.setattr(NetworkMonitor, 'connected_status', reachable)
+
+
+@pytest.mark.unit
+def test_the_update_reads_the_online_database_and_falls_back_on_the_installed_copy(
+    http: TestClient, tournament_id: int, monkeypatch: pytest.MonkeyPatch
+):
+    set_data_sources(monkeypatch, installed=True, reachable=True)
+    add_player(tournament_id, 'A12345', None)
+
+    response = http.get(f'/event-player-data-banners/{EVENT_ID}')
+
+    online, local = FfeOnlineDataSource.static_id(), FfeLocalDataSource.static_id()
+    assert (
+        f'/event-players-diff-modal/{EVENT_ID}/{online}/players'
+        f'?fallback_data_source_id={local}'
+    ) in response.text
+
+
+@pytest.mark.unit
+def test_the_update_reads_the_installed_copy_when_offline(
+    http: TestClient, tournament_id: int, monkeypatch: pytest.MonkeyPatch
+):
+    set_data_sources(monkeypatch, installed=True, reachable=False)
+    add_player(tournament_id, 'A12345', None)
+
+    response = http.get(f'/event-player-data-banners/{EVENT_ID}')
+
+    local = FfeLocalDataSource.static_id()
+    assert f'/event-players-diff-modal/{EVENT_ID}/{local}/players"' in response.text
+    assert 'fallback_data_source_id' not in response.text

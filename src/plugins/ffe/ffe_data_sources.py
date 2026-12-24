@@ -36,6 +36,7 @@ from plugins.ffe.utils import (
     FFEUtils,
     FfePlayerPluginData,
     FfeNameKey,
+    PlayerFFELicence,
     ffe_database_name_keys,
     ffe_name,
     ffe_name_abbreviation,
@@ -235,7 +236,45 @@ class _FfeDataSource(ABC):
 
     @classmethod
     def _expects_match(cls, stored_player: StoredPlayer) -> bool:
-        return bool(cls._get_licence_number(stored_player))
+        """The players of other federations are only expected with a valid
+        licence number: their national ID may come from their own federation."""
+        licence_number = cls._get_licence_number(stored_player)
+        if not licence_number:
+            return False
+        return stored_player.federation == FfeDatabase.federation or (
+            PlayerFFELicence.validate(licence_number.strip().upper())
+        )
+
+    def player_warnings(
+        self, player: Player, match_stored_player: StoredPlayer | None
+    ) -> dict[str, str]:
+        """The players of the French federation with an FFE licence number,
+        or an identifier from the FFE, left without a full date of birth."""
+        if player.date_of_birth or (
+            match_stored_player and match_stored_player.date_of_birth
+        ):
+            return {}
+        if player.stored_player.federation != FfeDatabase.federation:
+            return {}
+        national_id = (player.national_id or '').strip().upper()
+        if not national_id or not (
+            player.national_source == NATIONAL_SOURCE_ID
+            or PlayerFFELicence.validate(national_id)
+        ):
+            return {}
+        if player.year_of_birth:
+            message = _(
+                'The FFE requires a full date of birth for the players of the '
+                'French federation with an identifier: only the year of birth '
+                'of this player is known.'
+            )
+        else:
+            message = _(
+                'The FFE requires a full date of birth for the players of the '
+                'French federation with an identifier: the date of birth of '
+                'this player is unknown.'
+            )
+        return {CategoryUpdaterField.static_id(): message}
 
     async def _get_match_stored_players(
         self, players: list[Player]
