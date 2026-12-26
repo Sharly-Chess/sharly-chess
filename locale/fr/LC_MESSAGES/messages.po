@@ -2912,7 +2912,7 @@ msgstr "Impossible de se connecter à la source de données [{data_source}]."
 
 #, python-brace-format
 msgid "Could not connect to data source [{data_source}]: the players are compared with [{fallback}]."
-msgstr "Impossible de se connecter à la source de données [{data_source}] : les joueur·euses sont comparé·es avec [{fallback}]."
+msgstr "Impossible de se connecter à la source de données [{data_source}] : les joueur·euses sont comparé·es avec [{fallback}]."
 
 msgid "Count"
 msgstr "Nombre"
