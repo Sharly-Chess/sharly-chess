@@ -4,11 +4,13 @@ import json
 import re
 from collections.abc import Iterator
 from datetime import date
+from unittest.mock import AsyncMock
 
 import pytest
 from litestar.testing import TestClient
 
 from data.player import TournamentPlayer
+from data.rating_check import RatingCheck, RatingCheckRow
 from utils.types import PlayerRating
 from data.tournament import Tournament
 from tests.unit.http.events import EventUnderTest
@@ -263,6 +265,61 @@ def test_the_ratings_update_lists_what_the_lists_would_change(
         follow_redirects=False,
     )
     assert updated.status_code == 303
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    'proposed, disabled',
+    [
+        ({'version': '2026-10-01'}, True),
+        ({'version': '2026-10-01', 'k': 20}, False),
+        ({'version': '2026-10-01', 'fide': 1820}, False),
+    ],
+)
+def test_the_ratings_update_is_disabled_when_the_ratings_are_up_to_date(
+    http: TestClient,
+    tournament: Tournament,
+    monkeypatch: pytest.MonkeyPatch,
+    proposed: dict,
+    disabled: bool,
+):
+    def ratings(version: str, fide: int = 1800, k: int = 40):
+        rating = PlayerRating.from_stored_value(
+            {
+                'fide': fide,
+                'k': k,
+                'origins': {'f': {'source': 'fide', 'version': version}},
+            }
+        )
+        return dict.fromkeys(Cadence, rating)
+
+    player = first_player(tournament)
+    cadence, preference, sequence = player.event.rating_resolution(tournament)
+    listed = ratings(**proposed)
+    row = RatingCheckRow(
+        player=player,
+        period=None,
+        cadence=cadence,
+        preference=preference,
+        sequence=sequence,
+        current=ratings('2026-09-01'),
+        listed=listed,
+        kept=listed,
+    )
+    monkeypatch.setattr(
+        'web.controllers.admin.player_admin_controller.check_ratings',
+        AsyncMock(return_value=RatingCheck(rows=[row], not_found=[], lists=[])),
+    )
+    response = http.get(
+        f'/event-ratings-check-modal/{EVENT_ID}/players',
+        params={'tournament_id': tournament.id},
+    )
+    assert response.status_code == 200
+    button = re.search(r'<button[^>]*update-ratings-button[^>]*>', response.text)
+    assert button is not None
+    assert bool(re.search(r'\sdisabled\b', button[0])) == disabled
+    assert ('enterKeypressFromModal' in response.text) != disabled
+    assert ('new coefficient (K)' in response.text) == ('k' in proposed)
 
 
 @pytest.mark.unit

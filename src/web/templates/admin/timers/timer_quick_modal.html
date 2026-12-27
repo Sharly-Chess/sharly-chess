@@ -71,7 +71,8 @@
                         {{ timer.name }}
                         <span class="text-secondary small ms-1">
                             {{ ngettext('%(num)d screen', '%(num)d screens', timer.screens|length + timer.families|length) }},
-                            {{ ngettext('%(num)d rotator', '%(num)d rotators', timer.rotators|length) }}
+                            {{ ngettext('%(num)d rotator', '%(num)d rotators', timer.rotators|length) }},
+                            {{ ngettext('%(num)d menu', '%(num)d menus', timer.menus|length) }}
                         </span>
                     </label>
                 </div>

@@ -7,6 +7,7 @@ from common.i18n import _
 from data.screens.family import Family
 from data.screens.manager import ScreenTypeManager
 from data.screens.screen import Screen
+from data.screens.timer import Timer
 from database.sqlite.event.event_database import EventDatabase
 from database.sqlite.event.event_store import StoredMenu, StoredMenuItem
 from utils.enum import MenuSubmenuMode
@@ -244,6 +245,20 @@ class Menu:
     @property
     def submenu_mode(self) -> MenuSubmenuMode:
         return MenuSubmenuMode(self.stored_menu.submenu_mode)
+
+    @property
+    def timer_id(self) -> int | None:
+        return self.stored_menu.timer_id
+
+    @property
+    def timer(self) -> Timer | None:
+        """The timer shown on every screen of the menu, instead of theirs."""
+        return self.event.timers_by_id.get(self.timer_id) if self.timer_id else None
+
+    def set_timer(self, timer_id: int | None) -> None:
+        with EventDatabase(self.event.uniq_id, True) as database:
+            database.set_stored_menu_timer_id(self.id, timer_id)
+        self.stored_menu.timer_id = timer_id
 
     def use_submenus(self, screens: list[Screen]) -> bool:
         """Whether families among *screens* are shown as dropdown submenus

@@ -752,6 +752,18 @@ msgstr "Le système d'appariement [{variation}] n'est pas reconnu par la FFE, qu
 msgid "The account of the group director on the FFE website (administration of team competitions)."
 msgstr "Le compte du·de la directeur·ice de groupe sur le site de la FFE (administration des compétitions par équipes)."
 
+#, python-brace-format
+msgid "The date of birth of {count} licensed player is unknown. Update the players from the FFE database (Category field)."
+msgid_plural "The dates of birth of {count} licensed players are unknown. Update the players from the FFE database (Category field)."
+msgstr[0] "La date de naissance de {count} joueur·euse licencié·e est inconnue. Mettez à jour les joueur·euses à partir de la base FFE (champ Catégorie)."
+msgstr[1] "Les dates de naissance de {count} joueur·euses licencié·es sont inconnues. Mettez à jour les joueur·euses à partir de la base FFE (champ Catégorie)."
+
+#, python-brace-format
+msgid "The date of birth of {count} licensed player is unknown: the FFE rejects the files with wrong dates of birth."
+msgid_plural "The dates of birth of {count} licensed players are unknown: the FFE rejects the files with wrong dates of birth."
+msgstr[0] "La date de naissance de {count} joueur·euse licencié·e est inconnue : la FFE refuse les fichiers dont les dates de naissance sont erronées."
+msgstr[1] "Les dates de naissance de {count} joueur·euses licencié·es sont inconnues : la FFE refuse les fichiers dont les dates de naissance sont erronées."
+
 msgid "The games corrected for the rating report are exported as corrected: the standings on the FFE website may differ from those of the tournament."
 msgstr "Les parties corrigées pour le rapport Elo sont exportées corrigées : le classement sur le site de la FFE peut différer de celui du tournoi."
 

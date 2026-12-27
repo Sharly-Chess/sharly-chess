@@ -125,6 +125,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(num)d menu"
+msgid_plural "%(num)d menus"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
 msgid "%(num)d minute"
 msgid_plural "%(num)d minutes"
 msgstr[0] ""
@@ -784,13 +790,13 @@ msgstr ""
 msgid "A screen"
 msgstr ""
 
-msgid "A screen or rotator shows one timer: checking it below replaces the timer it showed previously."
-msgstr ""
-
 msgid "A screen shows pairings, rankings, results or check-in for one or more tournaments, on one page or over several pages that turn by themselves."
 msgstr ""
 
 msgid "A screen that accepts input cannot go through a rotator, so that it does not change under someone using it."
+msgstr ""
+
+msgid "A screen, rotator or menu shows one timer: checking it below replaces the timer it showed previously."
 msgstr ""
 
 #, python-brace-format
@@ -2556,10 +2562,10 @@ msgstr ""
 msgid "Choose the player to replace."
 msgstr ""
 
-msgid "Choose the screens and rotators that display this timer."
+msgid "Choose the screens that display the timer"
 msgstr ""
 
-msgid "Choose the screens that display the timer"
+msgid "Choose the screens, rotators and menus that display this timer."
 msgstr ""
 
 msgid "Choose the tournament to add the players to."
@@ -2862,6 +2868,9 @@ msgid "Continue with %(num)d round?"
 msgid_plural "Continue with %(num)d rounds?"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Copied"
+msgstr ""
 
 msgid "Copied to the clipboard"
 msgstr ""
@@ -13808,8 +13817,8 @@ msgid "Updating"
 msgstr ""
 
 #, python-format
-msgid "Updating records the list the rating of %(num)d player now comes from, without changing it."
-msgid_plural "Updating records the list the ratings of %(num)d players now come from, without changing them."
+msgid "Updating records the new coefficient (K) of %(num)d player, without changing their ratings."
+msgid_plural "Updating records the new coefficient (K) of %(num)d players, without changing their ratings."
 msgstr[0] ""
 msgstr[1] ""
 
