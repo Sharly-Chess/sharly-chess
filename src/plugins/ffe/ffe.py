@@ -9,7 +9,6 @@ from packaging.version import Version
 
 from common import TEST_ENV, DEVEL_ENV
 from common.i18n import _, ngettext, pgettext
-from common.network import NetworkMonitor
 from data.account import Account
 from data.columns import player_table, player_datasheet
 from data.columns.player_datasheet import DatasheetColumn
@@ -1036,15 +1035,12 @@ class FfePlugin(Plugin):
         manager = DataSourceManager()
         online = manager.get_object(FfeOnlineDataSource.static_id())
         local = manager.get_object(FfeLocalDataSource.static_id())
-        # The installed copy misses some players the online database holds
+        # The installed copy misses some players the online database holds. The
+        # update window tries the online database whatever its last known
+        # status, which may be out of date, and says when it falls back
         data_source_id = online.id
         fallback_data_source_id = local.id if local.is_available else None
-        # Without a network the update window falls back at once, and says so
-        if (
-            fallback_data_source_id
-            and NetworkMonitor.connected()
-            and not (online.is_active and FfeOnlineDataSource.connection_status)
-        ):
+        if fallback_data_source_id and not online.is_active:
             data_source_id, fallback_data_source_id = local.id, None
         return [
             PlayerDataCheck(

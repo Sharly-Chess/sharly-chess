@@ -111,7 +111,7 @@ def test_the_data_transfer_menu_follows_the_changes_of_the_players(
 def set_data_sources(
     monkeypatch: pytest.MonkeyPatch,
     installed: bool,
-    reachable: bool,
+    reachable: bool | None,
     network: bool = True,
 ) -> None:
     monkeypatch.setattr(
@@ -123,10 +123,18 @@ def set_data_sources(
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize('network', [True, False])
+@pytest.mark.parametrize('reachable', [True, False, None])
 def test_the_update_reads_the_online_database_and_falls_back_on_the_installed_copy(
-    http: TestClient, tournament_id: int, monkeypatch: pytest.MonkeyPatch
+    http: TestClient,
+    tournament_id: int,
+    monkeypatch: pytest.MonkeyPatch,
+    reachable: bool | None,
+    network: bool,
 ):
-    set_data_sources(monkeypatch, installed=True, reachable=True)
+    """Whatever the last known status of the online database, which may be out
+    of date: the update window tries it."""
+    set_data_sources(monkeypatch, installed=True, reachable=reachable, network=network)
     add_player(tournament_id, 'A12345', None)
 
     response = http.get(f'/event-player-data-banners/{EVENT_ID}')
@@ -139,10 +147,11 @@ def test_the_update_reads_the_online_database_and_falls_back_on_the_installed_co
 
 
 @pytest.mark.unit
-def test_the_update_reads_the_installed_copy_when_the_server_is_unreachable(
+def test_the_update_reads_the_installed_copy_when_the_online_database_is_inactive(
     http: TestClient, tournament_id: int, monkeypatch: pytest.MonkeyPatch
 ):
-    set_data_sources(monkeypatch, installed=True, reachable=False)
+    set_data_sources(monkeypatch, installed=True, reachable=True)
+    monkeypatch.setattr(FfeOnlineDataSource, 'is_active', property(lambda _self: False))
     add_player(tournament_id, 'A12345', None)
 
     response = http.get(f'/event-player-data-banners/{EVENT_ID}')
@@ -150,22 +159,6 @@ def test_the_update_reads_the_installed_copy_when_the_server_is_unreachable(
     local = FfeLocalDataSource.static_id()
     assert f'/event-players-diff-modal/{EVENT_ID}/{local}/players"' in response.text
     assert 'fallback_data_source_id' not in response.text
-
-
-@pytest.mark.unit
-def test_the_update_falls_back_on_the_installed_copy_without_a_network(
-    http: TestClient, tournament_id: int, monkeypatch: pytest.MonkeyPatch
-):
-    set_data_sources(monkeypatch, installed=True, reachable=True, network=False)
-    add_player(tournament_id, 'A12345', None)
-
-    response = http.get(f'/event-player-data-banners/{EVENT_ID}')
-
-    online, local = FfeOnlineDataSource.static_id(), FfeLocalDataSource.static_id()
-    assert (
-        f'/event-players-diff-modal/{EVENT_ID}/{online}/players'
-        f'?fallback_data_source_id={local}'
-    ) in response.text
 
 
 @pytest.mark.unit
