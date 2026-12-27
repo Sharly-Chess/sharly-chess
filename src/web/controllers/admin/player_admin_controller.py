@@ -3852,14 +3852,12 @@ class PlayerAdminController(BaseEventAdminController):
             player_comparators = await data_source.get_player_comparators(
                 players, fields
             )
+        fallback_message: str | None = None
         if player_comparators is None and fallback:
-            Message.warning(
-                request,
-                _(
-                    'Could not connect to data source [{data_source}]: the '
-                    'players are compared with [{fallback}].'
-                ).format(data_source=data_source.name, fallback=fallback.name),
-            )
+            fallback_message = _(
+                'Could not connect to data source [{data_source}]: the '
+                'players are compared with [{fallback}].'
+            ).format(data_source=data_source.name, fallback=fallback.name)
             data_source = fallback
             fields = data_source.player_updater_fields
             player_comparators = await data_source.get_player_comparators(
@@ -3881,6 +3879,7 @@ class PlayerAdminController(BaseEventAdminController):
         template_context = web_context.template_context | {
             'modal': 'players_diff',
             'data_source': data_source,
+            'fallback_message': fallback_message,
             'fields': fields,
             'updated_field_ids': updated_field_ids,
             'player_comparators': player_comparators,

@@ -1039,10 +1039,11 @@ class FfePlugin(Plugin):
         # The installed copy misses some players the online database holds
         data_source_id = online.id
         fallback_data_source_id = local.id if local.is_available else None
-        if fallback_data_source_id and not (
-            online.is_active
-            and FfeOnlineDataSource.connection_status
+        # Without a network the update window falls back at once, and says so
+        if (
+            fallback_data_source_id
             and NetworkMonitor.connected()
+            and not (online.is_active and FfeOnlineDataSource.connection_status)
         ):
             data_source_id, fallback_data_source_id = local.id, None
         return [

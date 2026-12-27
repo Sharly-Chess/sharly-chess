@@ -26,6 +26,9 @@
 {% endblock %}
 
 {% block body %}
+            {% if fallback_message %}
+                {{ components.note('warning', fallback_message) }}
+            {% endif %}
             {% set ratings_update_action %}
                 {{ components.modal_button(
                     url_for('admin-event-ratings-check-modal', event_uniq_id=admin_event.uniq_id, tab=tab),
