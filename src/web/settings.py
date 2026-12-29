@@ -86,6 +86,7 @@ from web.controllers.sharly_chess_account_controller import (
 )
 from web.controllers.admin.rotator_admin_controller import RotatorAdminController
 from web.controllers.admin.menu_admin_controller import MenuAdminController
+from web.controllers.admin.slider_admin_controller import SliderAdminController
 from web.controllers.admin.screen_config_admin_controller import (
     ScreenConfigAdminController,
 )
@@ -152,6 +153,7 @@ _route_handlers: Sequence[ControllerRouterHandler] = [
     FamilyAdminController,
     RotatorAdminController,
     MenuAdminController,
+    SliderAdminController,
     PlayerAdminController,
     DisplayControllerAdminController,
     QRCodeController,

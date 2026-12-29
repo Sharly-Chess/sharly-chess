@@ -21,6 +21,12 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'background_image',
     'background_color',
     'background_blurred',
+    'slider_delay',
+    'slider_random',
+    'slider_rows',
+    'slider_columns',
+    'slider_background',
+    'slider_transition',
     'message_default',
     'message_text',
     'players_show_unpaired',
@@ -35,7 +41,7 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'round_robin_grid_by_rank',
 )
 """The fields that the live update shows: those of the layout (with those of
-the players, results, ranking and round-robin grid screens), and the alert
+the slider, players, results, ranking and round-robin grid screens), and the alert
 message."""
 
 _live_layouts: dict[tuple[str, str], dict[str, Any]] = {}

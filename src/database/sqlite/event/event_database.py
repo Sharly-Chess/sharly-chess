@@ -3282,6 +3282,13 @@ class EventDatabase(MigrationDatabase):
             background_blurred=cls.load_bool_from_database_field(
                 row['background_blurred']
             ),
+            slider_id=row['slider_id'],
+            slider_delay=row['slider_delay'],
+            slider_random=cls.load_bool_from_database_field(row['slider_random']),
+            slider_rows=row['slider_rows'],
+            slider_columns=row['slider_columns'],
+            slider_background=row['slider_background'],
+            slider_transition=row['slider_transition'],
             message_default=cls.load_bool_from_database_field(row['message_default']),
             message_text=row['message_text'],
             plugin_data=cls.load_json_from_database_field(row['plugin_data'], {}),
@@ -3387,6 +3394,13 @@ class EventDatabase(MigrationDatabase):
             'background_image',
             'background_color',
             'background_blurred',
+            'slider_id',
+            'slider_delay',
+            'slider_random',
+            'slider_rows',
+            'slider_columns',
+            'slider_background',
+            'slider_transition',
             'message_default',
             'message_text',
             'plugin_data',
@@ -3452,10 +3466,19 @@ class EventDatabase(MigrationDatabase):
             stored_screen.championship_uniq_id,
             stored_screen.championship_category_id,
             background_image,
-            stored_screen.background_color if stored_screen.type == 'image' else None,
+            stored_screen.background_color
+            if stored_screen.type in ('image', 'slider')
+            else None,
             stored_screen.background_blurred
             if stored_screen.type == 'image'
             else False,
+            stored_screen.slider_id if stored_screen.type == 'slider' else None,
+            stored_screen.slider_delay,
+            stored_screen.slider_random,
+            stored_screen.slider_rows,
+            stored_screen.slider_columns,
+            stored_screen.slider_background,
+            stored_screen.slider_transition,
             stored_screen.message_default,
             stored_screen.message_text,
             self.dump_to_json_database_field(stored_screen.plugin_data, {}),

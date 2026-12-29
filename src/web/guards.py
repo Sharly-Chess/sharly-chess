@@ -289,6 +289,27 @@ class ViewDisplayControllerGuard(ViewScreenEntityGuard[DisplayController]):
         return RequestUtils.get_optional_display_controller(request)
 
 
+class ViewSliderImageGuard(ViewScreenGuard):
+    """Guard validating if a client can view the images of a slider screen: on
+    the screen itself, or on a channel that shows it to them, private as the
+    screen may be.
+    requires: event_uniq_id, screen_uniq_id."""
+
+    def authorize_client(self, client: Client, request: HTMXRequest) -> None:
+        screen = RequestUtils.get_screen(request)
+        include_private = AuthAction.VIEW_PRIVATE_SCREENS in client.allowed_actions
+        if AuthAction.VIEW_PUBLIC_SCREENS in client.allowed_actions and any(
+            shown.uniq_id == screen.uniq_id
+            for display_controller in RequestUtils.get_event(
+                request
+            ).display_controllers_by_id.values()
+            if display_controller.public or include_private
+            for shown in display_controller.screens_for(include_private)
+        ):
+            return
+        super().authorize_client(client, request)
+
+
 class ManageScreenEntityGuard(BaseGuard):
     """Guard validating the management of a screen entity.
     optional: {path_param}."""

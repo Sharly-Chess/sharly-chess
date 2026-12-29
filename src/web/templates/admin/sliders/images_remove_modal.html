@@ -1,0 +1,50 @@
+{#
+    The removal of images from a slider. The images of the editor are drawn
+    again alone, which leaves the properties being changed as they are.
+#}
+{% extends '/admin/components/modal.html' %}
+{% set modal_id = 'delete-modal' %}
+
+{% block title %}{{ _('Remove the image') if images|length == 1 else _('Remove images') }}{% endblock %}
+
+{% block subtitle %}{{ slider.name }}{% endblock %}
+
+{% block body %}
+    {% if images %}
+        {{ components.note('danger', _('Warning: the deletion is permanent!'), icon='warning') }}
+        <form
+            id="modal-form"
+            hx-post="{{ url_for('admin-slider-images-remove', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+            hx-target="#slider-images"
+            hx-select="#slider-images"
+        hx-select-oob="#slider-add"
+            hx-swap="outerHTML"
+            hx-indicator="#please-wait"
+        >
+            {% for image in images %}
+                <input type="hidden" name="removed_ids" value="{{ image.id }}">
+            {% endfor %}
+            <p class="mb-2">{{ ngettext(
+                '%(num)d image will be removed from the slider:',
+                '%(num)d images will be removed from the slider:',
+                images|length
+            ) }}</p>
+            <p class="mb-0 text-secondary text-break">{{ image_names }}</p>
+        </form>
+    {% else %}
+        <p class="mb-0">{{ _('These images are no longer in the slider.') }}</p>
+    {% endif %}
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button() }}
+    {% if images %}
+        {{ components.button(
+            _('Delete'),
+            kind='danger',
+            icon='delete',
+            type='submit',
+            attrs={'id': 'delete-button', 'form': 'modal-form'},
+        ) }}
+    {% endif %}
+{% endblock %}

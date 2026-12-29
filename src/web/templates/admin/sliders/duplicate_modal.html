@@ -1,0 +1,25 @@
+{% extends '/admin/components/modal.html' %}
+{% set modal_size = 'sm' %}
+
+{% block title %}{{ _('Duplicate slider') }}{% endblock %}
+
+{% block body %}
+    <form
+        id="modal-form"
+        hx-trigger="submit, enterKeypressFromModal"
+        hx-post="{{ url_for('admin-slider-duplicate', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+        hx-target="body"
+        hx-indicator="#please-wait"
+    >
+        {{ admin_macros.text_input(
+            name='name', label=_('%(string)s:', string=_('Name')),
+            placeholder=_('E.g.: %(string)s', string=_('Sponsors')),
+            data=data, errors=errors
+        ) }}
+    </form>
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button() }}
+    {{ components.button(_('Duplicate'), kind='primary', icon='copy', type='submit', attrs={'form': 'modal-form'}) }}
+{% endblock %}

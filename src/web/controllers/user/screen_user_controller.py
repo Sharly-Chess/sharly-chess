@@ -1,9 +1,10 @@
 from datetime import datetime
 
 from litestar import head, get
+from litestar.datastructures import CacheControlHeader
 from litestar.params import FromPath
 from litestar.plugins.htmx import HTMXRequest, Reswap
-from litestar.response import Template
+from litestar.response import File, Template
 from litestar.status_codes import HTTP_304_NOT_MODIFIED
 from litestar_htmx import HTMXTemplate
 
@@ -25,10 +26,13 @@ from web.guards import (
     ActionGuard,
     EventGuard,
     ViewScreenGuard,
+    ViewSliderImageGuard,
     ViewRotatorGuard,
     ViewDisplayControllerGuard,
     ViewFamilyGuard,
 )
+from web.slider_images import slider_image_response
+from web.utils import RequestUtils
 
 
 class ScreenUserController(BaseScreenUserController):
@@ -101,6 +105,21 @@ class ScreenUserController(BaseScreenUserController):
         screen_uniq_id: FromPath[str],
     ) -> None:
         pass
+
+    @get(
+        path='/view/slider-image/{event_uniq_id:str}/{screen_uniq_id:str}/{image_id:str}',
+        name='user-slider-image',
+        guards=[ViewSliderImageGuard()],
+        # The address of an image changes with its contents: unlike the
+        # screens, the browser keeps it.
+        cache_control=CacheControlHeader(private=True, max_age=86400),
+    )
+    async def user_slider_image(
+        self,
+        request: HTMXRequest,
+        image_id: FromPath[str],
+    ) -> File:
+        return slider_image_response(RequestUtils.get_screen(request).slider, image_id)
 
     @get(
         path=[

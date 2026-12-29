@@ -116,6 +116,7 @@ class AuthAction(StrEnum):
 
     # Screens
     MANAGE_SCREENS = auto()
+    MANAGE_SLIDERS = auto()
     VIEW_PRIVATE_SCREENS = auto()
     VIEW_PUBLIC_SCREENS = auto()
 
@@ -196,6 +197,7 @@ class AuthAction(StrEnum):
                 return AuthActionCategory.RESULTS
             case (
                 AuthAction.MANAGE_SCREENS
+                | AuthAction.MANAGE_SLIDERS
                 | AuthAction.VIEW_PRIVATE_SCREENS
                 | AuthAction.VIEW_PUBLIC_SCREENS
             ):
@@ -299,6 +301,8 @@ class AuthAction(StrEnum):
                 return _('Set special results', locale)
             case AuthAction.MANAGE_SCREENS:
                 return _('Manage screens', locale)
+            case AuthAction.MANAGE_SLIDERS:
+                return _('Manage the sliders of all the events', locale)
             case AuthAction.VIEW_PRIVATE_SCREENS:
                 return _('View private screens', locale)
             case AuthAction.VIEW_PUBLIC_SCREENS:

@@ -1012,7 +1012,7 @@ def test_the_standings_goal_offers_the_cross_table_and_the_grid(
     response = http.get(f'/screen-assistant/{EVENT_ID}?goal=ranking')
     assert 'The round-robin grid' in response.text
     assert (
-        'Other kinds of screens exist too: Last results, Championship ranking, Image.'
+        'Other kinds of screens exist too: Last results, Championship ranking, Image, Slider.'
         in http.get(f'/screen-assistant/{EVENT_ID}').text
     )
 

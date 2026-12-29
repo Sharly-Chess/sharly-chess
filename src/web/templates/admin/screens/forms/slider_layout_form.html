@@ -1,0 +1,69 @@
+{#- The fields of the slider screens at the top of the Layout section of
+    their modals, inside its row: how the images are shown, with the first
+    ones of the slider laid on the background chosen. -#}
+{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
+<div class="col-12 slider-background-stage">
+    <div class="row gy-2 gx-3">
+        {% with setting_class='col-12 col-md-6' %}
+            {% include '/admin/sliders/settings_fields.html' %}
+        {% endwith %}
+        <div class="col-12 col-md-6">
+            {% for slider in sliders %}
+                {% if slider.shown_images %}
+                    <div class="slider-library-preview rounded d-none" data-preview-of="{{ slider.id }}">
+                        {% for image in slider.shown_images[:4] %}
+                            {{ slider_components.slide(slider, image) }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<script>
+    (() => {
+        const stage = document.currentScript.previousElementSibling;
+        const slider = stage.closest('form').querySelector('[name="slider_id"]');
+        const preview = () => {
+            stage.querySelectorAll('[data-preview-of]').forEach((images) => {
+                images.classList.toggle('d-none', images.dataset.previewOf !== slider.value);
+            });
+        };
+        // The searchable lists only tell jQuery that they changed.
+        $(slider).on('change', preview);
+        preview();
+        // Gives the screen the settings of the slider chosen.
+        const settings = {{ slider_settings|tojson }};
+        const takeSettings = () => {
+            const fields = [];
+            for (const [name, value] of Object.entries(settings[slider.value] || {})) {
+                for (const field of stage.querySelectorAll(`[name="${name}"]`)) {
+                    if (field.type === 'radio') {
+                        field.checked = field.value === value;
+                    } else if (field.type === 'checkbox') {
+                        field.checked = value;
+                    } else {
+                        field.value = value;
+                    }
+                    fields.push(field);
+                }
+            }
+            // Told once they are all set, as the live update sends them all.
+            for (const field of fields) {
+                $(field).trigger('change');
+                field.dispatchEvent(new Event(field.type === 'radio' ? 'change' : 'input', {bubbles: true}));
+            }
+        };
+        const defaults = stage.closest('form').querySelector('[data-slider-defaults]');
+        defaults.addEventListener('click', takeSettings);
+        const allowDefaults = () => {
+            defaults.disabled = !slider.value || !(slider.value in settings);
+        };
+        $(slider).on('change', allowDefaults);
+        allowDefaults();
+        {% if action == 'create' %}
+            // A new screen takes them at once, to change as one pleases.
+            $(slider).on('change', takeSettings);
+        {% endif %}
+    })();
+</script>

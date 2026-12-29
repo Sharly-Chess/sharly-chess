@@ -31,6 +31,14 @@
     {% include 'place_card_templates/duplicate_modal.html' %}
 {% elif modal == 'place-card-template-delete' %}
     {% include 'place_card_templates/delete_modal.html' %}
+{% elif modal == 'slider-create' %}
+    {% include 'sliders/create_modal.html' %}
+{% elif modal == 'slider-duplicate' %}
+    {% include 'sliders/duplicate_modal.html' %}
+{% elif modal == 'slider-delete' %}
+    {% include 'sliders/delete_modal.html' %}
+{% elif modal == 'slider-images-remove' %}
+    {% include 'sliders/images_remove_modal.html' %}
 {% elif modal == 'tournament' %}
     {% include 'tournaments/tournament_modal.html' %}
 {% elif modal == 'tournament-delete' %}

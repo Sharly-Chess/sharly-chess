@@ -1,7 +1,7 @@
 {#- The heading of the layout of the edit modal of a screen or of a
     multi-screen, with the switch of its live update on its right: while it
     is on, the devices that show the screen show the layout (with the fields
-    of the players, results and ranking screens) and the alert message of the
+    of the slider, players, results and ranking screens) and the alert message of the
     modal at once, without them being stored, and the controls shown on the
     screens change the fields of the modal (see
     data.screens.live_layout). Needs `live_update`, given by the controller
@@ -22,6 +22,9 @@
             tooltip_text=_('Update the screen in real time on the devices currently showing it.'),
             data={'live_update': 'on' if live_update.on else ''},
         ) }}
+        {% if slider_settings is defined %}
+            {% include '/admin/screens/forms/slider_defaults_button.html' %}
+        {% endif %}
     </div>
     <div class="screen-live-update-notes mb-3{% if not live_update.on %} d-none{% endif %}">
         {% call components.note('info', compact=true) %}
@@ -47,11 +50,13 @@
             'players_show_unpaired', 'players_player_format', 'players_board_format',
             'players_opponent_format', 'results_limit', 'results_max_age',
             'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
+            'slider_delay', 'slider_random', 'slider_rows', 'slider_columns', 'slider_background',
+            'slider_transition',
         ];
         // The fields typed in, sent after a pause.
         const TYPED_FIELDS = [
             'message_text', 'results_limit', 'results_max_age', 'ranking_min_points',
-            'ranking_max_points',
+            'ranking_max_points', 'slider_delay', 'slider_rows', 'slider_columns',
         ];
         // The checkboxes of the columns of the ranking screens, sent with
         // their marker.
@@ -75,7 +80,8 @@
             const values = {};
             for (const name of [
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
-                'ranking_min_points', 'ranking_max_points',
+                'ranking_min_points', 'ranking_max_points', 'slider_delay',
+                'slider_rows', 'slider_columns', 'slider_transition',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
@@ -94,6 +100,12 @@
             }
             if (field('players_show_unpaired')) {
                 values.players_show_unpaired = field('players_show_unpaired').checked ? 'on' : '';
+            }
+            if (field('slider_random')) {
+                values.slider_random = field('slider_random').checked ? 'on' : '';
+            }
+            if (field('slider_background')) {
+                values.slider_background = form.querySelector('[name="slider_background"]:checked')?.value || '';
             }
             for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank']) {
                 if (field(name)) {
@@ -194,7 +206,7 @@
             }
             for (const name of [
                 'results_limit', 'results_max_age', 'ranking_min_points',
-                'ranking_max_points',
+                'ranking_max_points', 'slider_delay', 'slider_rows', 'slider_columns',
             ]) {
                 if (name in values && field(name)) {
                     field(name).value = values[name] ?? '';
@@ -211,7 +223,17 @@
                 field('players_show_unpaired').checked = values.players_show_unpaired;
                 fire(field('players_show_unpaired'), 'change');
             }
-            for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank']) {
+            if ('slider_random' in values && field('slider_random')) {
+                field('slider_random').checked = values.slider_random;
+                fire(field('slider_random'), 'change');
+            }
+            if ('slider_background' in values && field('slider_background')) {
+                form.querySelectorAll('[name="slider_background"]').forEach((choice) => {
+                    choice.checked = choice.value === values.slider_background;
+                    fire(choice, 'change');
+                });
+            }
+            for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank', 'slider_transition']) {
                 if (name in values && field(name)) {
                     $(field(name)).val(values[name]).trigger('change');
                 }

@@ -6,6 +6,7 @@ from typing import Annotated, Any
 import requests
 import validators
 from litestar import post, get, delete, patch
+from litestar.datastructures import CacheControlHeader
 from litestar.enums import RequestEncodingType
 from litestar.exceptions import (
     ClientException,
@@ -14,7 +15,7 @@ from litestar.exceptions import (
 )
 from litestar.params import Body, FromPath, FromQuery
 from litestar.plugins.htmx import ClientRefresh, HTMXRequest
-from litestar.response import Template
+from litestar.response import File, Template
 from litestar.status_codes import HTTP_200_OK, HTTP_204_NO_CONTENT
 from litestar_htmx import HTMXTemplate
 
@@ -23,7 +24,7 @@ from common.background import (
     inline_image_data,
     uploaded_image_is_an_image,
 )
-from common.i18n import _, get_locale, locale_set_to
+from common.i18n import _, get_locale, locale_set_to, ngettext
 from common.remote_file import get_remote_file
 from common.sharly_chess_config import SharlyChessConfig
 from data.access_levels.actions import AuthAction
@@ -48,7 +49,9 @@ from data.screens.screen_types import (
     ResultsScreenType,
     RoundRobinGridScreenType,
     ScreenType,
+    SliderScreenType,
 )
+from data.screens.slider import SliderLibrary, SliderSettings, SliderTransition
 from utils import Utils
 from utils.enum import (
     BoardSelectionMode,
@@ -70,6 +73,7 @@ from litestar.response import Redirect
 from web.controllers.base_controller import WebContext
 from web.channels import notify_changes, publish_ws_event
 from web.guards import EventGuard, ActionGuard, ManageScreenEntityGuard
+from web.slider_images import slider_image_response
 from web.utils import RequestUtils
 from web.messages import Message
 from web.session import (
@@ -176,6 +180,17 @@ PLAYERS_LIVE_FIELDS: tuple[str, ...] = (
 )
 """The fields of the players screens that their live update shows."""
 
+SLIDER_LIVE_FIELDS: tuple[str, ...] = (
+    'slider_delay',
+    'slider_random',
+    'slider_rows',
+    'slider_columns',
+    'slider_background',
+    'slider_transition',
+)
+"""The fields of the slider screens that their live update shows, with the
+background colour."""
+
 RESULTS_LIVE_FIELDS: tuple[str, ...] = ('results_limit', 'results_max_age')
 """The fields of the results screens that their live update shows."""
 
@@ -200,6 +215,35 @@ class ScreenAdminRenderer(BaseEventAdminController):
     ]
 
     @staticmethod
+    def _slider_context(
+        screen_type: ScreenType | None, data: dict[str, str]
+    ) -> dict[str, Any]:
+        """The sliders to choose from for a slider screen, with the one it
+        shows if it does not exist (any more) on this computer, and the ways
+        to show their images."""
+        if not isinstance(screen_type, SliderScreenType):
+            return {}
+        sliders = SliderLibrary.sliders()
+        options = {'': '-'} | {
+            slider.id: ngettext(
+                '{name} ({count} image)', '{name} ({count} images)', len(slider.images)
+            ).format(name=slider.name, count=len(slider.images))
+            for slider in sliders
+        }
+        slider_id = data.get('slider_id')
+        if slider_id and slider_id not in options:
+            options[slider_id] = _('Slider [{id}] not found.').format(id=slider_id)
+        return {
+            'sliders': sliders,
+            'slider_options': options,
+            'slider_settings_class': SliderSettings,
+            'slider_transition_options': SliderTransition.options(),
+            # Those a new screen takes when its slider is chosen.
+            'slider_settings': {'': SliderSettings().fields}
+            | {slider.id: slider.settings.fields for slider in sliders},
+        }
+
+    @staticmethod
     def live_form_overrides(
         event_uniq_id: str, kind: str, uniq_id: str
     ) -> dict[str, Any]:
@@ -209,7 +253,13 @@ class ScreenAdminRenderer(BaseEventAdminController):
         values = live_layout(event_uniq_id, live_key(kind, uniq_id)) or {}
         overrides: dict[str, Any] = {
             field: values[field]
-            for field in ('columns', 'font_size', 'timer_id', 'background_blurred')
+            for field in (
+                'columns',
+                'font_size',
+                'timer_id',
+                'background_blurred',
+                *SLIDER_LIVE_FIELDS,
+            )
             if field in values
         }
         if 'background_color' in values:
@@ -485,6 +535,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
                         family_screens_only=False, event=event
                     ),
                     'timer_options': cls._get_timer_options(event),
+                    **cls._slider_context(form_screen_type, data),
                     'ranking_crosstable_options': cls._get_ranking_crosstable_options(),
                     'screen_uniq_ids': list(event.screens_by_uniq_id.keys()),
                     **cls._display_controller_destination_context(event),
@@ -1106,6 +1157,19 @@ class ScreenAdminController(ScreenAdminRenderer):
         )
         return await asyncio.to_thread(self._image_background_color, image) or ''
 
+    # The form of the slider screens shows the images of the sliders to those
+    # who choose among them, whether they manage them or not.
+    @get(
+        path='/slider-image/{event_uniq_id:str}/{slider_id:str}/{image_id:str}',
+        name='admin-slider-image',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
+        cache_control=CacheControlHeader(private=True, max_age=86400),
+    )
+    async def htmx_admin_slider_image(
+        self, slider_id: FromPath[str], image_id: FromPath[str]
+    ) -> File:
+        return slider_image_response(SliderLibrary.find(slider_id), image_id)
+
     @staticmethod
     def _show_screen_type(request: HTMXRequest, screen_type: str) -> None:
         """Keeps a screen just created or duplicated in view: the filter on
@@ -1542,6 +1606,14 @@ class ScreenAdminController(ScreenAdminRenderer):
                 if color and not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
                     errors['background_color'] = 'invalid colour'
                 values['background_color'] = color or None
+        if isinstance(screen_type, SliderScreenType):
+            values |= {
+                field: value
+                for field, value in screen_type.read_settings(
+                    dict(data), errors
+                ).items()
+                if field in data
+            }
         if isinstance(screen_type, PlayersScreenType):
             if 'players_show_unpaired' in data:
                 values['players_show_unpaired'] = WebContext.form_data_to_bool(
@@ -1606,7 +1678,7 @@ class ScreenAdminController(ScreenAdminRenderer):
             match field:
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
-                case 'background_blurred' | 'players_show_unpaired':
+                case 'background_blurred' | 'players_show_unpaired' | 'slider_random':
                     form_values[field] = bool(value)
                 case (
                     'players_player_format'
@@ -1614,6 +1686,11 @@ class ScreenAdminController(ScreenAdminRenderer):
                     | 'players_opponent_format'
                     | 'results_limit'
                     | 'results_max_age'
+                    | 'slider_delay'
+                    | 'slider_rows'
+                    | 'slider_columns'
+                    | 'slider_background'
+                    | 'slider_transition'
                 ):
                     form_values[field] = '' if value is None else str(value)
                 case 'ranking_min_points' | 'ranking_max_points':

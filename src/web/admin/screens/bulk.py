@@ -16,6 +16,7 @@ PER_ITEM_FIELDS: frozenset[str] = frozenset(
         'background_color',
         'background_color_checkbox',
         'background_blurred',
+        'slider_id',
     }
 )
 

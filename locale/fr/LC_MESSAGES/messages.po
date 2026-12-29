@@ -37,6 +37,10 @@ msgstr[0] "%(count)s groupe automatique"
 msgstr[1] "%(count)s groupes automatiques"
 
 #, python-format
+msgid "%(delay)d s per image"
+msgstr "%(delay)d s par image"
+
+#, python-format
 msgid "%(first)s - %(last)s"
 msgstr "%(first)s à %(last)s"
 
@@ -115,6 +119,24 @@ msgid "%(num)d event"
 msgid_plural "%(num)d events"
 msgstr[0] "%(num)d évènement"
 msgstr[1] "%(num)d évènements"
+
+#, python-format
+msgid "%(num)d image"
+msgid_plural "%(num)d images"
+msgstr[0] "%(num)d image"
+msgstr[1] "%(num)d images"
+
+#, python-format
+msgid "%(num)d image file is missing."
+msgid_plural "%(num)d image files are missing."
+msgstr[0] "%(num)d image est introuvable."
+msgstr[1] "%(num)d images sont introuvables."
+
+#, python-format
+msgid "%(num)d image will be removed from the slider:"
+msgid_plural "%(num)d images will be removed from the slider:"
+msgstr[0] "%(num)d image va être supprimée du diaporama :"
+msgstr[1] "%(num)d images vont être supprimées du diaporama :"
 
 #. counts columns; the noun is in the 'Columns:' label this follows
 #, python-format
@@ -307,6 +329,12 @@ msgid "%(num)d unknown column (ignored)"
 msgid_plural "%(num)d unknown columns (ignored)"
 msgstr[0] "%(num)d colonne inconnue (ignorée)"
 msgstr[1] "%(num)d colonnes inconnues (ignorées)"
+
+#, python-format
+msgid "%(num)s image selected"
+msgid_plural "%(num)s images selected"
+msgstr[0] "%(num)s image sélectionnée"
+msgstr[1] "%(num)s images sélectionnées"
 
 #, python-format
 msgid "%(num)s selected"
@@ -812,8 +840,14 @@ msgstr "Un ensemble d'écrans que l'on ouvre à la main en cliquant sur des ongl
 msgid "A set with this name already existe."
 msgstr "Un ensemble avec ce nom existe déjà."
 
+msgid "A single background colour"
+msgstr "Une couleur de fond unique"
+
 msgid "A single screen, showing the tournaments one after the other."
 msgstr "Un seul écran, qui affiche les tournois l'un après l'autre."
+
+msgid "A slider screen takes these properties when it is created, and can change them afterwards."
+msgstr "Un écran diaporama reprend ces propriétés à sa création, et peut les modifier ensuite."
 
 msgid "A team that withdrew or was expelled having completed less than half of its matches is not ranked, and its matches are annulled: they no longer count in the other teams' scores and tie-breaks."
 msgstr "Une équipe qui a abandonné ou a été exclue après avoir disputé moins de la moitié de ses matchs n'est pas classée, et ses matchs sont annulés : ils ne comptent plus dans les points et les départages des autres équipes."
@@ -1034,8 +1068,17 @@ msgstr "Ajouter un compte à l'évènement."
 msgid "Add an hour to the timer."
 msgstr "Ajouter un horaire au chronomètre."
 
+msgid "Add an image from a URL:"
+msgstr "Ajouter une image depuis une URL :"
+
 msgid "Add group"
 msgstr "Ajouter un groupe"
+
+msgid "Add images"
+msgstr "Ajouter des images"
+
+msgid "Add images, or zip archives of images:"
+msgstr "Ajouter des images, ou des archives zip d'images :"
 
 msgid "Add it to the timers"
 msgstr "L'ajouter aux chronomètres"
@@ -1341,6 +1384,9 @@ msgstr "Une erreur découverte après la fin de la ronde suivante n'est corrigé
 msgid "An error occurred. Consult the logs for more details."
 msgstr "Une erreur s'est produite. Consultez les logs pour plus de détails."
 
+msgid "An image is only shown again once a quarter of the other images have been shown since."
+msgstr "Une image n'est réaffichée qu'une fois qu'un quart des autres images a été affiché depuis."
+
 #, python-brace-format
 msgid "An integer between {min} and {max} is expected."
 msgstr "Un entier entre {min} et {max} est attendu."
@@ -1644,6 +1690,9 @@ msgstr "Couleur de fond"
 msgid "Background image URL:"
 msgstr "URL de l'image de fond :"
 
+msgid "Background of the images:"
+msgstr "Fond des images :"
+
 #, python-brace-format
 msgid "Backup of event [{uniq_id}] taken at {time}."
 msgstr "Sauvegarde de l'évènement [{uniq_id}] effectuée à {time}."
@@ -1907,6 +1956,9 @@ msgstr "Blitz"
 
 msgid "Blitz rating"
 msgstr "Classement blitz"
+
+msgid "Blur the background"
+msgstr "Flouter l'arrière-plan"
 
 msgid "Blur the background of the screen"
 msgstr "Flouter le fond de l'écran"
@@ -3025,6 +3077,9 @@ msgstr "Créer un écran pour commencer"
 msgid "Create a screen step by step, with the menu and the channel it needs."
 msgstr "Créer un écran pas à pas, avec le menu et le canal dont il a besoin."
 
+msgid "Create a slider and add images to it, then choose it in a slider screen."
+msgstr "Créez un diaporama et ajoutez-y des images, puis choisissez-le dans un écran diaporama."
+
 msgid "Create a team"
 msgstr "Créer une équipe"
 
@@ -3127,6 +3182,9 @@ msgstr "Créer avec les écrans par défaut"
 #, python-brace-format
 msgid "Created on {date}"
 msgstr "Créé le {date}"
+
+msgid "Creator"
+msgstr "Création"
 
 #, python-brace-format
 msgid "Creator: {template_creator}"
@@ -3340,6 +3398,9 @@ msgstr "Messages d'alerte par défaut"
 msgid "Default prizes"
 msgstr "Prix par défaut"
 
+msgid "Default properties of the screens"
+msgstr "Propriétés par défaut des écrans"
+
 msgid "Default sets can't be deleted."
 msgstr "Les ensembles par défaut ne peuvent être supprimés."
 
@@ -3351,6 +3412,9 @@ msgstr "Paramètres par défaut des chronomètres"
 
 msgid "Default timers"
 msgstr "Chronomètres par défaut"
+
+msgid "Default values of the slider"
+msgstr "Valeurs par défaut du diaporama"
 
 #, python-format
 msgid "Define a rating range and how to split it. One category is created per rating band, with a single rating criterion and the default prizes below (amounts in %(currency)s). You can fine-tune them afterwards."
@@ -3471,6 +3535,9 @@ msgstr "Supprimer la règle"
 
 msgid "Delete screen"
 msgstr "Supprimer l'écran"
+
+msgid "Delete slider"
+msgstr "Supprimer le diaporama"
 
 msgid "Delete team"
 msgstr "Supprimer l'équipe"
@@ -3804,6 +3871,9 @@ msgstr "Faire glisser les joueur·euses entre les places sur les échiquiers et 
 msgid "Drag teams here"
 msgstr "Déposer les équipes ici"
 
+msgid "Drag the images to change their order."
+msgstr "Déplacer les images pour changer leur ordre."
+
 msgid "Drag the sets to order them."
 msgstr "Faites glisser les ensembles pour les ordonner."
 
@@ -3852,6 +3922,9 @@ msgstr "Dupliquer"
 #, python-format
 msgid "Duplicate event [%(event)s]"
 msgstr "Dupliquer l'évènement [%(event)s]"
+
+msgid "Duplicate slider"
+msgstr "Dupliquer le diaporama"
 
 msgid "Duplicate template"
 msgstr "Dupliquer le modèle"
@@ -4044,6 +4117,12 @@ msgstr "Chaque compétiteur prend la couleur opposée à sa ronde précédente 
 
 msgid "Each game's own period"
 msgstr "La période de chaque partie"
+
+msgid "Each image is laid on a blurred copy of itself."
+msgstr "Chaque image est posée sur une copie floutée d'elle-même."
+
+msgid "Each image is laid on its own colour, that of its edges. The single colour is used for the images it cannot be read from."
+msgstr "Chaque image est posée sur sa propre couleur, celle de ses bords. La couleur unique est utilisée pour les images dont on ne peut pas la déterminer."
 
 #, python-format
 msgid "Each is a fixed number for the whole tournament (4), or the chance each player or board has in each round (5%% or 0.05). Left blank, a random rate between 0%% and 8%% is used."
@@ -4635,6 +4714,12 @@ msgctxt "short name for Fide Master"
 msgid "FM"
 msgstr "MF"
 
+msgid "Fade"
+msgstr "Fondu"
+
+msgid "Fade and zoom"
+msgstr "Fondu avec zoom"
+
 msgid "Fake data"
 msgstr "Données fictives"
 
@@ -4689,6 +4774,10 @@ msgstr "Fidji"
 
 msgid "File"
 msgstr "Fichier"
+
+#, python-brace-format
+msgid "File [{file}] is not a valid zip archive."
+msgstr "Le fichier [{file}] n'est pas une archive zip valide."
 
 #, python-brace-format
 msgid "File has invalid suffix [{suffix}] (expected: {expected})."
@@ -4959,6 +5048,10 @@ msgstr "PP"
 
 msgid "Gabon"
 msgstr "Gabon"
+
+#, python-format
+msgid "Gallery (%(count)d)"
+msgstr "Galerie (%(count)d)"
 
 msgid "Gambia"
 msgstr "Gambie"
@@ -5378,6 +5471,9 @@ msgstr "Importer"
 
 msgid "Import TRF file"
 msgstr "Importer un fichier TRF"
+
+msgid "Import a slider"
+msgstr "Importer un diaporama"
 
 msgid "Import a template"
 msgstr "Importer un modèle"
@@ -6257,6 +6353,12 @@ msgstr "Gérer les groupes non cumulables"
 msgid "Manage the prize brackets of the tournament (1 player = 1 prize per bracket)."
 msgstr "Gérer les groupes de prix non cumulables du tournoi (1 joueur·euse = 1 prix par groupe)."
 
+msgid "Manage the sliders of all the events"
+msgstr "Gérer les diaporamas de tous les évènements"
+
+msgid "Manage the sliders, which are available for all events."
+msgstr "Gérer les diaporamas, disponibles pour tous les évènements."
+
 msgid "Manage the tags."
 msgstr "Gérer les étiquettes."
 
@@ -6570,6 +6672,9 @@ msgstr "Score minimal pour franchir le seuil Rp"
 msgid "Missing base table for {t} teams, {p} players."
 msgstr "Table de base manquante pour {t} équipes, {p} joueur·euses."
 
+msgid "Missing file"
+msgstr "Fichier introuvable"
+
 msgid "Missing men"
 msgstr "Hommes manquants"
 
@@ -6854,6 +6959,9 @@ msgstr "Nouveau modèle de chevalet"
 
 msgid "New results are in, refresh your browser"
 msgstr "De nouveaux résultats ont été enregistrés, actualisez la page"
+
+msgid "New slider"
+msgstr "Nouveau diaporama"
 
 msgid "New tag"
 msgstr "Nouvelle étiquette"
@@ -7228,6 +7336,9 @@ msgstr "Pas d'écran à ajouter."
 msgid "No screens."
 msgstr "Aucun écran."
 
+msgid "No sliders"
+msgstr "Aucun diaporama"
+
 #, python-brace-format
 msgid "No table available for {n} teams."
 msgstr "Aucune table disponible pour {n} équipes."
@@ -7311,6 +7422,9 @@ msgstr "Aucun tournoi n'a été sélectionné."
 
 msgid "No tournaments."
 msgstr "Aucun tournoi."
+
+msgid "No transition"
+msgstr "Aucune transition"
 
 msgid "No unassigned players available. Remove a player from another team first."
 msgstr "Aucun·e joueur·euse disponible. Retirez d'abord un·e joueur·euse d'une autre équipe."
@@ -7578,6 +7692,9 @@ msgstr "Nombre d'échiquiers dans chaque match d'équipe."
 msgid "Number of byes: %(byes)d (maximum: %(max_byes)d)"
 msgstr "Nombre de byes : %(byes)d (maximum : %(max_byes)d)"
 
+msgid "Number of columns:"
+msgstr "Nombre de colonnes :"
+
 #, python-format
 msgid "Number of final rounds in which byes are prohibited: %(last_rounds_no_byes)d"
 msgstr "Dernières rondes sans bye : %(last_rounds_no_byes)d"
@@ -7647,6 +7764,9 @@ msgstr "Nombre de rondes non renseigné dans le fichier, fixé à {rounds} d'apr
 #, python-brace-format
 msgid "Number of rounds set to {rounds}, the length of the round robin: the file does not give it."
 msgstr "Nombre de rondes non renseigné dans le fichier, fixé à {rounds} d'après la longueur du toutes-rondes."
+
+msgid "Number of rows:"
+msgstr "Nombre de lignes :"
 
 msgid "Number of screens"
 msgstr "Nombre d'écrans"
@@ -8740,6 +8860,9 @@ msgstr "Veuillez répondre à la question."
 msgid "Please ask your administrator to set a password."
 msgstr "Veuillez demander à votre administrateur·ice de définir un mot de passe."
 
+msgid "Please choose a background."
+msgstr "Veuillez choisir un fond."
+
 msgid "Please choose a federation"
 msgstr "Veuillez choisir une fédération"
 
@@ -8752,8 +8875,14 @@ msgstr "Veuillez choisir un réseau."
 msgid "Please choose a player."
 msgstr "Veuillez choisir un·e joueur·euse."
 
+msgid "Please choose a slider."
+msgstr "Veuillez choisir un diaporama."
+
 msgid "Please choose a tie-break."
 msgstr "Veuillez choisir un départage."
+
+msgid "Please choose a transition."
+msgstr "Veuillez choisir une transition."
 
 msgid "Please choose a valid colour."
 msgstr "Veuillez choisir une couleur valide."
@@ -9290,6 +9419,9 @@ msgstr "Ra"
 msgid "Random"
 msgstr "Aléatoire"
 
+msgid "Random order"
+msgstr "Ordre aléatoire"
+
 msgid "Random player"
 msgstr "Joueur·euse aléatoire"
 
@@ -9544,11 +9676,14 @@ msgstr "Supprimer le remplissage"
 msgid "Remove from team"
 msgstr "Retirer de l'équipe"
 
+msgid "Remove images"
+msgstr "Supprimer des images"
+
 msgid "Remove the correction"
 msgstr "Supprimer la correction"
 
 msgid "Remove the image"
-msgstr "Retirer l'image"
+msgstr "Supprimer l'image"
 
 msgid "Remove the period"
 msgstr "Supprimer la période"
@@ -10369,6 +10504,9 @@ msgstr "Écrans conçus pour ce canal :"
 msgid "Screens list"
 msgstr "Liste d'écrans"
 
+msgid "Screens of this event showing it:"
+msgstr "Écrans de cet évènement qui l'affichent :"
+
 #, python-format
 msgid "Screens of timer [%(timer)s]"
 msgstr "Écrans du chronomètre [%(timer)s]"
@@ -10429,6 +10567,9 @@ msgstr "Le score secondaire plus le Buchholz d'équipe sur le score primaire div
 
 msgid "Secondary score, used to allocate colours."
 msgstr "Score secondaire, utilisé pour l'attribution des couleurs."
+
+msgid "Seconds per image:"
+msgstr "Secondes par image :"
 
 msgid "Seconds per page:"
 msgstr "Secondes par page :"
@@ -10635,6 +10776,9 @@ msgstr "Défini par le règlement [%(name)s]."
 msgid "Set each team's affiliation from its players. A team is filled only when all its players share the chosen value; teams where it cannot be determined are left unchanged."
 msgstr "Renseigne l'affiliation de chaque équipe à partir de ses joueur·euses. Une équipe n'est renseignée que si tou·tes ses joueur·euses partagent la même valeur ; les équipes pour lesquelles elle ne peut être déterminée sont laissées inchangées."
 
+msgid "Set from the images"
+msgstr "Définir à partir des images"
+
 msgid "Set illegal moves"
 msgstr "Noter les coups illégaux"
 
@@ -10672,6 +10816,12 @@ msgstr "Paramètres"
 
 msgid "Setup assistant"
 msgstr "Assistant de création"
+
+msgid "Several columns suit portrait images on a landscape screen."
+msgstr "Plusieurs colonnes conviennent à des images en mode portrait sur un écran en mode paysage."
+
+msgid "Several rows suit landscape images on a portrait screen."
+msgstr "Plusieurs lignes conviennent à des images en mode paysage sur un écran en mode portrait."
 
 msgid "Several tournaments, one page each"
 msgstr "Plusieurs tournois, une page chacun"
@@ -10893,6 +11043,34 @@ msgstr "Taille (pt)"
 msgid "Size ({unit}): {width}x{height}"
 msgstr "Dimension ({unit}) : {width}x{height}"
 
+msgid "Slide from the right"
+msgstr "Glissement depuis la droite"
+
+msgid "Slider"
+msgstr "Diaporama"
+
+#, python-brace-format
+msgid "Slider [{id}] not found."
+msgstr "Diaporama [{id}] introuvable."
+
+#, python-brace-format
+msgid "Slider [{name}] has been deleted."
+msgstr "Le diaporama [{name}] a été supprimé."
+
+#, python-brace-format
+msgid "Slider [{name}] has been updated."
+msgstr "Le diaporama [{name}] a été modifié."
+
+msgid "Slider screens show a series of images one after the other."
+msgstr "Les écrans diaporama affichent une série d'images l'une après l'autre."
+
+#, python-format
+msgid "Slider: %(name)s"
+msgstr "Diaporama : %(name)s"
+
+msgid "Sliders"
+msgstr "Diaporamas"
+
 msgid "Slovakia"
 msgstr "Slovaquie"
 
@@ -10944,6 +11122,9 @@ msgstr "Désolé, la page que vous recherchez n’existe pas."
 
 msgid "Sorry, you are not allowed to access this page."
 msgstr "Désolé, vous n'êtes pas autorisé·e à accéder à cette page."
+
+msgid "Sort alphabetically"
+msgstr "Trier par ordre alphabétique"
 
 msgid "Sort by board number"
 msgstr "Trier par numéro d'échiquier"
@@ -11032,6 +11213,9 @@ msgstr "Découper pour la FIDE (30 jours maximum)"
 
 msgid "Split method"
 msgstr "Méthode de répartition"
+
+msgid "Sponsors"
+msgstr "Sponsors"
 
 msgid "Sri Lanka"
 msgstr "Sri Lanka"
@@ -11603,6 +11787,9 @@ msgstr "L'arbitre définit l'accélération règle par règle."
 msgid "The arbiter gives each player an initial score, typically carried over from an earlier tournament of the event."
 msgstr "L'arbitre attribue à chaque joueur·euse un score initial, généralement repris d'un tournoi précédent de l'événement."
 
+msgid "The archive does not contain a slider. Export a slider to see the expected format."
+msgstr "L'archive ne contient pas de diaporama. Exportez un diaporama pour voir le format attendu."
+
 msgid "The archive is not a valid place card template."
 msgstr "L’archive n’est pas un modèle de chevalet valide."
 
@@ -11683,6 +11870,9 @@ msgstr "Le coefficient permet de pondérer les points et les valeurs de départa
 
 msgid "The coefficient has been saved."
 msgstr "Le coefficient a été enregistré."
+
+msgid "The colour applies to all the images."
+msgstr "La couleur s'applique à toutes les images."
 
 msgid "The colour attributed to the highest ranked player at the first round."
 msgstr "La couleur attribuée au·à la joueur·euse au plus fort classement à la première ronde."
@@ -11777,6 +11967,10 @@ msgstr "Le fichier n’est pas une archive de modèle valide (fichier .zip compr
 
 msgid "The file is not in UTF-8: it was read as Windows-1252 (Latin-1)."
 msgstr "Le fichier n'est pas en UTF-8 : il a été lu en Windows-1252 (Latin-1)."
+
+#, python-brace-format
+msgid "The file of slider [{id}] cannot be read: {error}"
+msgstr "Le fichier du diaporama [{id}] ne peut pas être lu : {error}"
 
 msgid "The final report of the tournament, with the games corrected for the rating report."
 msgstr "Le rapport final du tournoi, avec les parties corrigées pour le rapport Elo."
@@ -12459,6 +12653,18 @@ msgstr "La connexion a pris trop de temps, veuillez réessayer."
 msgid "The sign-in was refused."
 msgstr "La connexion a été refusée."
 
+msgid "The slider and its images are deleted for all events."
+msgstr "Le diaporama et ses images sont supprimés pour tous les évènements."
+
+msgid "The slider of this screen was not found."
+msgstr "Le diaporama de cet écran est introuvable."
+
+msgid "The slider shown on the screen. The sliders are available for all events."
+msgstr "Le diaporama affiché à l'écran. Les diaporamas sont disponibles pour tous les évènements."
+
+msgid "The sliders are available for all events: a change shows on the screens of every event using the slider."
+msgstr "Les diaporamas sont disponibles pour tous les évènements : une modification sur un évènement apparaît sur les écrans de tous les évènements qui l'utilisent."
+
 #, python-brace-format
 msgid "The snapshot has been restored as the new event [{uniq_id}]."
 msgstr "L'instantané a été restauré comme le nouvel évènement [{uniq_id}]."
@@ -12636,11 +12842,20 @@ msgstr "Il n'y a pas d'appariement pour cette ronde (aucune ronde appariée)."
 msgid "There are no public screens available for this event."
 msgstr "Aucun écran public n’est disponible pour cet évènement."
 
+msgid "There are no sliders yet: an organiser of the event can create one."
+msgstr "Il n'y a pas encore de diaporama : un·e organisateur·ice de l'évènement peut en créer un."
+
+msgid "There are no sliders yet: create one with the Sliders button."
+msgstr "Il n'y a pas encore de diaporama : créez-en un avec le bouton Diaporamas."
+
 msgid "There needs to be at least one screen or paged screen defined for the rotator to be accessible."
 msgstr "Il doit y avoir au moins un écran ou un écran paginé défini pour que l'écran rotatif soit accessible."
 
 msgid "These decide who advances from a level knock-out match — a tied team match or a drawn individual game — applied in the order listed. They do not affect the standings, which rank by the round each participant reached."
 msgstr "Ils déterminent qui se qualifie lors d'un match de coupe à égalité — un match par équipes nul ou une partie individuelle nulle — appliqués dans l'ordre indiqué. Ils n'affectent pas le classement, établi selon le tour atteint par chaque participant·e."
+
+msgid "These images are no longer in the slider."
+msgstr "Ces images ne sont plus dans le diaporama."
 
 msgid "These lower-ranked players were released so the round could be paired."
 msgstr "Les contraintes sur ces joueur·euses de fin de classement ont été supprimées pour apparier la ronde."
@@ -13010,6 +13225,9 @@ msgstr "Cette seconde instance va se fermer."
 #, python-brace-format
 msgid "This set contains [{name}] twice in a row."
 msgstr "Cet ensemble contient [{name}] deux fois de suite."
+
+msgid "This slider has no images."
+msgstr "Ce diaporama ne contient aucune image."
 
 #, python-format
 msgid "This starts editing the pairings of round %(round)d by hand. When you are done, validate the pairings: they will be checked against the pairing engine. Until then, the next round cannot be paired."
@@ -13433,6 +13651,9 @@ msgstr "Tournois joués"
 msgid "Transfer"
 msgstr "Virement"
 
+msgid "Transition between the images:"
+msgstr "Transition entre les images :"
+
 msgid "Trinidad & Tobago"
 msgstr "Trinité-et-Tobago"
 
@@ -13495,6 +13716,10 @@ msgstr "U8-U20 / 50+ / 65+"
 #, python-brace-format
 msgid "URL [{url}] did not respond (error: [{error}])."
 msgstr "L'URL [{url}] n'a pas répondu (erreur : [{error}])."
+
+#, python-brace-format
+msgid "URL [{url}] is not that of an image."
+msgstr "L'URL [{url}] n'est pas celle d'une image."
 
 #, python-brace-format
 msgid "URL [{url}] responded code [{code}]."
@@ -14263,6 +14488,9 @@ msgctxt "team knock-out"
 msgid "Winner"
 msgstr "Vainqueur"
 
+msgid "Wipe from the right"
+msgstr "Balayage depuis la droite"
+
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr "Avec un canal, l'arbitre décide de ce qu'affichent les appareils. Un appareil suit le canal et affiche ce que l'arbitre y met depuis l'ordinateur de l'arbitre : un écran, un écran rotatif ou un menu. Autant d'appareils que voulu peuvent suivre le même canal."
 
@@ -14738,12 +14966,18 @@ msgstr "tout résultat sur l'échiquier"
 msgid "auto"
 msgstr "auto"
 
+msgid "background set from the images"
+msgstr "fond défini à partir des images"
+
 msgid "before the test of round 2"
 msgstr "avant le test de la ronde 2"
 
 #, python-brace-format
 msgid "best {num} stages"
 msgstr "{num} meilleures étapes"
+
+msgid "blurred background"
+msgstr "fond flouté"
 
 #, python-brace-format
 msgid "boards from #{first} to #{last}"
@@ -14829,6 +15063,10 @@ msgstr "bye point entier"
 msgid "game points"
 msgstr "les points de partie"
 
+#, python-format
+msgid "grid of %(rows)d × %(columns)d"
+msgstr "grille de %(rows)d × %(columns)d"
+
 msgid "half-point bye"
 msgstr "bye"
 
@@ -14840,6 +15078,9 @@ msgstr "https://thp.sharly-chess.com/fr/bien-demarrer/"
 
 msgid "in"
 msgstr "po"
+
+msgid "in random order"
+msgstr "dans un ordre aléatoire"
 
 msgctxt "incomplete team"
 msgid "incomplete"
@@ -15383,6 +15624,12 @@ msgstr[0] "{count} fédération représentée"
 msgstr[1] "{count} fédérations représentées"
 
 #, python-brace-format
+msgid "{count} file is not an image and was ignored: {names}"
+msgid_plural "{count} files are not images and were ignored: {names}"
+msgstr[0] "{count} fichier n'est pas une image et a été ignoré : {names}"
+msgstr[1] "{count} fichiers ne sont pas des images et ont été ignorés : {names}"
+
+#, python-brace-format
 msgid "{count} half-point"
 msgid_plural "{count} half-points"
 msgstr[0] "{count} demi-point"
@@ -15411,6 +15658,12 @@ msgid "{count} hour postponed by {minutes} min."
 msgid_plural "{count} hours postponed by {minutes} min."
 msgstr[0] "{count} horaire reporté de {minutes} min."
 msgstr[1] "{count} horaires reportés de {minutes} min."
+
+#, python-brace-format
+msgid "{count} image has been added."
+msgid_plural "{count} images have been added."
+msgstr[0] "{count} image a été ajoutée."
+msgstr[1] "{count} images ont été ajoutées."
 
 #, python-brace-format
 msgid "{count} name has no comma between last and first name: it is imported whole as the last name."
@@ -15560,6 +15813,12 @@ msgstr "{name} (copie {num})"
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr "{name} (copie)"
+
+#, python-brace-format
+msgid "{name} ({count} image)"
+msgid_plural "{name} ({count} images)"
+msgstr[0] "{name} ({count} image)"
+msgstr[1] "{name} ({count} images)"
 
 #, python-brace-format
 msgid "{name} and {count} other tournament"

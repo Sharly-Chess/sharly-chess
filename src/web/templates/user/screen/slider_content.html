@@ -1,0 +1,37 @@
+{% set slider = data.slider %}
+{% set settings = data.settings %}
+{% set images = [] %}
+{% set colors = [] %}
+{% if slider %}
+    {% for image in slider.shown_images %}
+        {% do images.append(
+            url_for('user-slider-image', event_uniq_id=user_event.uniq_id, screen_uniq_id=screen.uniq_id, image_id=image.id)
+            ~ '?v=' ~ slider.image_version(image)
+        ) %}
+        {% do colors.append(settings.image_background_color(image)) %}
+    {% endfor %}
+{% endif %}
+{% if images %}
+    <div
+        id="slider-screen"
+        class="screen slider-screen position-absolute bottom-0 start-0 end-0"
+        style="background-color: {{ settings.background_color }};"
+        data-slider="{{ {
+            'id': slider.id,
+            'images': images,
+            'colors': colors,
+            'blurred': settings.background.value == 'blur',
+            'delay': settings.delay,
+            'random': settings.random,
+            'rows': settings.rows,
+            'columns': settings.columns,
+            'transition': settings.transition.value,
+        } | tojson | string | forceescape }}"
+        data-testid="slider-screen"
+    ></div>
+    <script>startSlider(document.getElementById('slider-screen'));</script>
+{% else %}
+    <div class="screen slider-screen slider-screen-empty position-absolute bottom-0 start-0 end-0" data-testid="slider-screen-empty">
+        <span>{{ _('This slider has no images.') if slider else _('The slider of this screen was not found.') }}</span>
+    </div>
+{% endif %}

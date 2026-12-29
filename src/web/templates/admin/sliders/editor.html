@@ -1,0 +1,228 @@
+{#
+    The editor of a slider: its properties, saved with their button, and its
+    images, each change of which is saved at once. The images and the fields
+    that add some are sent back alone, which leaves the properties being
+    changed as they are.
+#}
+{% extends '../../common/admin_cards_container.html' %}
+{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
+
+{% block top_left_nav %}
+    {{ components.button(
+        _('Sliders'),
+        kind='plain',
+        icon='back',
+        attrs={
+            'hx-get': url_for('admin-sliders', event_uniq_id=admin_event.uniq_id),
+            'hx-target': 'body',
+            'hx-push-url': 'true',
+            'hx-indicator': '#please-wait',
+        },
+    ) }}
+    <h2 class="h4 mb-0 ms-2 text-truncate">{{ slider.name }}</h2>
+{% endblock %}
+
+{% block cards_container_cards %}
+    {{ components.note('info', _('The sliders are available for all events: a change shows on the screens of every event using the slider.')) }}
+    {% set images_attrs %}hx-target="#slider-images" hx-select="#slider-images" hx-select-oob="#slider-add" hx-swap="outerHTML" hx-indicator="#please-wait"{% endset %}
+    {# The images are shown on the background being chosen, before it is
+       saved. #}
+    <div
+        class="row g-3 slider-background-stage slider-background-{{ data.slider_background }}"
+        style="--slider-background-color: {{ data.background_color or slider.settings.background_color }};"
+    >
+        <div class="col-12 col-lg-4">
+            <form
+                hx-patch="{{ url_for('admin-slider-update', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                hx-target="body"
+                hx-indicator="#please-wait"
+                data-testid="slider-properties"
+            >
+                {{ components.section_heading(_('Properties')) }}
+                <div class="row g-3">
+                    <div class="col-12">
+                        {{ admin_macros.text_input(
+                            name='name',
+                            label=_('%(string)s:', string=_('Name')),
+                            data=data, errors=errors
+                        ) }}
+                    </div>
+                    <div class="col-12">
+                        {{ admin_macros.textarea_input(
+                            name='description',
+                            label=_('%(string)s:', string=_('Description')),
+                            data=data, errors=errors
+                        ) }}
+                    </div>
+                    <div class="col-12">
+                        {{ admin_macros.text_input(
+                            name='creator',
+                            label=_('%(string)s:', string=_('Creator')),
+                            data=data, errors=errors
+                        ) }}
+                    </div>
+                </div>
+                {{ components.section_heading(_('Default properties of the screens'), class='mt-4') }}
+                <div class="row g-3">
+                    <div class="col-12">
+                        {{ components.note('info', _('A slider screen takes these properties when it is created, and can change them afterwards.'), compact=true) }}
+                    </div>
+                    {% with setting_class='col-12' %}
+                        {% include '/admin/sliders/settings_fields.html' %}
+                    {% endwith %}
+                    <div class="col-12">
+                        {{ components.button(_('Save'), kind='primary', icon='save', type='submit') }}
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="col-12 col-lg-8">
+            <div id="slider-add" data-testid="slider-add">
+                {{ components.section_heading(_('Add images')) }}
+                {% for level, text in image_notes or [] %}
+                    {{ components.note(level, text, compact=true) }}
+                {% endfor %}
+                <div class="row g-3">
+                    <form
+                        class="col-12 col-md-6"
+                        hx-post="{{ url_for('admin-slider-images-add', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                        hx-encoding="multipart/form-data"
+                        hx-trigger="change"
+                        {{ images_attrs }}
+                    >
+                        <label class="form-label" for="slider-files">{{ _('Add images, or zip archives of images:') }}</label>
+                        <input id="slider-files" type="file" class="form-control" name="files" accept="image/*,.zip" multiple>
+                    </form>
+                    <form
+                        class="col-12 col-md-6"
+                        hx-post="{{ url_for('admin-slider-url-add', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                        {{ images_attrs }}
+                    >
+                        <label class="form-label" for="slider-url">{{ _('Add an image from a URL:') }}</label>
+                        <div class="input-group">
+                            <input
+                                id="slider-url"
+                                type="url"
+                                class="form-control{% if errors.get('url') %} is-invalid{% endif %}"
+                                name="url"
+                                value="{{ data.get('url', '') }}"
+                                placeholder="{{ _('E.g.: https://my.club.us/tournament.jpg') }}"
+                                required
+                            >
+                            {{ components.button(_('Add'), icon='add', type='submit') }}
+                        </div>
+                        {% if errors.get('url') %}
+                            <div class="invalid-feedback d-block">{{ errors['url'] }}</div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+            <div class="mt-4" id="slider-images" data-testid="slider-images">
+                {{ components.section_heading(_('Gallery (%(count)d)', count=slider.images|length)) }}
+                {% if slider.images %}
+                    {% if slider.images|length > 1 %}
+                        <p class="text-secondary small mb-2">{{ _('Drag the images to change their order.') }}</p>
+                    {% endif %}
+                    <div class="slider-images-toolbar">
+                        <label class="d-flex align-items-center gap-2">
+                            <input type="checkbox" class="form-check-input m-0" id="slider-images-select-all">
+                            {{ _('Select all') }}
+                        </label>
+                        <div id="slider-images-selection" class="screens-bulk-toolbar ms-0 d-none">
+                            <span class="screens-bulk-count"></span>
+                            {{ components.modal_button(
+                                url_for('admin-slider-images-remove-modal', event_uniq_id=admin_event.uniq_id, slider_id=slider.id),
+                                _('Delete'),
+                                kind='danger',
+                                icon='delete',
+                                size='sm',
+                                attrs={
+                                    'hx-get': none,
+                                    'hx-post': url_for('admin-slider-images-remove-modal', event_uniq_id=admin_event.uniq_id, slider_id=slider.id),
+                                    'hx-include': '#slider-images [name="selected_ids"]:checked',
+                                    'data-testid': 'slider-images-remove',
+                                },
+                            ) }}
+                        </div>
+                        {% if slider.images|length > 1 %}
+                            {{ components.button(
+                                _('Sort alphabetically'),
+                                icon='bi-sort-alpha-down',
+                                size='sm',
+                                class='ms-auto',
+                                attrs={
+                                    'hx-patch': url_for('admin-slider-images-sort', event_uniq_id=admin_event.uniq_id, slider_id=slider.id),
+                                    'hx-target': '#slider-images',
+                                    'hx-select': '#slider-images',
+                                    'hx-select-oob': '#slider-add',
+                                    'hx-swap': 'outerHTML',
+                                    'hx-indicator': '#please-wait',
+                                    'data-testid': 'slider-images-sort',
+                                },
+                            ) }}
+                        {% endif %}
+                    </div>
+                    <form
+                        class="slider-editor-images sortable"
+                        hx-patch="{{ url_for('admin-slider-images-reorder', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                        hx-trigger="end"
+                        {{ images_attrs }}
+                    >
+                        {% for image in slider.images %}
+                            {% set missing = slider.is_missing(image) %}
+                            <div class="slider-editor-image{% if missing %} slider-editor-image-missing{% endif %}" data-testid="slider-image">
+                                <input type="hidden" name="image_ids" value="{{ image.id }}">
+                                <div class="slider-editor-image-frame">
+                                    {% if missing %}
+                                        {% call components.icon_text('warning', icon_class='text-warning') %}{{ _('Missing file') }}{% endcall %}
+                                    {% else %}
+                                        {{ slider_components.slide(slider, image, alt=image.file) }}
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center gap-1 p-1">
+                                    <input
+                                        type="checkbox"
+                                        class="form-check-input m-0 flex-shrink-0"
+                                        name="selected_ids"
+                                        value="{{ image.id }}"
+                                        aria-label="{{ _('Select %(name)s', name=image.file) }}"
+                                    >
+                                    <span class="text-truncate small flex-grow-1" title="{{ image.file }}">{{ image.file }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </form>
+                    <script>
+                        (() => {
+                            const images = document.getElementById('slider-images');
+                            const boxes = Array.from(images.querySelectorAll('[name="selected_ids"]'));
+                            const all = document.getElementById('slider-images-select-all');
+                            const selection = document.getElementById('slider-images-selection');
+                            const countLabels = {
+                                one: {{ ngettext('%(num)s image selected', '%(num)s images selected', 1, num='{num}')|tojson }},
+                                other: {{ ngettext('%(num)s image selected', '%(num)s images selected', 2, num='{num}')|tojson }},
+                            };
+                            const update = () => {
+                                const checked = boxes.filter((box) => box.checked).length;
+                                all.checked = checked === boxes.length;
+                                all.indeterminate = checked > 0 && checked < boxes.length;
+                                selection.classList.toggle('d-none', !checked);
+                                selection.querySelector('.screens-bulk-count').textContent =
+                                    (checked === 1 ? countLabels.one : countLabels.other).replace('{num}', checked);
+                            };
+                            all.addEventListener('change', () => {
+                                boxes.forEach((box) => { box.checked = all.checked; });
+                                update();
+                            });
+                            boxes.forEach((box) => box.addEventListener('change', update));
+                            // The browser may have kept boxes checked.
+                            update();
+                        })();
+                    </script>
+                {% else %}
+                    {% call components.empty_state(_('This slider has no images.')) %}{% endcall %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

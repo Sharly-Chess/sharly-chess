@@ -866,6 +866,84 @@
     --blurred-image-radius: .25rem;
 }
 
+/* The sliders: their library, and the images of the one being edited. */
+.slider-library {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 1rem;
+}
+.slider-library-preview {
+    display: flex;
+    gap: .25rem;
+    height: 6rem;
+    padding: .25rem;
+    border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+    background-color: var(--slider-background-color, transparent);
+    overflow: hidden;
+}
+.slider-library-description {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+/* An image on the background of its slider, both set by an element around
+   it. */
+.slider-slide-preview {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    background-color: var(--slider-background-color, transparent);
+    overflow: hidden;
+}
+.slider-slide-preview img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.slider-slide-preview img.slider-slide-preview-blur {
+    display: none;
+    object-fit: cover;
+    transform: scale(1.1);
+    filter: blur(.25rem);
+}
+.slider-background-images .slider-slide-preview {
+    background-color: var(--slider-image-color, var(--slider-background-color, transparent));
+}
+.slider-background-blur .slider-slide-preview img.slider-slide-preview-blur {
+    display: block;
+}
+.slider-images-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    min-height: 2rem;
+    margin-bottom: .5rem;
+}
+.slider-editor-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: .75rem;
+}
+.slider-editor-image {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+    overflow: hidden;
+    cursor: grab;
+}
+.slider-editor-image-missing {
+    border-color: var(--bs-warning);
+}
+.slider-editor-image-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+}
+
 .screen-color-swatch {
     display: inline-block;
     width: .875rem;

@@ -10,6 +10,13 @@ from common.i18n import _
 from common.logger import get_logger
 from data.screens.live_layout import live_key, live_layout, live_value
 from data.screens.screen_set import ScreenSet, format_range
+from data.screens.slider import (
+    Slider,
+    SliderBackground,
+    SliderLibrary,
+    SliderSettings,
+    SliderTransition,
+)
 from data.screens.timer import Timer
 from plugins.utils import PluginData
 from utils.css import css_string
@@ -349,8 +356,8 @@ class Screen:
     @property
     def allowed_in_rotators(self) -> bool:
         """Whether the screen can go through a rotator: not while someone may
-        be using it."""
-        return not self.accepts_input
+        be using it, nor when it goes through images at its own pace."""
+        return not self.accepts_input and self.screen_type.allowed_in_rotators
 
     @property
     def input_exit_button(self) -> bool:
@@ -375,6 +382,35 @@ class Screen:
         if self.family is None:
             raise RuntimeError('Family reference unexpectedly None')
         return self.family.last_update
+
+    @cached_property
+    def slider(self) -> Slider | None:
+        """The slider shown by a slider screen, ``None`` when it does not
+        exist on this computer."""
+        return (
+            SliderLibrary.find(self.stored_screen.slider_id)
+            if self.stored_screen
+            else None
+        )
+
+    @property
+    def slider_settings(self) -> SliderSettings:
+        """How a slider screen shows the images of its slider."""
+        stored = self.stored_screen
+        assert stored is not None
+        return SliderSettings(
+            delay=self._live('slider_delay', stored.slider_delay),
+            random=self._live('slider_random', stored.slider_random),
+            rows=self._live('slider_rows', stored.slider_rows),
+            columns=self._live('slider_columns', stored.slider_columns),
+            background=SliderBackground(
+                self._live('slider_background', stored.slider_background)
+            ),
+            background_color=self.background_color,
+            transition=SliderTransition(
+                self._live('slider_transition', stored.slider_transition)
+            ),
+        )
 
     @property
     def background_image(self) -> str:
@@ -409,6 +445,8 @@ class Screen:
         if self.stored_screen:
             color = self._live('background_color', self.stored_screen.background_color)
             if color:
+                return color
+            if color := self.screen_type.default_background_color:
                 return color
         return self.event.background_color
 
