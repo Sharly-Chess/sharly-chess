@@ -95,12 +95,18 @@
     top: calc(-1 * var(--sc-modal-body-padding-top, 1rem));
 }
 
-.error-cell {
-    border: 2px solid rgba(var(--bs-danger-rgb));
+/* Drawn inside the cell, over the row background of the table: a border
+   would shift the content and lose its bottom to the row borders. */
+.table td.error-cell {
+    box-shadow:
+        inset 0 0 0 2px rgb(var(--bs-danger-rgb)),
+        inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)));
 }
 
-.warning-cell {
-    border: 2px solid rgba(var(--bs-warning-rgb));
+.table td.warning-cell {
+    box-shadow:
+        inset 0 0 0 2px rgb(var(--bs-warning-rgb)),
+        inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)));
 }
 
 .provisional-badge {
