@@ -1,7 +1,9 @@
 import asyncio
 import math
 import re
+from pathlib import PureWindowsPath
 from typing import Annotated, Any
+from urllib.parse import unquote, urlsplit
 
 import requests
 import validators
@@ -44,6 +46,7 @@ from data.screens.manager import ScreenTypeManager
 from data.screens.screen_types import (
     ColumnTogglesScreenType,
     ImageScreenType,
+    PdfScreenType,
     PlayersScreenType,
     RankingScreenType,
     ResultsScreenType,
@@ -51,6 +54,7 @@ from data.screens.screen_types import (
     ScreenType,
     SliderScreenType,
 )
+from data.screens.pdf import MAX_PDF_BYTES, PdfDocument, PdfError, parse_pages
 from data.screens.slider import SliderLibrary, SliderSettings, SliderTransition
 from utils import Utils
 from utils.enum import (
@@ -220,7 +224,13 @@ class ScreenAdminRenderer(BaseEventAdminController):
     ) -> dict[str, Any]:
         """The sliders to choose from for a slider screen, with the one it
         shows if it does not exist (any more) on this computer, and the ways
-        to show their images."""
+        to show their images, which are those of the pages of a PDF screen."""
+        if isinstance(screen_type, PdfScreenType):
+            return {
+                'slider_settings_class': SliderSettings,
+                'slider_transition_options': SliderTransition.options(),
+                'pdf_max_bytes': MAX_PDF_BYTES,
+            }
         if not isinstance(screen_type, SliderScreenType):
             return {}
         sliders = SliderLibrary.sliders()
@@ -259,6 +269,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
                 'timer_id',
                 'background_blurred',
                 *SLIDER_LIVE_FIELDS,
+                'pdf_pages',
             )
             if field in values
         }
@@ -899,6 +910,15 @@ class ScreenAdminController(ScreenAdminRenderer):
                         type_values['background_color'] = (
                             previous_screen.background_color
                         )
+                if isinstance(screen_type, PdfScreenType):
+                    type_values |= cls._read_pdf_values(
+                        data,
+                        errors,
+                        type_values.get('pdf_pages'),
+                        web_context.admin_screen.stored_screen
+                        if web_context.admin_screen
+                        else None,
+                    )
                 field = 'message_text'
                 message_default = WebContext.form_data_to_bool(
                     data, field + '_checkbox'
@@ -958,6 +978,79 @@ class ScreenAdminController(ScreenAdminRenderer):
             init_set_tournament_ids=init_set_tournament_ids,
             **type_values,
         )
+
+    @classmethod
+    def _read_pdf_values(
+        cls,
+        data: dict[str, str],
+        errors: dict[str, str],
+        pages: str | None,
+        previous_screen: StoredScreen | None,
+    ) -> dict[str, Any]:
+        """The document given by the form *data* of a PDF screen, uploaded or
+        downloaded from a URL, or that of *previous_screen* when none is."""
+        field = 'pdf_url'
+        url = (data.get(field) or '').strip()
+        upload = data.get('pdf_upload') or ''
+        content: bytes | None
+        try:
+            if upload:
+                content = inline_image_data(upload)
+                name = data.get('pdf_upload_name') or ''
+            elif url:
+                content = cls._download_pdf(url)
+                name = unquote(urlsplit(url).path)
+            elif previous_screen and previous_screen.pdf_data:
+                content = previous_screen.pdf_data
+                name = previous_screen.pdf_name or ''
+            else:
+                raise PdfError(_('Please enter a URL or upload a PDF document.'))
+            if not content:
+                raise PdfError(_('This file is not a PDF document.'))
+            if len(content) > MAX_PDF_BYTES:
+                raise PdfError(_('The PDF document is too large (max 2 MB).'))
+            page_count = PdfDocument(content).page_count
+        except PdfError as error:
+            errors[field] = str(error)
+            return {}
+        if 'pdf_pages' not in errors and any(
+            (last or first) > page_count for first, last in parse_pages(pages)
+        ):
+            errors['pdf_pages'] = ngettext(
+                'The document only has {count} page.',
+                'The document only has {count} pages.',
+                page_count,
+            ).format(count=page_count)
+        # Only the last part of a path is kept, whichever way it is written.
+        return {
+            'pdf_data': content,
+            'pdf_name': PureWindowsPath(name).name[-100:] or 'document.pdf',
+        }
+
+    @staticmethod
+    def _download_pdf(url: str) -> bytes:
+        """Raises a ``PdfError`` when the URL does not answer."""
+        if not url.lower().startswith(('http://', 'https://')) or not validators.url(
+            url
+        ):
+            raise PdfError(
+                _('Invalid URL [{background_image}].').format(background_image=url)
+            )
+        try:
+            response = get_remote_file(url)
+        except requests.RequestException as error:
+            raise PdfError(
+                _('URL [{url}] did not respond (error: [{error}]).').format(
+                    url=url, error=str(error)
+                )
+            ) from error
+        if response.status_code != 200:
+            raise PdfError(
+                _('URL [{url}] responded code [{code}].').format(
+                    url=url, code=response.status_code
+                )
+            )
+        return response.content
 
     @staticmethod
     def _read_screen_set_form_data(
@@ -1606,7 +1699,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                 if color and not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
                     errors['background_color'] = 'invalid colour'
                 values['background_color'] = color or None
-        if isinstance(screen_type, SliderScreenType):
+        if isinstance(screen_type, (SliderScreenType, PdfScreenType)):
             values |= {
                 field: value
                 for field, value in screen_type.read_settings(
@@ -1691,6 +1784,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                     | 'slider_columns'
                     | 'slider_background'
                     | 'slider_transition'
+                    | 'pdf_pages'
                 ):
                     form_values[field] = '' if value is None else str(value)
                 case 'ranking_min_points' | 'ranking_max_points':

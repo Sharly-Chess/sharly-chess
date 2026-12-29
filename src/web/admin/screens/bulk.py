@@ -17,6 +17,10 @@ PER_ITEM_FIELDS: frozenset[str] = frozenset(
         'background_color_checkbox',
         'background_blurred',
         'slider_id',
+        'pdf_url',
+        'pdf_upload',
+        'pdf_upload_name',
+        'pdf_pages',
     }
 )
 

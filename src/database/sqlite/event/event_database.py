@@ -3289,6 +3289,9 @@ class EventDatabase(MigrationDatabase):
             slider_columns=row['slider_columns'],
             slider_background=row['slider_background'],
             slider_transition=row['slider_transition'],
+            pdf_data=row['pdf_data'],
+            pdf_name=row['pdf_name'],
+            pdf_pages=row['pdf_pages'],
             message_default=cls.load_bool_from_database_field(row['message_default']),
             message_text=row['message_text'],
             plugin_data=cls.load_json_from_database_field(row['plugin_data'], {}),
@@ -3340,11 +3343,16 @@ class EventDatabase(MigrationDatabase):
             ),
         )
 
-    def _get_stored_screen_background_image(self, screen_id: int) -> str | None:
+    def _get_stored_screen_files(
+        self, screen_id: int
+    ) -> tuple[str | None, bytes | None]:
+        """The image and the PDF document stored with a screen."""
         self.execute(
-            'SELECT `background_image` FROM `screen` WHERE `id` = ?', (screen_id,)
+            'SELECT `background_image`, `pdf_data` FROM `screen` WHERE `id` = ?',
+            (screen_id,),
         )
-        return self.fetchone().get('background_image')
+        row = self.fetchone()
+        return row.get('background_image'), row.get('pdf_data')
 
     def _write_stored_screen(
         self,
@@ -3353,14 +3361,15 @@ class EventDatabase(MigrationDatabase):
         background_image = (
             stored_screen.background_image if stored_screen.type == 'image' else None
         )
-        previous_background_image = (
-            self._get_stored_screen_background_image(stored_screen.id)
+        pdf_data = stored_screen.pdf_data if stored_screen.type == 'pdf' else None
+        previous_files = (
+            self._get_stored_screen_files(stored_screen.id)
             if stored_screen.id is not None
-            else None
+            else (None, None)
         )
-        if background_image != previous_background_image:
-            # An uploaded image weighs up to 2 MB, which the file keeps once
-            # the image is replaced or removed.
+        if (background_image, pdf_data) != previous_files:
+            # An uploaded image or document weighs up to 2 MB, which the file
+            # keeps once it is replaced or removed.
             self.vacuum_after_commit()
         fields: list[str] = [
             'uniq_id',
@@ -3401,6 +3410,9 @@ class EventDatabase(MigrationDatabase):
             'slider_columns',
             'slider_background',
             'slider_transition',
+            'pdf_data',
+            'pdf_name',
+            'pdf_pages',
             'message_default',
             'message_text',
             'plugin_data',
@@ -3467,7 +3479,7 @@ class EventDatabase(MigrationDatabase):
             stored_screen.championship_category_id,
             background_image,
             stored_screen.background_color
-            if stored_screen.type in ('image', 'slider')
+            if stored_screen.type in ('image', 'slider', 'pdf')
             else None,
             stored_screen.background_blurred
             if stored_screen.type == 'image'
@@ -3479,6 +3491,9 @@ class EventDatabase(MigrationDatabase):
             stored_screen.slider_columns,
             stored_screen.slider_background,
             stored_screen.slider_transition,
+            pdf_data,
+            stored_screen.pdf_name if stored_screen.type == 'pdf' else None,
+            stored_screen.pdf_pages if stored_screen.type == 'pdf' else None,
             stored_screen.message_default,
             stored_screen.message_text,
             self.dump_to_json_database_field(stored_screen.plugin_data, {}),
@@ -3527,7 +3542,7 @@ class EventDatabase(MigrationDatabase):
         )
 
     def delete_stored_screen(self, screen_id: int) -> None:
-        if self._get_stored_screen_background_image(screen_id):
+        if any(self._get_stored_screen_files(screen_id)):
             self.vacuum_after_commit()
         self.execute('DELETE FROM `screen` WHERE `id` = ?;', (screen_id,))
 

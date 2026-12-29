@@ -1,0 +1,79 @@
+{{ components.section_heading(_('Content')) }}
+{% set _current = admin_screen.stored_screen.pdf_name if admin_screen else none %}
+{% set _uploaded = data.get('pdf_upload') %}
+<div class="row gy-2 gx-3">
+    <div class="col-12">
+        {# The document is not sent with the form of a screen that has one: it
+           is kept unless another is given. #}
+        <div class="mb-2 text-break{% if not (_uploaded or _current) %} d-none{% endif %}" id="pdf-current">
+            {% call components.icon_text('bi-file-earmark-pdf') %}<span id="pdf-current-name">{{ data.get('pdf_upload_name') if _uploaded else (_current or '') }}</span>{% endcall %}
+        </div>
+        <label class="form-label" for="pdf-file">
+            {{ _('Upload another PDF document (stored with the event, max 2 MB):') if _current
+               else _('Upload a PDF document (stored with the event, max 2 MB):') }}
+        </label>
+        <input type="file" class="form-control" id="pdf-file" accept="application/pdf,.pdf">
+        <div class="invalid-feedback" id="pdf-file-error"></div>
+        <input type="hidden" name="pdf_upload" id="pdf-upload" value="{{ _uploaded or '' }}">
+        <input type="hidden" name="pdf_upload_name" id="pdf-upload-name" value="{{ data.get('pdf_upload_name', '') }}">
+    </div>
+    <div class="col-12">
+        {{ admin_macros.text_input(
+            name='pdf_url',
+            label=_('Or download a PDF document from a URL:'),
+            placeholder=_('E.g.: https://my.club.us/rules.pdf'),
+            tooltip_text=_('The document is downloaded once, when the screen is saved, and stored with the event.'),
+            data=data, errors=errors
+        ) }}
+    </div>
+</div>
+<script>
+    (() => {
+        const file = document.getElementById('pdf-file');
+        const error = document.getElementById('pdf-file-error');
+        const upload = document.getElementById('pdf-upload');
+        const uploadName = document.getElementById('pdf-upload-name');
+        const url = file.closest('form').querySelector('[name="pdf_url"]');
+        const current = document.getElementById('pdf-current');
+        const currentName = document.getElementById('pdf-current-name');
+        const storedName = {{ (_current or '')|tojson }};
+        const show = (message) => {
+            error.textContent = message;
+            file.classList.toggle('is-invalid', Boolean(message));
+        };
+        const setUpload = (content, name) => {
+            upload.value = content;
+            uploadName.value = name;
+            currentName.textContent = name || storedName;
+            current.classList.toggle('d-none', !currentName.textContent);
+        };
+        file.addEventListener('change', () => {
+            const chosen = file.files[0];
+            show('');
+            if (!chosen) {
+                setUpload('', '');
+                return;
+            }
+            if (chosen.size > {{ pdf_max_bytes }}) {
+                file.value = '';
+                setUpload('', '');
+                show({{ _('The PDF document is too large (max 2 MB).')|tojson }});
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                // The document comes from one source only.
+                url.value = '';
+                setUpload(reader.result, chosen.name);
+            };
+            reader.readAsDataURL(chosen);
+        });
+        url.addEventListener('input', () => {
+            if (url.value.trim() && upload.value) {
+                file.value = '';
+                show('');
+                setUpload('', '');
+            }
+        });
+    })();
+</script>

@@ -1,0 +1,62 @@
+{#- The fields of the PDF screens at the top of the Layout section of their
+    modals, inside its row: the pages shown, and how. -#}
+<div class="col-12">
+    {{ components.note('info', _('In a rotator, only the first page is shown.'), compact=true) }}
+</div>
+<div class="col-12 col-md-6">
+    {{ admin_macros.text_input(
+        name='pdf_pages',
+        label=_('Pages to show:'),
+        placeholder=_('All the pages'),
+        tooltip_text=_('The numbers of the pages, in the order they are shown. E.g.: 1-3, 5. -3 stands for the first three pages, and 2- for page 2 to the last one.'),
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12 col-md-6">
+    {{ admin_macros.number_input(
+        name='slider_delay',
+        label=_('Seconds per page:'),
+        placeholder=slider_settings_class.DEFAULT_DELAY,
+        min=slider_settings_class.MIN_DELAY,
+        max=slider_settings_class.MAX_DELAY,
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12 col-md-6">
+    {{ admin_macros.number_input(
+        name='slider_rows',
+        label=_('Number of rows:'),
+        placeholder=1,
+        min=1,
+        max=slider_settings_class.MAX_CELLS,
+        tooltip_text=_('Several rows suit landscape pages on a portrait screen.'),
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12 col-md-6">
+    {{ admin_macros.number_input(
+        name='slider_columns',
+        label=_('Number of columns:'),
+        placeholder=1,
+        min=1,
+        max=slider_settings_class.MAX_CELLS,
+        tooltip_text=_('Several columns suit portrait pages on a landscape screen.'),
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12 col-md-6">
+    {{ admin_macros.select_input(
+        name='slider_transition',
+        label=_('Transition between the pages:'),
+        select_options=slider_transition_options,
+        search_disabled=true,
+        data=data, errors=errors
+    ) }}
+</div>
+<div class="col-12 col-md-6">
+    {{ admin_macros.color_input(
+        name='background_color',
+        label=_('%(string)s:', string=_('Background colour')),
+        data=data, errors=errors
+    ) }}
+</div>

@@ -41,6 +41,10 @@ msgid "%(delay)d s per image"
 msgstr "%(delay)d s par image"
 
 #, python-format
+msgid "%(delay)d s per page"
+msgstr "%(delay)d s par page"
+
+#, python-format
 msgid "%(first)s - %(last)s"
 msgstr "%(first)s à %(last)s"
 
@@ -1286,6 +1290,9 @@ msgstr "Toutes les catégories ne peuvent être imprimées que pour les lauréat
 
 msgid "All the dependant objects will also be deleted:"
 msgstr "Tous les objets dépendants seront également supprimés :"
+
+msgid "All the pages"
+msgstr "Toutes les pages"
 
 msgid "All the players"
 msgstr "Tou·tes les joueur·euses"
@@ -3802,6 +3809,10 @@ msgstr "Le document [{document}] a été généré dans un autre onglet."
 msgid "Document:"
 msgstr "Document :"
 
+#, python-format
+msgid "Document: %(name)s"
+msgstr "Document : %(name)s"
+
 msgid "Documentation"
 msgstr "Documentation"
 
@@ -4071,6 +4082,9 @@ msgstr "Ex. : Jeunes"
 
 msgid "E.g.: appeal on board 12, result confirmed after hearing both players"
 msgstr "Ex. : réclamation sur l'échiquier 12, résultat confirmé après avoir entendu les deux joueur·euses"
+
+msgid "E.g.: https://my.club.us/rules.pdf"
+msgstr "Ex. : https://mon.club.fr/reglement.pdf"
 
 msgid "E.g.: https://my.club.us/tournament.jpg"
 msgstr "Ex. : https://mon.club.fr/affiche.jpg"
@@ -5530,6 +5544,9 @@ msgstr "Impossible d'attribuer un nombre de rondes inférieur à la dernière ro
 msgid "In FIDE mode, the prohibited pairings are announced before the first round and cannot change once it is paired."
 msgstr "En mode FIDE, les appariements interdits sont annoncés avant la première ronde et ne peuvent plus changer une fois celle-ci appariée."
 
+msgid "In a rotator, only the first page is shown."
+msgstr "Dans un écran rotatif, seule la première page est affichée."
+
 msgid "In alphabetical order, for the players to find their board."
 msgstr "Par ordre alphabétique, pour que les joueur·euses trouvent facilement leur échiquier."
 
@@ -5780,6 +5797,9 @@ msgstr "Mél [{mail}] non valide."
 
 msgid "Invalid name"
 msgstr "Nom invalide"
+
+msgid "Invalid pages (expected format: 1-3, 5, 8-)."
+msgstr "Pages non valides (format attendu : 1-3, 5, 8-)."
 
 msgid "Invalid password."
 msgstr "Mot de passe invalide."
@@ -7993,6 +8013,9 @@ msgstr "Facultatif, ex. : Opens A à D"
 msgid "Optional: pre-configure the tournament for an official rule set (federation cup, etc.)."
 msgstr "Facultatif : pré-configurer le tournois pour un jeu de règles officielles (coupe de la fédération...)."
 
+msgid "Or download a PDF document from a URL:"
+msgstr "Ou télécharger un document PDF depuis une URL :"
+
 msgid "Or start from the schedule of a tournament:"
 msgstr "Ou initialiser à partir du calendrier d'un tournoi :"
 
@@ -8122,6 +8145,9 @@ msgstr "RÉUSSITE"
 msgid "PDF"
 msgstr "PDF"
 
+msgid "PDF screens show the pages of a PDF document one after the other."
+msgstr "Les écrans PDF affichent les pages d'un document PDF l'une après l'autre."
+
 msgid "PGN (all rounds)"
 msgstr "PGN (toutes les rondes)"
 
@@ -8193,6 +8219,9 @@ msgstr "Pages"
 
 msgid "Pages can be selected manually (via a clickable menu) or set to scroll automatically."
 msgstr "Les pages peuvent être choisies manuellement (grâce à un menu cliquable) ou défiler automatiquement."
+
+msgid "Pages to show:"
+msgstr "Pages à afficher :"
 
 msgid "Paid"
 msgstr "Payé"
@@ -8926,6 +8955,9 @@ msgstr "Veuillez choisir les tournois."
 
 msgid "Please consider contacting support, or installing the new version manually."
 msgstr "Considérez contacter le support, ou installer la nouvelle version manuellement."
+
+msgid "Please enter a URL or upload a PDF document."
+msgstr "Veuillez indiquer une URL ou téléverser un document PDF."
 
 msgid "Please enter a category name."
 msgstr "Veuillez saisir un nom de catégorie."
@@ -10820,8 +10852,14 @@ msgstr "Assistant de création"
 msgid "Several columns suit portrait images on a landscape screen."
 msgstr "Plusieurs colonnes conviennent à des images en mode portrait sur un écran en mode paysage."
 
+msgid "Several columns suit portrait pages on a landscape screen."
+msgstr "Plusieurs colonnes conviennent à des pages en mode portrait sur un écran en mode paysage."
+
 msgid "Several rows suit landscape images on a portrait screen."
 msgstr "Plusieurs lignes conviennent à des images en mode paysage sur un écran en mode portrait."
+
+msgid "Several rows suit landscape pages on a portrait screen."
+msgstr "Plusieurs lignes conviennent à des pages en mode paysage sur un écran en mode portrait."
 
 msgid "Several tournaments, one page each"
 msgstr "Plusieurs tournois, une page chacun"
@@ -11750,6 +11788,9 @@ msgstr "Les codes FRS sont attribués par le serveur de classement FIDE (FIDE Ra
 msgid "The General ranking includes all players and is always available. Create categories to add filtered rankings; players must match every criterion in a category."
 msgstr "Le classement général inclut tou·tes les joueur·euses et est toujours disponible. Créez des catégories pour ajouter des classements filtrés ; les joueur·euses doivent satisfaire tous les critères d'une catégorie."
 
+msgid "The PDF document is too large (max 2 MB)."
+msgstr "Le document PDF est trop volumineux (2 Mo maximum)."
+
 msgid "The PDF file could not be generated."
 msgstr "Le fichier PDF n'a pas pu être généré."
 
@@ -11925,6 +11966,15 @@ msgstr "Les appareils qui projettent actuellement l'écran se mettent à jour au
 
 msgid "The director is the person in charge of the event."
 msgstr "Le·la directeur·ice est la personne responsable de l’événement."
+
+msgid "The document is downloaded once, when the screen is saved, and stored with the event."
+msgstr "Le document est téléchargé une seule fois, à l'enregistrement de l'écran, et stocké avec l'évènement."
+
+#, python-brace-format
+msgid "The document only has {count} page."
+msgid_plural "The document only has {count} pages."
+msgstr[0] "Le document n'a que {count} page."
+msgstr[1] "Le document n'a que {count} pages."
 
 msgid "The end of the range must not precede its start."
 msgstr "La fin de la plage ne doit pas précéder son début."
@@ -12247,6 +12297,9 @@ msgstr "Le numéro du·de la dernier·e joueur·euse."
 
 msgid "The number of the last team to select."
 msgstr "Le numéro de la dernière équipe à sélectionner."
+
+msgid "The numbers of the pages, in the order they are shown. E.g.: 1-3, 5. -3 stands for the first three pages, and 2- for page 2 to the last one."
+msgstr "Les numéros des pages, dans l'ordre où elles sont affichées. Ex. : 1-3, 5. -3 désigne les pages de la première à la 3e, et 2- celles de la page 2 à la fin."
 
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
 msgstr "L'organisation à laquelle l'équipe appartient (par exemple un club, une ligue ou une école). Les affiliations peuvent être utilisées par les règles d'appariement pour éviter d'apparier des équipes liées."
@@ -12896,6 +12949,12 @@ msgstr "Troisième place"
 msgid "Third-place playoff"
 msgstr "Match pour la troisième place"
 
+msgid "This PDF document has no page."
+msgstr "Ce document PDF n'a aucune page."
+
+msgid "This PDF document is protected by a password."
+msgstr "Ce document PDF est protégé par un mot de passe."
+
 msgid "This account can not be deleted."
 msgstr "Ce compte ne peut pas être supprimé."
 
@@ -13044,6 +13103,9 @@ msgstr "Ce fichier est au format {version}. Il sera complété comme suit :"
 msgid "This file is incorrectly formatted, the extension has most likely been changed."
 msgstr "Ce fichier n'est pas formaté correctement, son extension a probablement été modifiée."
 
+msgid "This file is not a PDF document."
+msgstr "Ce fichier n'est pas un document PDF."
+
 msgid "This file is not an image: choose a JPEG, PNG, GIF, WebP or SVG file."
 msgstr "Ce fichier n'est pas une image : choisissez un fichier JPEG, PNG, GIF, WebP ou SVG."
 
@@ -13076,6 +13138,9 @@ msgstr "Ce menu est vide."
 
 msgid "This name is already used."
 msgstr "Ce nom est déjà utilisé."
+
+msgid "This page cannot be shown."
+msgstr "Cette page ne peut pas être affichée."
 
 msgid "This paged screen is private (not visible by the spectators)."
 msgstr "Cet écran paginé est privé (non visible par les spectateur·ices)."
@@ -13206,6 +13271,9 @@ msgstr "Cet écran ne peut pas être paginé : il affiche des numéros de table
 
 msgid "This screen cannot show this tournament."
 msgstr "Cet écran ne peut pas afficher ce tournoi."
+
+msgid "This screen has no page to show."
+msgstr "Cet écran n'a aucune page à afficher."
 
 msgid "This screen is private (not visible by the spectators)."
 msgstr "Cet écran est privé (non visible des spectateur·ices)."
@@ -13654,6 +13722,9 @@ msgstr "Virement"
 msgid "Transition between the images:"
 msgstr "Transition entre les images :"
 
+msgid "Transition between the pages:"
+msgstr "Transition entre les pages :"
+
 msgid "Trinidad & Tobago"
 msgstr "Trinité-et-Tobago"
 
@@ -14052,6 +14123,12 @@ msgstr "Mise à jour des listes : %(lists)s. La vérification est relancée une
 
 msgid "Updating the players only updates their information, not their ratings."
 msgstr "La mise à jour des joueur·euses ne met à jour que leurs informations, pas leurs classements."
+
+msgid "Upload a PDF document (stored with the event, max 2 MB):"
+msgstr "Téléverser un document PDF (stocké avec l'évènement, 2 Mo maximum) :"
+
+msgid "Upload another PDF document (stored with the event, max 2 MB):"
+msgstr "Téléverser un autre document PDF (stocké avec l'évènement, 2 Mo maximum) :"
 
 msgid "Upload image"
 msgstr "Téléverser une image"

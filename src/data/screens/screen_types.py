@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, override, cast
 
 from common.i18n import _, ngettext
@@ -16,6 +17,7 @@ from data.wizard import (
 )
 from common.sharly_chess_config import SharlyChessConfig
 from data.screens.live_layout import live_key, live_value
+from data.screens.pdf import parse_pages
 from data.screens.slider import (
     SliderBackground,
     SliderLibrary,
@@ -4051,6 +4053,173 @@ class SliderScreenType(ScreenType):
         assert screen.stored_screen is not None
         last_update = SliderLibrary.last_update(screen.stored_screen.slider_id)
         return last_update is not None and last_update > since
+
+    @override
+    def depends_on_tournament(self, screen: Screen, tournament: Tournament) -> bool:
+        return False
+
+    @override
+    def relates_to_tournament(self, screen: Screen, tournament: Tournament) -> bool:
+        return False
+
+
+class PdfScreenType(ScreenType):
+    """Shows the pages of a PDF document the way a slider shows its images,
+    with the same settings but the random order and the background."""
+
+    #: The settings shared with the slider screens.
+    SETTINGS_FIELDS: tuple[str, ...] = (
+        'slider_delay',
+        'slider_rows',
+        'slider_columns',
+        'slider_transition',
+        'background_color',
+    )
+
+    @staticmethod
+    def static_id() -> str:
+        return 'pdf'
+
+    @staticmethod
+    def static_name() -> str:
+        return _('PDF')
+
+    @property
+    def icon_str(self) -> str:
+        return 'bi-file-earmark-pdf'
+
+    @property
+    @override
+    def font_size_adjustable(self) -> bool:
+        # The text of a document has its own size.
+        return False
+
+    @property
+    def tooltip_text(self) -> str:
+        return _('PDF screens show the pages of a PDF document one after the other.')
+
+    @override
+    def read_form_data(
+        self, data: dict[str, str], errors: dict[str, str], event: Event
+    ) -> dict:
+        # The document itself is read by the controller, as it may have to be
+        # downloaded.
+        return self.read_settings(data, errors)
+
+    @classmethod
+    def read_settings(
+        cls, data: dict[str, str], errors: dict[str, str]
+    ) -> dict[str, Any]:
+        """How the form *data* of a PDF screen has the pages shown."""
+        from web.controllers.base_controller import WebContext
+
+        settings = SliderScreenType.read_settings(data, errors)
+        values = {
+            field: settings[field] for field in cls.SETTINGS_FIELDS if field in settings
+        }
+        field = 'pdf_pages'
+        values[field] = WebContext.form_data_to_str(data, field)
+        try:
+            parse_pages(values[field])
+        except ValueError:
+            errors[field] = _('Invalid pages (expected format: 1-3, 5, 8-).')
+        return values
+
+    @override
+    def default_form_data(self, screen: Screen) -> dict:
+        assert screen.stored_screen is not None
+        settings = screen.slider_settings.fields
+        return {field: settings[field] for field in self.SETTINGS_FIELDS} | {
+            'pdf_pages': screen.stored_screen.pdf_pages
+        }
+
+    @override
+    def create_form_data(self, event: Event) -> dict:
+        settings = SliderSettings().fields
+        return {field: settings[field] for field in self.SETTINGS_FIELDS}
+
+    @override
+    def default_screen_name(self, screen: Screen) -> str:
+        name = screen.stored_screen.pdf_name if screen.stored_screen else None
+        return Path(name).stem if name else self.name
+
+    @property
+    @override
+    def families_allowed(self) -> bool:
+        return False
+
+    @property
+    @override
+    def default_background_color(self) -> str | None:
+        return SliderSettings.DEFAULT_BACKGROUND_COLOR
+
+    @property
+    @override
+    def shows_fake_data(self) -> bool:
+        return False
+
+    @property
+    @override
+    def content_template(self) -> str | None:
+        return '/user/screen/pdf_content.html'
+
+    @override
+    def content_context(self, screen: Screen) -> dict:
+        return {
+            'document': screen.pdf_document,
+            'pages': screen.pdf_pages,
+            'settings': screen.slider_settings,
+        }
+
+    @property
+    @override
+    def form_template(self) -> str | None:
+        return '/admin/screens/forms/pdf_form.html'
+
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/pdf_layout_form.html'
+
+    @property
+    @override
+    def multiple_edit_form_template(self) -> str | None:
+        # The document of each screen is its own.
+        return None
+
+    @property
+    @override
+    def has_config_fields(self) -> bool:
+        return False
+
+    @property
+    @override
+    def card_config_template(self) -> str | None:
+        return None
+
+    @property
+    @override
+    def shows_copyright(self) -> bool:
+        return False
+
+    @property
+    @override
+    def card_detail_template(self) -> str | None:
+        return '/admin/screens/cards/pdf_card.html'
+
+    @override
+    def card_context(self, screen: Screen) -> dict:
+        assert screen.stored_screen is not None
+        return {
+            'name': screen.stored_screen.pdf_name,
+            'document': screen.pdf_document,
+            'pages': screen.pdf_pages,
+            'settings': screen.slider_settings,
+        }
+
+    @override
+    def refresh_needed(self, screen: Screen, since: datetime) -> bool:
+        return False
 
     @override
     def depends_on_tournament(self, screen: Screen, tournament: Tournament) -> bool:

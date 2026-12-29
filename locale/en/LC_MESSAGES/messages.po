@@ -41,6 +41,10 @@ msgid "%(delay)d s per image"
 msgstr ""
 
 #, python-format
+msgid "%(delay)d s per page"
+msgstr "%(delay)d s per page"
+
+#, python-format
 msgid "%(first)s - %(last)s"
 msgstr ""
 
@@ -1286,6 +1290,9 @@ msgstr ""
 
 msgid "All the dependant objects will also be deleted:"
 msgstr ""
+
+msgid "All the pages"
+msgstr "All the pages"
 
 msgid "All the players"
 msgstr ""
@@ -3802,6 +3809,10 @@ msgstr ""
 msgid "Document:"
 msgstr ""
 
+#, python-format
+msgid "Document: %(name)s"
+msgstr "Document: %(name)s"
+
 msgid "Documentation"
 msgstr ""
 
@@ -4071,6 +4082,9 @@ msgstr ""
 
 msgid "E.g.: appeal on board 12, result confirmed after hearing both players"
 msgstr ""
+
+msgid "E.g.: https://my.club.us/rules.pdf"
+msgstr "E.g.: https://my.club.us/rules.pdf"
 
 msgid "E.g.: https://my.club.us/tournament.jpg"
 msgstr ""
@@ -5530,6 +5544,9 @@ msgstr ""
 msgid "In FIDE mode, the prohibited pairings are announced before the first round and cannot change once it is paired."
 msgstr ""
 
+msgid "In a rotator, only the first page is shown."
+msgstr "In a rotator, only the first page is shown."
+
 msgid "In alphabetical order, for the players to find their board."
 msgstr ""
 
@@ -5780,6 +5797,9 @@ msgstr ""
 
 msgid "Invalid name"
 msgstr ""
+
+msgid "Invalid pages (expected format: 1-3, 5, 8-)."
+msgstr "Invalid pages (expected format: 1-3, 5, 8-)."
 
 msgid "Invalid password."
 msgstr ""
@@ -7991,6 +8011,9 @@ msgstr ""
 msgid "Optional: pre-configure the tournament for an official rule set (federation cup, etc.)."
 msgstr ""
 
+msgid "Or download a PDF document from a URL:"
+msgstr "Or download a PDF document from a URL:"
+
 msgid "Or start from the schedule of a tournament:"
 msgstr ""
 
@@ -8120,6 +8143,9 @@ msgstr ""
 msgid "PDF"
 msgstr ""
 
+msgid "PDF screens show the pages of a PDF document one after the other."
+msgstr "PDF screens show the pages of a PDF document one after the other."
+
 msgid "PGN (all rounds)"
 msgstr ""
 
@@ -8191,6 +8217,9 @@ msgstr ""
 
 msgid "Pages can be selected manually (via a clickable menu) or set to scroll automatically."
 msgstr ""
+
+msgid "Pages to show:"
+msgstr "Pages to show:"
 
 msgid "Paid"
 msgstr ""
@@ -8924,6 +8953,9 @@ msgstr ""
 
 msgid "Please consider contacting support, or installing the new version manually."
 msgstr ""
+
+msgid "Please enter a URL or upload a PDF document."
+msgstr "Please enter a URL or upload a PDF document."
 
 msgid "Please enter a category name."
 msgstr ""
@@ -10818,8 +10850,14 @@ msgstr ""
 msgid "Several columns suit portrait images on a landscape screen."
 msgstr ""
 
+msgid "Several columns suit portrait pages on a landscape screen."
+msgstr "Several columns suit portrait pages on a landscape screen."
+
 msgid "Several rows suit landscape images on a portrait screen."
 msgstr ""
+
+msgid "Several rows suit landscape pages on a portrait screen."
+msgstr "Several rows suit landscape pages on a portrait screen."
 
 msgid "Several tournaments, one page each"
 msgstr ""
@@ -11748,6 +11786,9 @@ msgstr ""
 msgid "The General ranking includes all players and is always available. Create categories to add filtered rankings; players must match every criterion in a category."
 msgstr ""
 
+msgid "The PDF document is too large (max 2 MB)."
+msgstr "The PDF document is too large (max 2 MB)."
+
 msgid "The PDF file could not be generated."
 msgstr ""
 
@@ -11923,6 +11964,15 @@ msgstr ""
 
 msgid "The director is the person in charge of the event."
 msgstr ""
+
+msgid "The document is downloaded once, when the screen is saved, and stored with the event."
+msgstr "The document is downloaded once, when the screen is saved, and stored with the event."
+
+#, python-brace-format
+msgid "The document only has {count} page."
+msgid_plural "The document only has {count} pages."
+msgstr[0] "The document only has {count} page."
+msgstr[1] "The document only has {count} pages."
 
 msgid "The end of the range must not precede its start."
 msgstr ""
@@ -12245,6 +12295,9 @@ msgstr ""
 
 msgid "The number of the last team to select."
 msgstr ""
+
+msgid "The numbers of the pages, in the order they are shown. E.g.: 1-3, 5. -3 stands for the first three pages, and 2- for page 2 to the last one."
+msgstr "The numbers of the pages, in the order they are shown. E.g.: 1-3, 5. -3 stands for the first three pages, and 2- for page 2 to the last one."
 
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
 msgstr ""
@@ -12894,6 +12947,12 @@ msgstr ""
 msgid "Third-place playoff"
 msgstr ""
 
+msgid "This PDF document has no page."
+msgstr "This PDF document has no page."
+
+msgid "This PDF document is protected by a password."
+msgstr "This PDF document is protected by a password."
+
 msgid "This account can not be deleted."
 msgstr ""
 
@@ -13042,6 +13101,9 @@ msgstr ""
 msgid "This file is incorrectly formatted, the extension has most likely been changed."
 msgstr ""
 
+msgid "This file is not a PDF document."
+msgstr "This file is not a PDF document."
+
 msgid "This file is not an image: choose a JPEG, PNG, GIF, WebP or SVG file."
 msgstr ""
 
@@ -13074,6 +13136,9 @@ msgstr ""
 
 msgid "This name is already used."
 msgstr ""
+
+msgid "This page cannot be shown."
+msgstr "This page cannot be shown."
 
 msgid "This paged screen is private (not visible by the spectators)."
 msgstr ""
@@ -13204,6 +13269,9 @@ msgstr ""
 
 msgid "This screen cannot show this tournament."
 msgstr ""
+
+msgid "This screen has no page to show."
+msgstr "This screen has no page to show."
 
 msgid "This screen is private (not visible by the spectators)."
 msgstr ""
@@ -13652,6 +13720,9 @@ msgstr ""
 msgid "Transition between the images:"
 msgstr ""
 
+msgid "Transition between the pages:"
+msgstr "Transition between the pages:"
+
 msgid "Trinidad & Tobago"
 msgstr ""
 
@@ -14050,6 +14121,12 @@ msgstr ""
 
 msgid "Updating the players only updates their information, not their ratings."
 msgstr ""
+
+msgid "Upload a PDF document (stored with the event, max 2 MB):"
+msgstr "Upload a PDF document (stored with the event, max 2 MB):"
+
+msgid "Upload another PDF document (stored with the event, max 2 MB):"
+msgstr "Upload another PDF document (stored with the event, max 2 MB):"
 
 msgid "Upload image"
 msgstr ""

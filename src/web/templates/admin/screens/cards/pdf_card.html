@@ -1,0 +1,19 @@
+<div class="{% if not screen.timer %}text-secondary{% endif %}">
+    {% call components.icon_text('bi-clock-fill') %}{% if screen.timer %}{{ _('Timer: %(timer_uniq_id)s', timer_uniq_id=screen.timer.name) }}{% else %}<span class="fst-italic">{{ _('Timer: none') }}</span>{% endif %}{% endcall %}
+</div>
+{% if data.pages %}
+    <div class="text-break">{{ _('Document: %(name)s', name=data.name) }}</div>
+    <div class="text-secondary">
+        {{ ngettext('%(num)d page', '%(num)d pages', data.pages|length) }}
+        · {{ _('%(delay)d s per page', delay=data.settings.delay) }}
+        {% if data.settings.rows * data.settings.columns > 1 %}· {{ _('grid of %(rows)d × %(columns)d', rows=data.settings.rows, columns=data.settings.columns) }}{% endif %}
+    </div>
+    <div>
+        <div
+            class="screen-image-thumbnail mt-1"
+            style="background-color: {{ data.settings.background_color }}; --screen-image: url('{{ url_for('user-pdf-page', event_uniq_id=admin_event.uniq_id, screen_uniq_id=screen.uniq_id, page=data.pages[0]) }}?v={{ data.document.version }}');"
+        ></div>
+    </div>
+{% else %}
+    {{ components.note('warning', _('This screen has no page to show.'), compact=true) }}
+{% endif %}

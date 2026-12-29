@@ -523,6 +523,9 @@ class StoredScreen:
     slider_columns: int = 1
     slider_background: str = 'color'
     slider_transition: str = 'fade'
+    pdf_data: bytes | None = None
+    pdf_name: str | None = None
+    pdf_pages: str | None = None
     results_tournament_ids: list[int] = field(default_factory=list[int])
     ranking_crosstable: bool = False
     ranking_round: int | None = None

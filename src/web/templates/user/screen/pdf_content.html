@@ -1,0 +1,36 @@
+{#- The pages of a PDF document, shown by the script of the sliders. A rotator
+    has its own pace: it only shows the first one. -#}
+{% set document = data.document %}
+{% set settings = data.settings %}
+{% set pages = data.pages[:1] if is_rotator else data.pages %}
+{% set images = [] %}
+{% for page in pages %}
+    {% do images.append(
+        url_for('user-pdf-page', event_uniq_id=user_event.uniq_id, screen_uniq_id=screen.uniq_id, page=page)
+        ~ '?v=' ~ document.version
+    ) %}
+{% endfor %}
+{% if images %}
+    <div
+        id="slider-screen"
+        class="screen slider-screen position-absolute bottom-0 start-0 end-0"
+        style="background-color: {{ settings.background_color }};"
+        data-slider="{{ {
+            'id': 'pdf ' ~ screen.uniq_id ~ ' ' ~ document.version,
+            'images': images,
+            'colors': [settings.background_color] * images|length,
+            'blurred': false,
+            'delay': settings.delay,
+            'random': false,
+            'rows': 1 if is_rotator else settings.rows,
+            'columns': 1 if is_rotator else settings.columns,
+            'transition': settings.transition.value,
+        } | tojson | string | forceescape }}"
+        data-testid="pdf-screen"
+    ></div>
+    <script>startSlider(document.getElementById('slider-screen'));</script>
+{% else %}
+    <div class="screen slider-screen slider-screen-empty position-absolute bottom-0 start-0 end-0" data-testid="pdf-screen-empty">
+        <span>{{ _('This screen has no page to show.') }}</span>
+    </div>
+{% endif %}

@@ -1,7 +1,7 @@
 {#- The heading of the layout of the edit modal of a screen or of a
     multi-screen, with the switch of its live update on its right: while it
     is on, the devices that show the screen show the layout (with the fields
-    of the slider, players, results and ranking screens) and the alert message of the
+    of the slider, PDF, players, results and ranking screens) and the alert message of the
     modal at once, without them being stored, and the controls shown on the
     screens change the fields of the modal (see
     data.screens.live_layout). Needs `live_update`, given by the controller
@@ -51,12 +51,12 @@
             'players_opponent_format', 'results_limit', 'results_max_age',
             'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
             'slider_delay', 'slider_random', 'slider_rows', 'slider_columns', 'slider_background',
-            'slider_transition',
+            'slider_transition', 'pdf_pages',
         ];
         // The fields typed in, sent after a pause.
         const TYPED_FIELDS = [
             'message_text', 'results_limit', 'results_max_age', 'ranking_min_points',
-            'ranking_max_points', 'slider_delay', 'slider_rows', 'slider_columns',
+            'ranking_max_points', 'slider_delay', 'slider_rows', 'slider_columns', 'pdf_pages',
         ];
         // The checkboxes of the columns of the ranking screens, sent with
         // their marker.
@@ -81,7 +81,7 @@
             for (const name of [
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
                 'ranking_min_points', 'ranking_max_points', 'slider_delay',
-                'slider_rows', 'slider_columns', 'slider_transition',
+                'slider_rows', 'slider_columns', 'slider_transition', 'pdf_pages',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
@@ -206,7 +206,7 @@
             }
             for (const name of [
                 'results_limit', 'results_max_age', 'ranking_min_points',
-                'ranking_max_points', 'slider_delay', 'slider_rows', 'slider_columns',
+                'ranking_max_points', 'slider_delay', 'slider_rows', 'slider_columns', 'pdf_pages',
             ]) {
                 if (name in values && field(name)) {
                     field(name).value = values[name] ?? '';

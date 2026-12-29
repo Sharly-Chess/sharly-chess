@@ -9,6 +9,7 @@ from common.background import inline_image_url
 from common.i18n import _
 from common.logger import get_logger
 from data.screens.live_layout import live_key, live_layout, live_value
+from data.screens.pdf import PdfDocument, PdfError, shown_pages
 from data.screens.screen_set import ScreenSet, format_range
 from data.screens.slider import (
     Slider,
@@ -395,7 +396,8 @@ class Screen:
 
     @property
     def slider_settings(self) -> SliderSettings:
-        """How a slider screen shows the images of its slider."""
+        """How a slider screen shows the images of its slider, or a PDF screen
+        the pages of its document."""
         stored = self.stored_screen
         assert stored is not None
         return SliderSettings(
@@ -411,6 +413,26 @@ class Screen:
                 self._live('slider_transition', stored.slider_transition)
             ),
         )
+
+    @cached_property
+    def pdf_document(self) -> PdfDocument | None:
+        """The document shown by a PDF screen."""
+        data = self.stored_screen.pdf_data if self.stored_screen else None
+        return PdfDocument(data) if data else None
+
+    @property
+    def pdf_pages(self) -> list[int]:
+        """The pages that a PDF screen shows, none when its document cannot be
+        read."""
+        if self.stored_screen is None or self.pdf_document is None:
+            return []
+        try:
+            return shown_pages(
+                self._live('pdf_pages', self.stored_screen.pdf_pages),
+                self.pdf_document.page_count,
+            )
+        except PdfError, ValueError:
+            return []
 
     @property
     def background_image(self) -> str:
