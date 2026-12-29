@@ -1,0 +1,88 @@
+"""The slider screens, as the devices show them."""
+
+from io import BytesIO
+
+import pytest
+from PIL import Image
+from playwright.sync_api import APIRequestContext, Page
+
+from tests.test_config import ScreenType, TestUtils
+
+EVENT_ID = 'event-test-slider-screens'
+SLIDER_ID = 'Test-slider-screens'
+IMAGES = 5
+
+
+def png(colour: int) -> bytes:
+    buffer = BytesIO()
+    Image.new('RGB', (8, 6), (colour, 0, 0)).save(buffer, 'PNG')
+    return buffer.getvalue()
+
+
+@pytest.fixture
+def screen(api_request_context: APIRequestContext):
+    api = api_request_context
+    TestUtils.create_event(
+        EVENT_ID, via_api_request_context=api, overrides={'public': True}
+    )
+    api.post(f'/slider-create/{EVENT_ID}', form={'name': SLIDER_ID})
+    for index in range(IMAGES):
+        added = api.post(
+            f'/slider-images-add/{EVENT_ID}/{SLIDER_ID}',
+            multipart={
+                'files': {
+                    'name': f'{index}.png',
+                    'mimeType': 'image/png',
+                    'buffer': png(index * 40),
+                }
+            },
+        )
+        assert added.ok
+    yield TestUtils.create_screen(
+        api,
+        EVENT_ID,
+        'Slider',
+        ScreenType.SLIDER,
+        {
+            'slider_id': SLIDER_ID,
+            'slider_delay': '1',
+            'slider_rows': '1',
+            'slider_columns': '1',
+            'slider_background': 'color',
+            'slider_transition': 'none',
+            'background_color': '#000000',
+            'public': True,
+        },
+    )
+    api.delete(f'/slider-delete/{EVENT_ID}/{SLIDER_ID}')
+    TestUtils.delete_event(EVENT_ID, via_api_request_context=api)
+
+
+@pytest.mark.e2e
+def test_no_image_is_skipped_when_the_screen_is_drawn_again(
+    api_request_context: APIRequestContext, lan_page: Page, screen
+):
+    lan_page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
+    lan_page.wait_for_selector('.slider-cell')
+    lan_page.evaluate("""() => {
+        window.shownImages = [];
+        const images = JSON.parse(
+            document.getElementById('slider-screen').dataset.slider
+        ).images;
+        setInterval(() => {
+            const cell = document.querySelector('.slider-cell');
+            const image = cell ? images.indexOf(cell.dataset.image) : -1;
+            if (image >= 0 && image !== window.shownImages.at(-1)) {
+                window.shownImages.push(image);
+            }
+        }, 20);
+    }""")
+    # Any change of the event draws its screens again.
+    for index in range(3):
+        TestUtils.create_screen(
+            api_request_context, EVENT_ID, f'Other {index}', ScreenType.RESULTS
+        )
+        lan_page.wait_for_timeout(1200)
+    lan_page.wait_for_function('window.shownImages.length > 5')
+    shown = lan_page.evaluate('window.shownImages')
+    assert shown == [(shown[0] + step) % IMAGES for step in range(len(shown))]

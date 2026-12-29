@@ -27,22 +27,26 @@ class SliderSequence {
         return this.images.filter((image) => !this.failed.has(image));
     }
 
-    /* The next image, other than those of `excluded`, null when there is
-       none. */
-    next(excluded = []) {
-        const candidates = this.usable.filter((image) => !excluded.includes(image));
+    /* The image to show after those of `chosen`, which are to be shown at the
+       same time, null when there is none. It only counts as shown once told to
+       `show`: the screen may be drawn again before. */
+    next(chosen = []) {
+        const candidates = this.usable.filter((image) => !chosen.includes(image));
         if (!candidates.length) {
             return null;
         }
-        const image = this.random
-            ? this.draw(candidates) : this.following(candidates);
-        this.history.push(image);
-        this.history = this.history.slice(-Math.max(1, this.images.length));
-        return image;
+        const history = [...this.history, ...chosen];
+        return this.random
+            ? this.draw(candidates, history) : this.following(candidates, history);
     }
 
-    following(candidates) {
-        const last = this.images.indexOf(this.history.at(-1));
+    /* Tells the images shown. */
+    show(images) {
+        this.history = [...this.history, ...images].slice(-Math.max(1, this.images.length));
+    }
+
+    following(candidates, history) {
+        const last = this.images.indexOf(history.at(-1));
         for (let step = 1; step <= this.images.length; step++) {
             const image = this.images[(last + step) % this.images.length];
             if (candidates.includes(image)) {
@@ -52,15 +56,15 @@ class SliderSequence {
         return candidates[0];
     }
 
-    draw(candidates) {
-        const recent = this.gap ? this.history.slice(-this.gap) : [];
+    draw(candidates, history) {
+        const recent = this.gap ? history.slice(-this.gap) : [];
         const allowed = candidates.filter((image) => !recent.includes(image));
         if (allowed.length) {
             return allowed[Math.floor(Math.random() * allowed.length)];
         }
         // The one shown the longest ago.
         return candidates.reduce((oldest, image) => (
-            this.history.lastIndexOf(image) < this.history.lastIndexOf(oldest)
+            history.lastIndexOf(image) < history.lastIndexOf(oldest)
                 ? image : oldest
         ));
     }
@@ -163,7 +167,13 @@ function drawSliderImages(element, images, settings, transition = null) {
     if (frames.leave) {
         previous.animate(frames.leave, options);
     }
-    layer.animate(frames.enter, options).onfinish = () => previous.remove();
+    const animation = layer.animate(frames.enter, options);
+    animation.onfinish = () => {
+        previous.remove();
+        // An animation kept by its images would keep all the previous ones.
+        animation.onfinish = null;
+        animation.cancel();
+    };
 }
 
 /* Keeps a slider below the bar of its menu, which may take several lines. */
@@ -229,6 +239,7 @@ function startSlider(element) {
             }
             if (next.length) {
                 drawSliderImages(element, next, settings, transition);
+                state.sequence.show(next.map(({url}) => url));
                 state.shown = next;
             }
             state.shownAt = performance.now();
