@@ -165,3 +165,67 @@ def test_only_players_with_a_licence_number_are_expected_to_be_found() -> None:
     data_source = _FakeFfeDataSource([])
     assert data_source._expects_match(_stored_player(licence_number='Z81841'))
     assert not data_source._expects_match(_stored_player(fide_id=123))
+
+
+def test_players_of_the_french_federation_are_expected_by_any_national_id() -> None:
+    stored_player = _stored_player(licence_number='241145555')
+    stored_player.federation = 'FRA'
+    assert _FakeFfeDataSource([])._expects_match(stored_player)
+
+
+def test_players_of_other_federations_are_only_expected_by_a_licence_number() -> None:
+    stored_player = _stored_player(licence_number='241145555')
+    stored_player.federation = 'FID'
+    assert not _FakeFfeDataSource([])._expects_match(stored_player)
+    stored_player.national_id = 'Z81840'
+    assert _FakeFfeDataSource([])._expects_match(stored_player)
+
+
+def _warning(
+    stored_player: StoredPlayer,
+    match: StoredPlayer | None = None,
+    federation: str = 'FRA',
+) -> bool:
+    stored_player.federation = federation
+    player = cast(
+        Player,
+        SimpleNamespace(
+            stored_player=stored_player,
+            date_of_birth=stored_player.date_of_birth,
+            year_of_birth=stored_player.year_of_birth,
+            national_id=stored_player.national_id,
+            national_source=stored_player.national_source,
+        ),
+    )
+    return bool(_FakeFfeDataSource([]).player_warnings(player, match))
+
+
+def test_licensed_player_without_a_date_of_birth_is_warned() -> None:
+    assert _warning(
+        _stored_player(licence_number='Z81840', date_of_birth=None, year_of_birth=1990)
+    )
+
+
+def test_player_with_an_ffe_identifier_without_a_date_of_birth_is_warned() -> None:
+    assert _warning(
+        _stored_player(licence_number='12345', date_of_birth=None, year_of_birth=1990)
+    )
+
+
+def test_player_given_a_date_of_birth_by_the_update_is_not_warned() -> None:
+    assert not _warning(
+        _stored_player(licence_number='Z81840', date_of_birth=None, year_of_birth=1990),
+        _stored_player(licence_number='Z81840'),
+    )
+
+
+def test_players_with_a_date_of_birth_or_no_ffe_identifier_are_not_warned() -> None:
+    assert not _warning(_stored_player(licence_number='Z81840'))
+    assert not _warning(_stored_player(date_of_birth=None, year_of_birth=1990))
+
+
+def test_players_of_other_federations_are_not_warned() -> None:
+    assert not _warning(
+        _stored_player(licence_number='Z81840', date_of_birth=None, year_of_birth=1990),
+        federation='ESP',
+    )

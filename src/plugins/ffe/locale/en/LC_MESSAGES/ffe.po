@@ -728,6 +728,12 @@ msgstr ""
 msgid "The FFE closes this registration once its period has been sent to FIDE: ask Erick Mouret to reopen it, so that the results of the whole tournament can go on being published here."
 msgstr ""
 
+msgid "The FFE requires a full date of birth for the players of the French federation with an identifier: only the year of birth of this player is known."
+msgstr ""
+
+msgid "The FFE requires a full date of birth for the players of the French federation with an identifier: the date of birth of this player is unknown."
+msgstr ""
+
 #, python-brace-format
 msgid "The PAPI format does not support {rounds} rounds (maximum: {max})."
 msgstr ""

@@ -733,6 +733,12 @@ msgstr "L'identifiant FFE est un entier positif."
 msgid "The FFE closes this registration once its period has been sent to FIDE: ask Erick Mouret to reopen it, so that the results of the whole tournament can go on being published here."
 msgstr "La FFE ferme cette homologation une fois sa période envoyée à la FIDE : demandez à Erick Mouret de la rouvrir, afin de pouvoir continuer à y publier les résultats du tournoi entier."
 
+msgid "The FFE requires a full date of birth for the players of the French federation with an identifier: only the year of birth of this player is known."
+msgstr "La FFE exige une date de naissance complète pour les joueur·euses de la fédération française ayant un identifiant : seule l'année de naissance de ce·tte joueur·euse est connue."
+
+msgid "The FFE requires a full date of birth for the players of the French federation with an identifier: the date of birth of this player is unknown."
+msgstr "La FFE exige une date de naissance complète pour les joueur·euses de la fédération française ayant un identifiant : la date de naissance de ce·tte joueur·euse est inconnue."
+
 #, python-brace-format
 msgid "The PAPI format does not support {rounds} rounds (maximum: {max})."
 msgstr "Le format PAPI ne supporte pas {rounds} rounds (maximum : {max})."

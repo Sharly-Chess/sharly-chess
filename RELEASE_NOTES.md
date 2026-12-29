@@ -41,6 +41,7 @@
 - The "Update" button of the ratings update is disabled when the ratings of all the players are up to date, unless a coefficient (K) changes (5.3.9)
 - "Delete unpaired players", in the actions menu of a tournament, lists the players to be deleted and asks for a confirmation before deleting them (5.3.8)
 - The players exported in CSV format are read correctly when the file is opened in a spreadsheet such as _Excel_: the accented letters were garbled ("Domloupéen" became "DomloupÃ©en"), the file now starting with a byte order mark as the journal export does (5.3.8)
+- In the players update and import windows, the red frame of a cell in error is drawn whole, where the border of the row hid its bottom (5.3.10)
 
 ## Pairings
 
@@ -127,6 +128,9 @@
 - Importing a Papi file whose name holds accents no longer writes a "UnicodeDecodeError" to the console on Windows (5.3.8)
 - A tournament can be exported to Papi and uploaded to the _FFE_ website when players have something else than a licence number as their licence number, such as "Francaise" typed at registration: the conversion failed when two of these values started with the same six characters. They are now left out, the player being given without a licence (5.3.8)
 - A tournament can no longer be exported to Papi nor uploaded to the _FFE_ website while players with a licence number have no full date of birth, as the players registered on _Sharly-Chess.com_, who only give their year of birth: the file gave them the 1st of January of that year, and the _FFE_ rejects the files with wrong dates of birth. The players are to be updated from the _FFE_ database first (Category field), which a banner of the players tab offers as long as such players remain; the players without a licence number are still given with their year of birth (5.3.9)
+- The banner of the players tab offering to update the licensed players without a full date of birth updates them from the online _FFE_ database, rather than from the installed copy, which misses some players; the installed copy is still used when the online database cannot be reached: the update found nothing for them, and their date of birth stayed unknown (5.3.10)
+- Updating the players from the _FFE_ database no longer shows as not found a player of another federation whose national ID is not an _FFE_ licence number, such as a player left with no federation and an ID from another country (5.3.10)
+- The players update window from the _FFE_ database frames in red the category of the players of the French federation with an _FFE_ licence number or identifier who are left without a full date of birth, the update not giving them one, and always lists them (5.3.10)
 
 ## _French School Competitions_
 
