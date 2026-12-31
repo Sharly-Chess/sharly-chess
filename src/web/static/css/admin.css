@@ -920,13 +920,29 @@
     position: sticky;
     top: 5rem;
 }
+.slider-preview-screen,
+.slider-preview-countdown {
+    width: min(100%, 65vh * (var(--slider-format)));
+    margin-inline: auto;
+}
 .slider-preview-screen {
     position: relative;
-    width: min(100%, 65vh * (var(--slider-format)));
     aspect-ratio: var(--slider-format);
-    margin-inline: auto;
     border: 1px solid var(--bs-border-color);
     overflow: hidden;
+}
+/* The time left before the next images. */
+.slider-preview-countdown {
+    height: 6px;
+    margin-top: .25rem;
+    border-radius: 3px;
+    background-color: var(--bs-border-color);
+    overflow: hidden;
+}
+.slider-preview-countdown > div {
+    height: 100%;
+    background-color: var(--bs-primary);
+    transform-origin: left;
 }
 .slider-preview-screen .slider-cell {
     padding: 3%;

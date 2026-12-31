@@ -81,6 +81,8 @@ function newSliderState() {
         timeout: null,
         // Tells the images being loaded for a slider since replaced.
         run: 0,
+        // The bar showing the time left before the next images, if any.
+        countdown: null,
     };
 }
 const sliderScreen = newSliderState();
@@ -181,6 +183,23 @@ function drawSliderImages(element, images, settings, transition = null) {
     };
 }
 
+/* Empties the bar of `state`, if any, until the next images are shown. */
+function drawSliderCountdown(state, delay, turns) {
+    const bar = state.countdown;
+    if (!bar) {
+        return;
+    }
+    bar.getAnimations().forEach((animation) => animation.cancel());
+    bar.parentElement.classList.toggle('invisible', !turns);
+    if (turns) {
+        const duration = delay * 1000;
+        const animation = bar.animate(
+            [{transform: 'none'}, {transform: 'scaleX(0)'}], {duration, fill: 'forwards'},
+        );
+        animation.currentTime = Math.min(duration, performance.now() - state.shownAt);
+    }
+}
+
 /* Keeps a slider below the bar of its menu, which may take several lines. */
 function placeSliderBelowMenu(element) {
     const bar = document.querySelector('#top-nav-wrapper.with-menu');
@@ -234,6 +253,10 @@ function playSlider(element, settings, state) {
     } else {
         state.shown = [];
     }
+    const countDown = () => drawSliderCountdown(
+        state, delay, state.shown.length > 0 && images.length > count,
+    );
+    countDown();
     const turn = async () => {
         const next = await loadNextSliderImages(state.sequence, count);
         if (!running()) {
@@ -251,6 +274,7 @@ function playSlider(element, settings, state) {
                 state.shown = next;
             }
             state.shownAt = performance.now();
+            countDown();
             if (next.length && images.length <= count) {
                 // All the images are shown: there is nothing to turn to.
                 return;
@@ -284,6 +308,7 @@ function previewSlider() {
         const {value, min, max} = field;
         return value && value >= Number(min) && value <= Number(max) ? Math.floor(value) : otherwise;
     };
+    sliderPreview.countdown = stage.querySelector('.slider-preview-countdown > div');
     let transition = null;
     const play = () => {
         const fields = form.elements;
@@ -309,7 +334,7 @@ function previewSlider() {
     };
     const show = () => {
         sessionStorage.setItem('slider-format', format.value);
-        screen.style.setProperty('--slider-format', format.value);
+        stage.querySelector('.slider-preview').style.setProperty('--slider-format', format.value);
     };
     const chosen = sessionStorage.getItem('slider-format');
     if (Array.from(format.options).some((option) => option.value === chosen)) {

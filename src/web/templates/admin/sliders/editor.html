@@ -92,6 +92,7 @@
                 <div id="slider-preview-images" data-slider="{{ slider_components.preview(slider)|trim }}">
                     {% if slider.shown_images %}
                         <div class="slider-preview-screen" data-testid="slider-preview-screen"></div>
+                        <div class="slider-preview-countdown invisible" aria-hidden="true" data-testid="slider-preview-countdown"><div></div></div>
                         <script>previewSlider();</script>
                     {% else %}
                         {% call components.empty_state(_('This slider has no images.')) %}{% endcall %}

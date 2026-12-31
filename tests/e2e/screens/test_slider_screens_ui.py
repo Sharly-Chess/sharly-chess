@@ -95,6 +95,12 @@ def test_the_editor_previews_the_fields(page: Page):
     preview = page.get_by_test_id('slider-preview-screen')
     cells = preview.locator('.slider-layer:last-child .slider-cell')
     expect(cells).to_have_count(1)
+    # The time left is shown while there are other images to come.
+    countdown = page.get_by_test_id('slider-preview-countdown')
+    expect(countdown).to_be_visible()
+    page.fill('[name="slider_rows"]', str(IMAGES))
+    expect(cells).to_have_count(IMAGES)
+    expect(countdown).to_be_hidden()
     page.fill('[name="slider_rows"]', '3')
     expect(cells).to_have_count(3)
     page.evaluate("$('[name=slider_format]').val('9/16').trigger('change')")
