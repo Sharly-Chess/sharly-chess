@@ -15,6 +15,7 @@
 - The application refuses the requests a web page of another site sends to it from the browser of the administrator (5.3.8)
 - On Windows, the file of an update is compared with the published one before it is installed (5.3.8)
 - The version and copyright line is written to the console as soon as the language is known, before the application window is created (5.3.8)
+- On narrow windows, the menu of the administration no longer shows a scrollbar when all its entries fit (5.3.10)
 
 ## Events
 
