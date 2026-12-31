@@ -208,8 +208,13 @@ class InputUserController(BaseScreenUserController):
         web_context.require_input(results=False)
         tournament = web_context.tournament
         player = web_context.tournament_player
-        tournament.check_in_player(player, not player.check_in)
-        PlayerAdminController.publish_new_checkin(channels, tournament, [player.id])
+        # A check-in sent again, after a wait for the server or from a screen
+        # that had not caught up, finds the player already as asked: there is
+        # nothing to change.
+        shown = RequestUtils.get_shown_value(request)
+        if shown is None or bool(shown) == player.check_in:
+            tournament.check_in_player(player, not player.check_in)
+            PlayerAdminController.publish_new_checkin(channels, tournament, [player.id])
         SessionLastCheckInUpdated(request).set(
             LastPlayerUpdated(
                 tournament_id=tournament.id,
@@ -256,11 +261,14 @@ class InputUserController(BaseScreenUserController):
         web_context.require_input(results=False)
         tournament = web_context.tournament
         team = web_context.team
-        with EventDatabase(tournament.event.uniq_id, True) as database:
-            team.set_check_in(not team.check_in, database)
-        PlayerAdminController.publish_new_checkin(
-            channels, tournament, [player.id for player in team.players]
-        )
+        # As for a player: a check-in sent again finds the team already as asked.
+        shown = RequestUtils.get_shown_value(request)
+        if shown is None or bool(shown) == team.check_in:
+            with EventDatabase(tournament.event.uniq_id, True) as database:
+                team.set_check_in(not team.check_in, database)
+            PlayerAdminController.publish_new_checkin(
+                channels, tournament, [player.id for player in team.players]
+            )
         return self._user_screen_render(web_context)
 
     def _delete_or_add_illegal_move(
