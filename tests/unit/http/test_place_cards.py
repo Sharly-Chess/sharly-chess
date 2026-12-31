@@ -122,12 +122,12 @@ def test_the_documents_modal_links_to_the_templates_page(http: TestClient, event
 
 @pytest.mark.unit
 @pytest.mark.parametrize('path', ['/current_events', '/event/{event}/tournaments'])
-def test_the_sidebar_does_not_link_to_the_templates_page(
+def test_the_sidebar_links_to_the_templates_page(
     http: TestClient, event: str, path: str
 ):
     response = http.get(path.format(event=event))
     assert response.status_code == 200
-    assert '/place-card-templates"' not in response.text
+    assert 'hx-get="/place-card-templates"' in response.text
 
 
 @pytest.mark.unit

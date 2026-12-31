@@ -1,0 +1,18 @@
+{#
+    The pages of the sliders outside the events, for the administrator.
+#}
+{% extends '/admin/common/base.html' %}
+
+{% block title %}{{ _('Sliders') }}{% endblock %}
+
+{% block wrapper_class %}admin{% endblock %}
+
+{% block admin_header_back_button %}{% endblock admin_header_back_button %}
+
+{% block admin_nav %}
+    {% include '/admin/index/_admin_nav.html' %}
+{% endblock admin_nav %}
+
+{% block admin_content %}
+    {% include '/admin/' ~ library_template %}
+{% endblock admin_content %}

@@ -8,7 +8,7 @@ from urllib.parse import unquote, urlsplit
 import requests
 import validators
 from litestar import delete, get, patch, post
-from litestar.datastructures import UploadFile
+from litestar.datastructures import CacheControlHeader, UploadFile
 from litestar.enums import RequestEncodingType
 from litestar.exceptions import NotFoundException
 from litestar.params import Body, FromPath
@@ -30,27 +30,33 @@ from data.screens.slider import (
     SliderTransition,
 )
 from web.channels import notify_changes
+from web.controllers.admin.base_admin_controller import AdminWebContext
 from web.controllers.admin.base_event_admin_controller import (
     BaseEventAdminController,
     BaseEventAdminWebContext,
 )
 from web.controllers.base_controller import WebContext
-from web.guards import ActionGuard, EventGuard
+from web.guards import ActionGuard, OptionalEventGuard
 from web.messages import Message
+from web.slider_images import slider_image_response
 from web.uploads import discard_upload, store_upload
+from web.utils import RequestUtils
 
 #: The names of the files that a message or a modal lists at most.
 MAX_LISTED_FILES: int = 10
+#: What replaces the id of the tab for the sidebar, on the pages of the sliders.
+SLIDERS_ADMIN_TAB: str = 'sliders'
 
 
 class SliderAdminController(BaseEventAdminController):
     """The library and the editor of the sliders. They are available for all
     the events, but the accounts belong to an event: the pages are those of
-    the event they are opened from."""
+    the event they are opened from, or those of the application for its
+    administrator."""
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [EventGuard(), ActionGuard(AuthAction.MANAGE_SLIDERS)]  # noqa: RUF012
+    guards = [OptionalEventGuard(), ActionGuard(AuthAction.MANAGE_SLIDERS)]  # noqa: RUF012
 
     # ----------------------------------------------------------------- rendering
 
@@ -58,16 +64,21 @@ class SliderAdminController(BaseEventAdminController):
     def _page(
         request: HTMXRequest, template: str, context: dict[str, Any]
     ) -> HTMXTemplate:
-        web_context = BaseEventAdminWebContext(request)
-        template_context: dict[str, Any] = web_context.template_context
-        # The page takes the place of the screens tab content.
-        views = template_context['nav_tabs'].get('admin-event-views')
-        if views:
-            views['submenu']['admin-event-screens-tab']['template'] = template
+        context = {'library_template': template, 'errors': {}} | context
+        # The pages are outside the tabs: the sidebar highlights their button.
+        if 'event_uniq_id' in request.path_params:
+            return HTMXTemplate(
+                template_name='admin/event_layout.html',
+                context=BaseEventAdminWebContext(request).template_context
+                | {'admin_event_tab': SLIDERS_ADMIN_TAB}
+                | context,
+            )
+        from web.controllers.admin.index_admin_controller import IndexAdminController
+
         return HTMXTemplate(
-            template_name='admin/event_layout.html',
-            context=template_context
-            | {'admin_event_tab': 'admin-event-screens-tab', 'errors': {}}
+            template_name='admin/sliders/page.html',
+            context=IndexAdminController.admin_shell_context(AdminWebContext(request))
+            | {'admin_tab': SLIDERS_ADMIN_TAB}
             | context,
         )
 
@@ -110,9 +121,7 @@ class SliderAdminController(BaseEventAdminController):
         )
         if push_url:
             response.headers['HX-Push-Url'] = request.app.route_reverse(
-                'admin-slider',
-                event_uniq_id=request.path_params['event_uniq_id'],
-                slider_id=slider.id,
+                'admin-slider', **{**request.path_params, 'slider_id': slider.id}
             )
         return response
 
@@ -120,9 +129,14 @@ class SliderAdminController(BaseEventAdminController):
     def _modal(
         cls, request: HTMXRequest, modal: str, context: dict[str, Any]
     ) -> HTMXTemplate:
+        web_context = (
+            BaseEventAdminWebContext(request)
+            if 'event_uniq_id' in request.path_params
+            else AdminWebContext(request)
+        )
         return cls._render_modal(
             'admin/modals.html',
-            BaseEventAdminWebContext(request).template_context
+            web_context.template_context
             | {'modal': modal, 'data': {}, 'errors': {}}
             | context,
         )
@@ -135,14 +149,15 @@ class SliderAdminController(BaseEventAdminController):
             raise NotFoundException(str(error)) from None
 
     @staticmethod
-    def _event(request: HTMXRequest) -> Event:
-        return BaseEventAdminWebContext(request).get_admin_event()
+    def _event(request: HTMXRequest) -> Event | None:
+        return RequestUtils.get_optional_event(request)
 
     @staticmethod
     def _announce(request: HTMXRequest) -> None:
         """Has the screens of the event drawn again; those of the other events
         see the change the next time they ask for one."""
-        notify_changes(request.path_params['event_uniq_id'], [], screens=True)
+        if event_uniq_id := request.path_params.get('event_uniq_id'):
+            notify_changes(event_uniq_id, [], screens=True)
 
     @staticmethod
     async def _in_thread[**P, T](
@@ -219,19 +234,25 @@ class SliderAdminController(BaseEventAdminController):
 
     # ------------------------------------------------------------------- library
 
-    @get(path='/event/{event_uniq_id:str}/sliders', name='admin-sliders')
+    @get(path=['/event/{event_uniq_id:str}/sliders', '/sliders'], name='admin-sliders')
     async def htmx_admin_sliders(self, request: HTMXRequest) -> Template:
         return self._library_page(request)
 
     @get(
-        path='/slider-create-modal/{event_uniq_id:str}',
+        path=[
+            '/slider-create-modal/{event_uniq_id:str}',
+            '/slider-create-modal',
+        ],
         name='admin-slider-create-modal',
     )
     async def htmx_admin_slider_create_modal(self, request: HTMXRequest) -> Template:
         return self._modal(request, 'slider-create', {})
 
     @post(
-        path='/slider-create/{event_uniq_id:str}',
+        path=[
+            '/slider-create/{event_uniq_id:str}',
+            '/slider-create',
+        ],
         name='admin-slider-create',
         status_code=HTTP_200_OK,
     )
@@ -251,7 +272,10 @@ class SliderAdminController(BaseEventAdminController):
         return self._editor_page(request, slider, push_url=True)
 
     @get(
-        path='/slider-duplicate-modal/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-duplicate-modal/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-duplicate-modal/{slider_id:str}',
+        ],
         name='admin-slider-duplicate-modal',
     )
     async def htmx_admin_slider_duplicate_modal(
@@ -268,7 +292,10 @@ class SliderAdminController(BaseEventAdminController):
         )
 
     @post(
-        path='/slider-duplicate/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-duplicate/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-duplicate/{slider_id:str}',
+        ],
         name='admin-slider-duplicate',
         status_code=HTTP_200_OK,
     )
@@ -294,12 +321,16 @@ class SliderAdminController(BaseEventAdminController):
         return self._editor_page(request, slider, push_url=True)
 
     @get(
-        path='/slider-delete-modal/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-delete-modal/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-delete-modal/{slider_id:str}',
+        ],
         name='admin-slider-delete-modal',
     )
     async def htmx_admin_slider_delete_modal(
         self, request: HTMXRequest, slider_id: FromPath[str]
     ) -> Template:
+        event = self._event(request)
         return self._modal(
             request,
             'slider-delete',
@@ -307,7 +338,7 @@ class SliderAdminController(BaseEventAdminController):
                 'slider': self._slider(slider_id),
                 'slider_screens': [
                     screen
-                    for screen in self._event(request).sorted_basic_screens
+                    for screen in (event.sorted_basic_screens if event else [])
                     if screen.stored_screen
                     and screen.stored_screen.slider_id == slider_id
                 ],
@@ -315,7 +346,10 @@ class SliderAdminController(BaseEventAdminController):
         )
 
     @delete(
-        path='/slider-delete/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-delete/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-delete/{slider_id:str}',
+        ],
         name='admin-slider-delete',
         status_code=HTTP_200_OK,
     )
@@ -331,7 +365,10 @@ class SliderAdminController(BaseEventAdminController):
         return self._library_page(request)
 
     @get(
-        path='/slider-export/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-export/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-export/{slider_id:str}',
+        ],
         name='admin-slider-export',
     )
     async def htmx_admin_slider_export(
@@ -344,7 +381,10 @@ class SliderAdminController(BaseEventAdminController):
         return File(path=file.name, filename=filename)
 
     @post(
-        path='/slider-import/{event_uniq_id:str}',
+        path=[
+            '/slider-import/{event_uniq_id:str}',
+            '/slider-import',
+        ],
         name='admin-slider-import',
         status_code=HTTP_200_OK,
         request_max_body_size=None,
@@ -364,10 +404,25 @@ class SliderAdminController(BaseEventAdminController):
         self._announce(request)
         return self._editor_page(request, slider, push_url=True)
 
+    # The images outside the events, where those who only manage the screens of
+    # one do not go.
+    @get(
+        path='/slider-image/{slider_id:str}/{image_id:str}',
+        name='admin-slider-library-image',
+        cache_control=CacheControlHeader(private=True, max_age=86400),
+    )
+    async def htmx_admin_slider_library_image(
+        self, slider_id: FromPath[str], image_id: FromPath[str]
+    ) -> File:
+        return slider_image_response(SliderLibrary.find(slider_id), image_id)
+
     # -------------------------------------------------------------------- editor
 
     @get(
-        path='/event/{event_uniq_id:str}/sliders/{slider_id:str}',
+        path=[
+            '/event/{event_uniq_id:str}/sliders/{slider_id:str}',
+            '/sliders/{slider_id:str}',
+        ],
         name='admin-slider',
     )
     async def htmx_admin_slider(
@@ -378,7 +433,10 @@ class SliderAdminController(BaseEventAdminController):
         return self._editor_page(request, slider)
 
     @patch(
-        path='/slider-update/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-update/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-update/{slider_id:str}',
+        ],
         name='admin-slider-update',
     )
     async def htmx_admin_slider_update(
@@ -425,7 +483,10 @@ class SliderAdminController(BaseEventAdminController):
         ]
 
     @post(
-        path='/slider-images-add/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-images-add/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-images-add/{slider_id:str}',
+        ],
         name='admin-slider-images-add',
         status_code=HTTP_200_OK,
         request_max_body_size=None,
@@ -480,7 +541,10 @@ class SliderAdminController(BaseEventAdminController):
         return added
 
     @post(
-        path='/slider-url-add/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-url-add/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-url-add/{slider_id:str}',
+        ],
         name='admin-slider-url-add',
         status_code=HTTP_200_OK,
     )
@@ -509,7 +573,10 @@ class SliderAdminController(BaseEventAdminController):
         )
 
     @patch(
-        path='/slider-images-reorder/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-images-reorder/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-images-reorder/{slider_id:str}',
+        ],
         name='admin-slider-images-reorder',
     )
     async def htmx_admin_slider_images_reorder(
@@ -529,7 +596,10 @@ class SliderAdminController(BaseEventAdminController):
         )
 
     @patch(
-        path='/slider-images-sort/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-images-sort/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-images-sort/{slider_id:str}',
+        ],
         name='admin-slider-images-sort',
     )
     async def htmx_admin_slider_images_sort(
@@ -542,7 +612,10 @@ class SliderAdminController(BaseEventAdminController):
     # The images to remove are sent in the body: there may be too many of them
     # for an address.
     @post(
-        path='/slider-images-remove-modal/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-images-remove-modal/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-images-remove-modal/{slider_id:str}',
+        ],
         name='admin-slider-images-remove-modal',
         status_code=HTTP_200_OK,
     )
@@ -570,7 +643,10 @@ class SliderAdminController(BaseEventAdminController):
         )
 
     @post(
-        path='/slider-images-remove/{event_uniq_id:str}/{slider_id:str}',
+        path=[
+            '/slider-images-remove/{event_uniq_id:str}/{slider_id:str}',
+            '/slider-images-remove/{slider_id:str}',
+        ],
         name='admin-slider-images-remove',
         status_code=HTTP_200_OK,
     )

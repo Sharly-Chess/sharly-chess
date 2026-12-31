@@ -354,6 +354,32 @@ def test_the_editor(http: TestClient) -> None:
     assert len(SliderLibrary.sliders()) == 2
 
 
+@pytest.mark.parametrize('event_id', [None, PUBLIC_EVENT_ID])
+def test_the_pages_of_the_sliders_in_an_event_or_not(
+    http: TestClient, slider: Slider, event_id: str | None
+) -> None:
+    home = http.get(f'/event/{event_id}/screens' if event_id else '/plugins').text
+    prefix, suffix = (f'/event/{event_id}', f'/{event_id}') if event_id else ('', '')
+    assert 'data-testid="library-place_card_templates"' in home
+    assert f'hx-get="{prefix}/sliders"' in home
+    library = http.get(f'{prefix}/sliders').text
+    assert f'hx-get="{prefix}/sliders/{slider.id}"' in library
+    editor = http.get(f'{prefix}/sliders/{slider.id}').text
+    assert f'hx-patch="/slider-update{suffix}/{slider.id}"' in editor
+    image = re.search(r'src="(/slider-image[^"?]*)', editor)
+    assert image and http.get(image[1]).content == png()
+    for modal in ('create', 'duplicate', 'delete'):
+        path = f'/slider-{modal}-modal{suffix}'
+        shown_modal = http.get(
+            path if modal == 'create' else f'{path}/{slider.id}'
+        ).text
+        assert f'"/slider-{modal}{suffix}' in shown_modal
+    created = http.post(f'/slider-create{suffix}', data={'name': 'New'})
+    assert created.headers['hx-push-url'].endswith(f'{prefix}/sliders/New')
+    http.delete(f'/slider-delete{suffix}/New')
+    assert SliderLibrary.find('New') is None
+
+
 @pytest.mark.parametrize(
     ('url', 'media_type', 'content', 'file'),
     [
@@ -418,6 +444,13 @@ def test_only_an_organiser_edits_the_sliders(
     assert_reaches(
         lan, f'/slider-image/{PUBLIC_EVENT_ID}/{slider.id}/{slider.images[0].id}', True
     )
+    # The sidebar of the event leads to the sliders.
+    sidebar = lan.get(f'/event/{PUBLIC_EVENT_ID}/screens').text
+    assert ('data-testid="library-sliders"' in sidebar) == manages
+    assert 'data-testid="library-place_card_templates"' not in sidebar
+    # The pages outside the events are those of the administrator.
+    assert_reaches(lan, '/sliders', False)
+    assert_reaches(lan, f'/slider-image/{slider.id}/{slider.images[0].id}', False)
     lan.delete(f'/slider-delete/{PUBLIC_EVENT_ID}/{slider.id}')
     assert (SliderLibrary.find(slider.id) is None) == manages
     # Whoever edits the screens chooses among the sliders.

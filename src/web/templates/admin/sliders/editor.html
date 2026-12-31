@@ -13,7 +13,7 @@
         kind='plain',
         icon='back',
         attrs={
-            'hx-get': url_for('admin-sliders', event_uniq_id=admin_event.uniq_id),
+            'hx-get': slider_components.slider_url('admin-sliders'),
             'hx-target': 'body',
             'hx-push-url': 'true',
             'hx-indicator': '#please-wait',
@@ -33,7 +33,7 @@
     >
         <div class="col-12 col-lg-4">
             <form
-                hx-patch="{{ url_for('admin-slider-update', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                hx-patch="{{ slider_components.slider_url('admin-slider-update', slider_id=slider.id) }}"
                 hx-target="body"
                 hx-indicator="#please-wait"
                 data-testid="slider-properties"
@@ -85,7 +85,7 @@
                 <div class="row g-3">
                     <form
                         class="col-12 col-md-6"
-                        hx-post="{{ url_for('admin-slider-images-add', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                        hx-post="{{ slider_components.slider_url('admin-slider-images-add', slider_id=slider.id) }}"
                         hx-encoding="multipart/form-data"
                         hx-trigger="change"
                         {{ images_attrs }}
@@ -95,7 +95,7 @@
                     </form>
                     <form
                         class="col-12 col-md-6"
-                        hx-post="{{ url_for('admin-slider-url-add', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                        hx-post="{{ slider_components.slider_url('admin-slider-url-add', slider_id=slider.id) }}"
                         {{ images_attrs }}
                     >
                         <label class="form-label" for="slider-url">{{ _('Add an image from a URL:') }}</label>
@@ -131,14 +131,14 @@
                         <div id="slider-images-selection" class="screens-bulk-toolbar ms-0 d-none">
                             <span class="screens-bulk-count"></span>
                             {{ components.modal_button(
-                                url_for('admin-slider-images-remove-modal', event_uniq_id=admin_event.uniq_id, slider_id=slider.id),
+                                slider_components.slider_url('admin-slider-images-remove-modal', slider_id=slider.id),
                                 _('Delete'),
                                 kind='danger',
                                 icon='delete',
                                 size='sm',
                                 attrs={
                                     'hx-get': none,
-                                    'hx-post': url_for('admin-slider-images-remove-modal', event_uniq_id=admin_event.uniq_id, slider_id=slider.id),
+                                    'hx-post': slider_components.slider_url('admin-slider-images-remove-modal', slider_id=slider.id),
                                     'hx-include': '#slider-images [name="selected_ids"]:checked',
                                     'data-testid': 'slider-images-remove',
                                 },
@@ -151,7 +151,7 @@
                                 size='sm',
                                 class='ms-auto',
                                 attrs={
-                                    'hx-patch': url_for('admin-slider-images-sort', event_uniq_id=admin_event.uniq_id, slider_id=slider.id),
+                                    'hx-patch': slider_components.slider_url('admin-slider-images-sort', slider_id=slider.id),
                                     'hx-target': '#slider-images',
                                     'hx-select': '#slider-images',
                                     'hx-select-oob': '#slider-add',
@@ -164,7 +164,7 @@
                     </div>
                     <form
                         class="slider-editor-images sortable"
-                        hx-patch="{{ url_for('admin-slider-images-reorder', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+                        hx-patch="{{ slider_components.slider_url('admin-slider-images-reorder', slider_id=slider.id) }}"
                         hx-trigger="end"
                         {{ images_attrs }}
                     >

@@ -1,4 +1,5 @@
 {% extends '/admin/common/modal/delete_modal.html' %}
+{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
 
 {% block modal_title %}
     {{ _('Delete slider') }}
@@ -8,7 +9,7 @@
     {{ slider.name }}
 {% endblock %}
 
-{% block delete_url %}{{ url_for('admin-slider-delete', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}{% endblock %}
+{% block delete_url %}{{ slider_components.slider_url('admin-slider-delete', slider_id=slider.id) }}{% endblock %}
 
 {% block form_content %}
     <p class="mb-0">{{ _('The slider and its images are deleted for all events.') }}</p>

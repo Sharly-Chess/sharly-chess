@@ -1,0 +1,33 @@
+{#
+    The buttons of the sidebar that open the libraries shared by all the
+    events, for those who may manage them.
+#}
+{% set library_tab = admin_event_tab or admin_tab %}
+{% set libraries = [] %}
+{% if client.can_manage_application_settings %}
+    {% do libraries.append(
+        ('place_card_templates', _('Templates'), 'bi-person-vcard', url_for('place-card-templates'))
+    ) %}
+{% endif %}
+{% if client.can_manage_sliders %}
+    {% do libraries.append((
+        'sliders', _('Sliders'), 'bi-images',
+        url_for('admin-sliders', event_uniq_id=admin_event.uniq_id) if admin_event else url_for('admin-sliders')
+    )) %}
+{% endif %}
+{% for library_id, library_title, library_icon, library_url in libraries %}
+    <span class="sidebar-tooltip" {{ macros.tooltip_attributes('info', library_title, 'right') }}>
+        <button
+            class="nav-link text-start d-flex align-items-center {% if library_tab == library_id %}active{% endif %}"
+            type="button"
+            hx-get="{{ library_url }}"
+            hx-target="body"
+            hx-push-url="true"
+            hx-indicator="#please-wait"
+            data-testid="library-{{ library_id }}"
+        >
+            <i class="{{ library_icon }}"></i>
+            <span class="expanded-only">{{ library_title }}</span>
+        </button>
+    </span>
+{% endfor %}

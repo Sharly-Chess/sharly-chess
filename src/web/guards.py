@@ -139,6 +139,16 @@ class EventGuard(BaseGuard):
             self._authorize_action(AuthAction.VIEW_PASSED_EVENTS, client)
 
 
+class OptionalEventGuard(EventGuard):
+    """Guard validating if the client can access the event of the request, if
+    any.
+    optional: event_uniq_id"""
+
+    def authorize_client(self, client: Client, request: HTMXRequest) -> None:
+        if 'event_uniq_id' in request.path_params:
+            super().authorize_client(client, request)
+
+
 class SetResultGuard(BaseGuard):
     """Guard validating if a client can set a result on a board.
     requires: event_uniq_id, tournament_id, board_id, result.

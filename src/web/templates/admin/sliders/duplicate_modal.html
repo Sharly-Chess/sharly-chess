@@ -1,4 +1,5 @@
 {% extends '/admin/components/modal.html' %}
+{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
 {% set modal_size = 'sm' %}
 
 {% block title %}{{ _('Duplicate slider') }}{% endblock %}
@@ -7,7 +8,7 @@
     <form
         id="modal-form"
         hx-trigger="submit, enterKeypressFromModal"
-        hx-post="{{ url_for('admin-slider-duplicate', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+        hx-post="{{ slider_components.slider_url('admin-slider-duplicate', slider_id=slider.id) }}"
         hx-target="body"
         hx-indicator="#please-wait"
     >

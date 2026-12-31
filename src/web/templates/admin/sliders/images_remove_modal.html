@@ -3,6 +3,7 @@
     again alone, which leaves the properties being changed as they are.
 #}
 {% extends '/admin/components/modal.html' %}
+{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
 {% set modal_id = 'delete-modal' %}
 
 {% block title %}{{ _('Remove the image') if images|length == 1 else _('Remove images') }}{% endblock %}
@@ -14,7 +15,7 @@
         {{ components.note('danger', _('Warning: the deletion is permanent!'), icon='warning') }}
         <form
             id="modal-form"
-            hx-post="{{ url_for('admin-slider-images-remove', event_uniq_id=admin_event.uniq_id, slider_id=slider.id) }}"
+            hx-post="{{ slider_components.slider_url('admin-slider-images-remove', slider_id=slider.id) }}"
             hx-target="#slider-images"
             hx-select="#slider-images"
         hx-select-oob="#slider-add"
