@@ -81,6 +81,7 @@ class MenuAdminController(BaseEventAdminController):
             {
                 'name': menu.stored_menu.name or '',
                 'submenu_mode': menu.stored_menu.submenu_mode,
+                'timer_id': menu.stored_menu.timer_id,
                 'display_controller_ids': [
                     display_controller.id
                     for display_controller in menu.display_controllers
@@ -126,8 +127,18 @@ class MenuAdminController(BaseEventAdminController):
         data: dict[str, str],
         errors: dict[str, str] | None = None,
     ) -> dict[str, Any]:
+        event = web_context.get_admin_event()
+        timer_options: dict[str, str | SelectOption] = {
+            '': SelectOption(
+                _('Default timers'), _('Use the timer defined for each screen.')
+            )
+        } | {str(timer.id): timer.name for timer in event.timers_by_name.values()}
         default_data = WebContext.values_dict_to_form_data(
-            {'name': '', 'submenu_mode': MenuSubmenuMode.AUTOMATIC.value}
+            {
+                'name': '',
+                'submenu_mode': MenuSubmenuMode.AUTOMATIC.value,
+                'timer_id': None,
+            }
         )
         return {
             'modal': 'menu',
@@ -138,9 +149,8 @@ class MenuAdminController(BaseEventAdminController):
                 mode.value: SelectOption(mode.name, tooltip=mode.tooltip)
                 for mode in MenuSubmenuMode
             },
-            **cls._display_controller_destination_context(
-                web_context.get_admin_event()
-            ),
+            'timer_options': timer_options,
+            **cls._display_controller_destination_context(event),
         }
 
     @classmethod
@@ -311,10 +321,16 @@ class MenuAdminController(BaseEventAdminController):
             submenu_mode = MenuSubmenuMode(raw_mode)
         except ValueError:
             submenu_mode = MenuSubmenuMode.AUTOMATIC
+        timer_id = WebContext.read_int_field(data, field := 'timer_id', errors)
+        if timer_id and timer_id not in event.timers_by_id:
+            errors[field] = _('Timer [{timer_id}] not found.').format(timer_id=timer_id)
         if errors:
             return None, errors
         stored_menu = StoredMenu(
-            id=None, name=name or None, submenu_mode=submenu_mode.value
+            id=None,
+            name=name or None,
+            submenu_mode=submenu_mode.value,
+            timer_id=timer_id,
         )
         return stored_menu, errors
 

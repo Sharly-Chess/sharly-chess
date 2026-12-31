@@ -1,5 +1,6 @@
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -501,6 +502,20 @@ class FFEUtils:
         if not PlayerFFELicence.validate(licence_number):
             return None
         return licence_number
+
+    @classmethod
+    def count_licensed_players_without_date_of_birth(
+        cls, players: Iterable[Player]
+    ) -> int:
+        """The players the FFE database gives a date of birth to, while
+        they only have a year of birth (as Sharly-Chess.com registrations
+        give) or none: the FFE rejects the files with wrong dates of birth.
+        The players without a licence number are not in the FFE database."""
+        return sum(
+            1
+            for player in players
+            if not player.date_of_birth and cls.licence_number(player)
+        )
 
     @classmethod
     def licence(cls, player: Player) -> PlayerFFELicence:

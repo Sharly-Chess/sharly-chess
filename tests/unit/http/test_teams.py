@@ -7,6 +7,7 @@ from collections.abc import Iterator
 import pytest
 from litestar.testing import TestClient
 
+from data.loader import EventLoader
 from data.pairings.variations import StandardTeamSwissVariation
 from data.tournament import Tournament
 from tests.test_config import ScreenType, TestUtils
@@ -66,12 +67,47 @@ def test_checking_in_a_team_on_a_destination_stays_on_it(
 
     modal = http.get(f'/view/team-checkin-modal/0/{route}')
     assert modal.status_code == 200
-    assert f'/view/team-toggle-check-in/0/{route}' in modal.text
+    assert f'/view/team-toggle-check-in/0/{route}?shown=0' in modal.text
 
     response = http.patch(f'/view/team-toggle-check-in/0/{route}')
     assert response.status_code == 200
     assert f'/view/display-controller/{EVENT_ID}/{controller.id}' in response.text
     assert next(iter(EVENT.tournament().teams)).check_in
+
+    # Sent again from the modal that showed the team not checked in yet, the
+    # check-in finds it already done, and leaves it.
+    for _ in range(2):
+        response = http.patch(f'/view/team-toggle-check-in/0/{route}?shown=0')
+        assert response.status_code == 200
+    assert next(iter(EVENT.tournament().teams)).check_in
+
+
+@pytest.mark.unit
+def test_a_paged_team_check_in_screen_keeps_to_the_teams_selected(
+    http: TestClient, api: ApiClient, tournament: Tournament
+):
+    for name in ('Team A', 'Team B', 'Team C', 'Team D'):
+        create_team(http, tournament, name=name)
+    family = TestUtils.create_family(
+        api,
+        EVENT_ID,
+        tournament.stored_tournament,
+        'team-check-in-selection',
+        ScreenType.CHECK_IN,
+        {'first': 2, 'last': 3, 'number': 1},
+    )
+    assert family.id is not None
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    pages = [
+        [
+            team.name
+            for column in page.sorted_screen_sets[0].teams_by_name_lists
+            for team in column
+        ]
+        for page in event.families_by_id[family.id].screens_by_uniq_id.values()
+    ]
+    assert pages == [['Team B'], ['Team C']]
 
 
 @pytest.mark.unit

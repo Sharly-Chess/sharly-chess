@@ -107,6 +107,7 @@
                         <div class="form-check form-switch d-inline-block">
                             <span>
                                 <input
+                                    id="sce-auto-player-sync"
                                     name="auto_player_sync"
                                     class="form-check-input blue-checkbox"
                                     type="checkbox"
@@ -122,7 +123,9 @@
                                         disabled
                                     {% endif %}
                                 />
-                                {{ _('Synchronize automatically') }}
+                                <label class="d-inline" for="sce-auto-player-sync">
+                                    {{ _('Synchronize automatically') }}
+                                </label>
                             </span>
                             <i
                                 class="bi-info-circle-fill ps-1"

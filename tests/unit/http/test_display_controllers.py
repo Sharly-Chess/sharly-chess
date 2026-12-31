@@ -1,6 +1,9 @@
 """Display controllers: the devices of a venue and the screens set up for them."""
 
+import re
 from collections.abc import Iterator
+from html import unescape
+from math import ceil
 from typing import Any
 
 import pytest
@@ -328,6 +331,126 @@ def test_a_controller_can_be_held_on_one_page(
     assert 'already showing it' in tab
 
 
+@pytest.mark.parametrize('name', [None, 'Hall'])
+@pytest.mark.parametrize('screen_type', [ScreenType.BOARDS, ScreenType.CHECK_IN])
+def test_a_controller_held_on_one_page_names_the_range_of_the_page(
+    api: ApiClient,
+    tournament: StoredTournament,
+    screen_type: ScreenType,
+    name: str | None,
+) -> None:
+    family = family_with_pages(api, tournament, screen_type)
+    family.name = name
+    with EventDatabase(EVENT_ID, True) as database:
+        database.update_stored_family(family)
+    EventLoader.unload_event(EVENT_ID)
+    controller = TestUtils.create_display_controller(api, EVENT_ID, 'Projector')
+    assert controller.id is not None and family.id is not None
+    send_page(api, controller.id, f'{family.uniq_id}:002')
+
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    loaded_family = event.families_by_id[family.id]
+    page = loaded_family.screens_by_uniq_id[f'{family.uniq_id}:002']
+    first, last = page.sorted_screen_sets[0].range_bounds()
+    shown = event.display_controllers_by_id[controller.id].assigned_name
+    assert shown is not None
+    assert shown.startswith(name or TOURNAMENT_NAME)
+    assert f'({first} ' in shown
+    assert f' {last})' in shown
+    assert loaded_family.display_name not in shown
+
+
+@pytest.mark.parametrize(
+    ('columns', 'number', 'parts', 'expected'),
+    [(1, 5, None, 5), (2, 10, None, 10), (2, 5, None, 6), (1, None, 2, None)],
+)
+def test_the_pages_of_a_check_in_multi_screen_count_players(
+    api: ApiClient,
+    tournament: StoredTournament,
+    columns: int,
+    number: int | None,
+    parts: int | None,
+    expected: int | None,
+) -> None:
+    family = TestUtils.create_family(
+        api,
+        EVENT_ID,
+        tournament,
+        'check-in-pages',
+        ScreenType.CHECK_IN,
+        {'columns': columns, 'number': number, 'parts': parts},
+    )
+    assert family.id is not None and tournament.id is not None
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    players = len(event.tournaments_by_id[tournament.id].sorted_tournament_players)
+    if expected is None:
+        assert parts is not None
+        expected = ceil(players / parts)
+    assert players > expected
+
+    sizes = [
+        sum(
+            len(column)
+            for column in page.sorted_screen_sets[0].tournament_players_by_name_lists
+        )
+        for page in event.families_by_id[family.id].screens_by_uniq_id.values()
+    ]
+    assert sizes[0] == expected
+    assert max(sizes) == expected
+    assert sum(sizes) == players
+
+
+@pytest.mark.parametrize(
+    ('first', 'last', 'number', 'parts', 'sizes'),
+    [
+        (3, 10, 5, None, [5, 3]),
+        (3, 10, None, 2, [4, 4]),
+        (3, 10, None, None, [8]),
+        (None, 4, None, None, [4]),
+        (5, None, None, None, None),
+        (3, 1000, None, None, None),
+    ],
+)
+def test_the_pages_of_a_check_in_multi_screen_keep_to_the_players_selected(
+    api: ApiClient,
+    tournament: StoredTournament,
+    first: int | None,
+    last: int | None,
+    number: int | None,
+    parts: int | None,
+    sizes: list[int] | None,
+) -> None:
+    family = TestUtils.create_family(
+        api,
+        EVENT_ID,
+        tournament,
+        'check-in-selection',
+        ScreenType.CHECK_IN,
+        {'first': first, 'last': last, 'number': number, 'parts': parts},
+    )
+    assert family.id is not None and tournament.id is not None
+    EventLoader.unload_event(EVENT_ID)
+    event = EventLoader().load_event(EVENT_ID)
+    players = event.tournaments_by_id[tournament.id].sorted_tournament_players
+    assert len(players) > 10
+
+    pages = [
+        [
+            player.id
+            for column in page.sorted_screen_sets[0].tournament_players_by_name_lists
+            for player in column
+        ]
+        for page in event.families_by_id[family.id].screens_by_uniq_id.values()
+    ]
+    assert [player_id for page in pages for player_id in page] == [
+        player.id for player in players[(first or 1) - 1 : last]
+    ]
+    if sizes is not None:
+        assert [len(page) for page in pages] == sizes
+
+
 def test_sending_the_whole_multi_screen_lets_the_controller_cycle_again(
     http: TestClient, api: ApiClient, tournament: StoredTournament
 ) -> None:
@@ -531,6 +654,26 @@ def test_the_same_screen_can_be_in_several_menus(
     assert 'This screen already belongs to this menu.' in modal
 
 
+def assert_live_update_answered(
+    http: TestClient, page: str, screen_uniq_id: str
+) -> None:
+    """The page asks for its live updates at an address that gives those of
+    the screen it shows."""
+    match = re.search(
+        r'id="screen-live-update".*?data-url="([^"]+)".*?data-screen="([^"]+)"',
+        page,
+        re.DOTALL,
+    )
+    assert match
+    url, shown = unescape(match[1]), match[2]
+    assert shown == screen_uniq_id
+    response = http.get(
+        url, headers={'X-Sharly-Chess-Live-Update': '{"player_ids": []}'}
+    )
+    assert response.status_code == 200
+    assert f'data-screen="{shown}"' in response.text
+
+
 def test_entering_on_a_menu_opened_directly_stays_on_the_menu(
     http: TestClient, api: ApiClient, tournament: StoredTournament
 ) -> None:
@@ -549,6 +692,7 @@ def test_entering_on_a_menu_opened_directly_stays_on_the_menu(
     assert response.status_code == 200
     assert 'id="screen-menu"' in response.text
     assert f'/view/menu/{EVENT_ID}/{menu_id}/1' in response.text
+    assert_live_update_answered(http, response.text, check_in.uniq_id)
 
 
 def test_a_device_starts_on_the_first_page_of_what_it_is_sent_next(
@@ -614,6 +758,22 @@ def test_entering_on_a_menu_page_acts_on_that_page(
     assert response.status_code == 200
     assert 'data-page-title="Check-in"' in response.text
     assert f'{url}/1' in response.text
+    assert_live_update_answered(http, response.text, check_in.uniq_id)
+
+
+def test_the_live_update_goes_on_after_a_check_in_on_a_screen(
+    http: TestClient, api: ApiClient, tournament: StoredTournament
+) -> None:
+    check_in = check_in_screen(api, tournament, 'Check-in')
+    event = EventLoader().load_event(EVENT_ID)
+    assert tournament.id is not None
+    player = next(iter(event.tournaments_by_id[tournament.id].tournament_players))
+    response = http.patch(
+        f'/view/toggle-check-in/1/{EVENT_ID}/{check_in.uniq_id}'
+        f'/{tournament.id}/{player.id}'
+    )
+    assert response.status_code == 200
+    assert_live_update_answered(http, response.text, check_in.uniq_id)
 
 
 def test_a_menu_with_nothing_to_show_leaves_its_controller_waiting(

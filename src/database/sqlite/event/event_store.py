@@ -618,6 +618,7 @@ class StoredMenu:
     name: str | None = None
     default_type: str | None = None
     submenu_mode: str = 'automatic'
+    timer_id: int | None = None
     stored_menu_items: list[StoredMenuItem] = field(
         default_factory=list[StoredMenuItem]
     )

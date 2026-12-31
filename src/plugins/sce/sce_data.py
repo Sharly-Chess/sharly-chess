@@ -592,9 +592,11 @@ class SCEPlayerSyncData:
         event = tournament.event
         stored_player.first_name = self.first_name
         stored_player.last_name = self.last_name
-        if self.year_of_birth and not (
-            stored_player.date_of_birth
-            and self.year_of_birth != stored_player.date_of_birth.year
+        # Sharly-Chess.com only knows the year: a full date of birth of the
+        # same year is kept
+        if self.year_of_birth and (
+            not stored_player.date_of_birth
+            or self.year_of_birth != stored_player.date_of_birth.year
         ):
             stored_player.date_of_birth = None
             stored_player.year_of_birth = self.year_of_birth

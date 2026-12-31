@@ -55,6 +55,15 @@
                             data=data, errors=errors
                         ) }}
                     </div>
+                    <div class="col-12">
+                        {{ admin_macros.select_input(
+                            name='timer_id',
+                            label=_('%(string)s:', string=_('Timer')),
+                            select_options=timer_options,
+                            tooltip_select=true,
+                            data=data, errors=errors
+                        ) }}
+                    </div>
                 </div>
             </form>
 {% endblock %}
