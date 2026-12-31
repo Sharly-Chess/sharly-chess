@@ -1,0 +1,24 @@
+{% extends '/admin/components/modal.html' %}
+{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
+{% set modal_size = 'max' %}
+
+{% block title %}{{ image.file }}{% endblock %}
+
+{% block body %}
+    {# On the background being chosen in the editor. #}
+    <div id="slider-image-preview" data-testid="slider-image-modal">
+        {{ slider_components.slide(slider, image, alt=image.file) }}
+    </div>
+    <script>
+        (() => {
+            const preview = document.getElementById('slider-image-preview');
+            const stage = document.querySelector('.slider-background-stage');
+            preview.className = `slider-image-preview ${stage.className.match(/slider-background-(blur|images|color)/)[0]}`;
+            preview.style.cssText = stage.style.cssText;
+        })();
+    </script>
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button(_('Close')) }}
+{% endblock %}

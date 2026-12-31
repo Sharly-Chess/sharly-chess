@@ -368,6 +368,11 @@ def test_the_pages_of_the_sliders_in_an_event_or_not(
     assert f'hx-patch="/slider-update{suffix}/{slider.id}"' in editor
     image = re.search(r'src="(/slider-image[^"?]*)', editor)
     assert image and http.get(image[1]).content == png()
+    image_id = slider.images[0].id
+    viewer = f'/slider-image-modal{suffix}/{slider.id}'
+    assert f'hx-get="{viewer}/{image_id}"' in editor
+    assert image[1] in http.get(f'{viewer}/{image_id}').text
+    assert http.get(f'{viewer}/nope', follow_redirects=False).status_code != 200
     for modal in ('create', 'duplicate', 'delete'):
         path = f'/slider-{modal}-modal{suffix}'
         shown_modal = http.get(

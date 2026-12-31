@@ -422,6 +422,24 @@ class SliderAdminController(BaseEventAdminController):
     ) -> File:
         return slider_image_response(SliderLibrary.find(slider_id), image_id)
 
+    @get(
+        path=[
+            '/slider-image-modal/{event_uniq_id:str}/{slider_id:str}/{image_id:str}',
+            '/slider-image-modal/{slider_id:str}/{image_id:str}',
+        ],
+        name='admin-slider-image-modal',
+    )
+    async def htmx_admin_slider_image_modal(
+        self, request: HTMXRequest, slider_id: FromPath[str], image_id: FromPath[str]
+    ) -> Template:
+        slider = self._slider(slider_id)
+        image = next(
+            (image for image in slider.shown_images if image.id == image_id), None
+        )
+        if image is None:
+            raise NotFoundException(f'No image [{image_id}] in slider [{slider_id}].')
+        return self._modal(request, 'slider-image', {'slider': slider, 'image': image})
+
     # -------------------------------------------------------------------- editor
 
     @get(

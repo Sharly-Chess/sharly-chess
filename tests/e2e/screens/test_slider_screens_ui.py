@@ -90,7 +90,7 @@ def test_no_image_is_skipped_when_the_screen_is_drawn_again(
 
 @pytest.mark.e2e
 @pytest.mark.usefixtures('screen')
-def test_the_editor_previews_the_fields(page: Page):
+def test_the_editor_previews_the_fields_and_the_images(page: Page):
     page.goto(f'/event/{EVENT_ID}/sliders/{SLIDER_ID}')
     preview = page.get_by_test_id('slider-preview-screen')
     cells = preview.locator('.slider-layer:last-child .slider-cell')
@@ -118,3 +118,6 @@ def test_the_editor_previews_the_fields(page: Page):
         page.get_by_test_id('slider-images-sort').click()
     expect(cells).to_have_count(3)
     assert is_portrait()
+    page.get_by_test_id('slider-image-preview').first.click()
+    expect(page.get_by_test_id('slider-image-modal')).to_be_visible()
+    expect(page.get_by_test_id('slider-image')).to_have_count(IMAGES)

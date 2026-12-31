@@ -196,7 +196,18 @@
                             {% set missing = slider.is_missing(image) %}
                             <div class="slider-editor-image{% if missing %} slider-editor-image-missing{% endif %}" data-testid="slider-image">
                                 <input type="hidden" name="image_ids" value="{{ image.id }}">
-                                <div class="slider-editor-image-frame">
+                                <div
+                                    class="slider-editor-image-frame"
+                                    {% if not missing %}
+                                        role="button"
+                                        title="{{ _('Preview') }}"
+                                        {{ components.modal_trigger_attrs(slider_components.slider_url('admin-slider-image-modal', slider_id=slider.id, image_id=image.id)) }}
+                                        hx-select="unset"
+                                        hx-select-oob="unset"
+                                        hx-swap="innerHTML"
+                                        data-testid="slider-image-preview"
+                                    {% endif %}
+                                >
                                     {% if missing %}
                                         {% call components.icon_text('warning', icon_class='text-warning') %}{{ _('Missing file') }}{% endcall %}
                                     {% else %}

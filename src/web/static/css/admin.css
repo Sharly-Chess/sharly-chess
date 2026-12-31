@@ -951,6 +951,11 @@
     --blurred-image-padding: 3%;
     --blurred-image-radius: .5rem;
 }
+.slider-image-preview {
+    width: min(100%, 70vh * 16 / 9);
+    aspect-ratio: 16 / 9;
+    margin-inline: auto;
+}
 .slider-images-toolbar {
     display: flex;
     flex-wrap: wrap;
