@@ -98,6 +98,10 @@ a:focus, a:active {
     z-index: 5;
 }
 
+.admin-sidebar nav.admin {
+    min-height: var(--vh, 100vh);
+}
+
 .sidebar h4 {
     text-overflow: ellipsis;
     max-width: 100%;
@@ -473,6 +477,12 @@ body[data-sc-interface=admin] #sidebar-expander {
         width: 100%;
         min-width: 0;
         min-height: 100%;
+    }
+
+    /* The drawer is already padded to clear its button: a menu as tall as the
+       window would make it scroll with nothing more to show. */
+    .admin-sidebar nav.admin {
+        min-height: 0;
     }
 
     .admin-sidebar #sidebar-expander {
