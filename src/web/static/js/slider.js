@@ -98,8 +98,10 @@ function loadSliderImage(url) {
     ));
 }
 
-/* The next images to show, loaded: an image that does not load is skipped. */
+/* The next images to show, loaded: an image that does not load is skipped, and
+   tried again when its turn comes back. */
 async function loadNextSliderImages(sequence, count) {
+    sequence.failed.clear();
     const next = [];
     while (next.length < count) {
         const url = sequence.next(next.map((image) => image.url));
@@ -113,10 +115,6 @@ async function loadNextSliderImages(sequence, count) {
         } else {
             sequence.failed.add(url);
         }
-    }
-    if (!next.length) {
-        // The network may come back: every image is tried again.
-        sequence.failed.clear();
     }
     return next;
 }
@@ -138,6 +136,8 @@ const sliderTransitions = {
     },
 };
 const SLIDER_TRANSITION_DURATION = 1000;
+/* How long an image missing on the screen waits to be tried again, at most. */
+const SLIDER_RETRY_DELAY = 5000;
 
 /* Shows images of the slider `settings` in place of the previous ones, if any,
    with a transition when one is given. */
@@ -235,7 +235,6 @@ function playSlider(element, settings, state) {
     clearTimeout(state.timeout);
     if (state.id === id && state.sequence) {
         state.sequence.configure(images, random);
-        state.sequence.failed.clear();
     } else {
         state.id = id;
         state.sequence = new SliderSequence(images, random);
@@ -257,32 +256,34 @@ function playSlider(element, settings, state) {
         state, delay, state.shown.length > 0 && images.length > count,
     );
     countDown();
+    // All the images are to be shown at once, but some did not load.
+    const incomplete = () => images.length <= count && state.shown.length < images.length;
     const turn = async () => {
         const next = await loadNextSliderImages(state.sequence, count);
         if (!running()) {
             return;
         }
-        const wait = state.shown.length
+        const wait = state.shown.length && !incomplete()
             ? Math.max(0, state.shownAt + delay * 1000 - performance.now()) : 0;
         state.timeout = setTimeout(() => {
             if (!running()) {
                 return;
             }
-            if (next.length) {
+            if (next.length && !(incomplete() && next.length <= state.shown.length)) {
                 drawSliderImages(element, next, settings, transition);
                 state.sequence.show(next.map(({url}) => url));
                 state.shown = next;
             }
             state.shownAt = performance.now();
             countDown();
-            if (next.length && images.length <= count) {
+            if (state.shown.length === images.length && images.length <= count) {
                 // All the images are shown: there is nothing to turn to.
                 return;
             }
-            if (next.length) {
+            if (next.length && !incomplete()) {
                 turn();
             } else {
-                state.timeout = setTimeout(turn, delay * 1000);
+                state.timeout = setTimeout(turn, Math.min(delay * 1000, SLIDER_RETRY_DELAY));
             }
         }, wait);
     };
