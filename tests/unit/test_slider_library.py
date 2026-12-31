@@ -169,6 +169,10 @@ def test_the_images_are_reordered_and_removed(tmp_path: Path) -> None:
     assert loaded.shown_images == [c]
 
 
+#: A drawing without any colour is black: it stands out on a light grey.
+SVG_COLOR = '#E6E6E6'
+
+
 def test_the_colour_of_each_image(tmp_path: Path) -> None:
     slider = SliderLibrary.create('S')
     SliderLibrary.add_files(
@@ -180,10 +184,10 @@ def test_the_colour_of_each_image(tmp_path: Path) -> None:
     )
     SliderLibrary.add_image(slider.id, 'c.png', image_data())
     loaded = Slider.load(slider.id)
-    assert [image.color for image in loaded.images] == ['#FF0000', '', '#FF0000']
+    assert [image.color for image in loaded.images] == ['#FF0000', SVG_COLOR, '#FF0000']
     for background, colors in (
         (SliderBackground.COLOR, ['#FFFFFF'] * 3),
-        (SliderBackground.IMAGES, ['#FF0000', '#FFFFFF', '#FF0000']),
+        (SliderBackground.IMAGES, ['#FF0000', SVG_COLOR, '#FF0000']),
     ):
         settings = SliderSettings(background=background)
         assert [

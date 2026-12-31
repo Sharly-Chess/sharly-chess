@@ -3999,7 +3999,15 @@ class SliderScreenType(ScreenType):
 
     @override
     def content_context(self, screen: Screen) -> dict:
-        return {'slider': screen.slider, 'settings': screen.slider_settings}
+        slider = screen.slider
+        if (
+            slider
+            and screen.slider_settings.background == SliderBackground.IMAGES
+            and any(image.color is None for image in slider.shown_images)
+        ):
+            # Files listed by hand, their colours still to be read.
+            slider = SliderLibrary.read_colors(slider.id)
+        return {'slider': slider, 'settings': screen.slider_settings}
 
     @property
     @override

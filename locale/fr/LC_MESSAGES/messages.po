@@ -4118,8 +4118,8 @@ msgstr "La période de chaque partie"
 msgid "Each image is laid on a blurred copy of itself."
 msgstr "Chaque image est posée sur une copie floutée d'elle-même."
 
-msgid "Each image is laid on its own colour, that of its edges. The single colour is used for the images it cannot be read from."
-msgstr "Chaque image est posée sur sa propre couleur, celle de ses bords. La couleur unique est utilisée pour les images dont on ne peut pas la déterminer."
+msgid "Each image is laid on its own colour, that of its edges."
+msgstr "Chaque image est posée sur sa propre couleur, celle de ses bords."
 
 #, python-format
 msgid "Each is a fixed number for the whole tournament (4), or the chance each player or board has in each round (5%% or 0.05). Left blank, a random rate between 0%% and 8%% is used."

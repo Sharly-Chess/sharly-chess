@@ -29,7 +29,7 @@ import toml
 from PIL import Image, ImageOps
 
 from common import CUSTOM_SLIDERS_DIR
-from common.background import image_background_color
+from common.background import color_behind_image
 from common.exception import InvalidFileNameException, SharlyChessException
 from common.i18n import _
 from common.i18n.utils import normalized_key, unicode_normalize
@@ -113,8 +113,8 @@ class SliderImage:
     """An image of a slider: a file of its folder."""
 
     file: str
-    #: The colour the image is laid on, read when it is added: empty when none
-    #: can be read (a drawing, a transparent image), ``None`` when unread.
+    #: The colour the image is laid on, read when it is added, ``None`` until
+    #: then for a file listed by hand.
     color: str | None = field(default=None, compare=False)
 
     @cached_property
@@ -134,7 +134,7 @@ class SliderImage:
         if not isinstance(value, dict):
             return None
         color = value.get('color')
-        if color != '' and not (isinstance(color, str) and _COLOR_RE.fullmatch(color)):
+        if not (isinstance(color, str) and _COLOR_RE.fullmatch(color)):
             color = None
         if (file := value.get('file')) and isinstance(file, str):
             return cls(file=file, color=color)
@@ -390,10 +390,6 @@ class Slider:
         )
 
 
-def _background_color(data: bytes) -> str:
-    return image_background_color(data) or ''
-
-
 def _modified_at(path: Path) -> datetime | None:
     try:
         return datetime.fromtimestamp(path.stat().st_mtime)
@@ -578,7 +574,7 @@ class SliderLibrary:
             }
             if unread:
                 slider.images = [
-                    replace(image, color=_background_color(unread[image].read_bytes()))
+                    replace(image, color=color_behind_image(unread[image].read_bytes()))
                     if image in unread
                     else image
                     for image in slider.images
@@ -661,7 +657,7 @@ class SliderLibrary:
             file_name = f'{stem}-{index}{extension}'
             index += 1
         (slider.images_folder / file_name).write_bytes(data)
-        image = SliderImage(file=file_name, color=_background_color(data))
+        image = SliderImage(file=file_name, color=color_behind_image(data))
         slider.images.append(image)
         added.count += 1
         return image

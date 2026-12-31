@@ -4118,7 +4118,7 @@ msgstr ""
 msgid "Each image is laid on a blurred copy of itself."
 msgstr ""
 
-msgid "Each image is laid on its own colour, that of its edges. The single colour is used for the images it cannot be read from."
+msgid "Each image is laid on its own colour, that of its edges."
 msgstr ""
 
 #, python-format

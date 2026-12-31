@@ -179,7 +179,7 @@ def test_each_screen_shows_the_images_its_own_way(
     assert settings['random']
     assert (settings['rows'], settings['columns']) == (2, 3)
     # The drawing has no colour of its own.
-    assert settings['colors'] == ['#FF0000', '#102030']
+    assert settings['colors'] == ['#FF0000', '#E6E6E6']
     url = f'/screen-update/{PUBLIC_EVENT_ID}/{screen.id}'
     for refused in (
         {'slider_delay': '0'},
