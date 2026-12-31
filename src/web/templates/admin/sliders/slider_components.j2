@@ -40,6 +40,15 @@
     </div>
 {% endmacro %}
 
+{# What the preview of the editor shows (see `previewSlider`). #}
+{% macro preview(slider) %}
+    {% set images = [] %}
+    {% for image in slider.shown_images %}
+        {% do images.append({'url': image_url(slider, image)|trim, 'color': image.color}) %}
+    {% endfor %}
+    {{ {'id': slider.id, 'images': images}|tojson|string|forceescape }}
+{% endmacro %}
+
 {% macro duplicate_button(slider) %}
     {{ components.modal_button(
         slider_url('admin-slider-duplicate-modal', slider_id=slider.id),

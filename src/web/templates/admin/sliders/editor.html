@@ -24,14 +24,14 @@
 
 {% block cards_container_cards %}
     {{ components.note('info', _('The sliders are available for all events: a change shows on the screens of every event using the slider.')) }}
-    {% set images_attrs %}hx-target="#slider-images" hx-select="#slider-images" hx-select-oob="#slider-add" hx-swap="outerHTML" hx-indicator="#please-wait"{% endset %}
+    {% set images_attrs %}hx-target="#slider-images" hx-select="#slider-images" hx-select-oob="#slider-add,#slider-preview-images" hx-swap="outerHTML" hx-indicator="#please-wait"{% endset %}
     {# The images are shown on the background being chosen, before it is
        saved. #}
     <div
         class="row g-3 slider-background-stage slider-background-{{ data.slider_background }}"
         style="--slider-background-color: {{ data.background_color or slider.settings.background_color }};"
     >
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-6 col-xl-4">
             <form
                 hx-patch="{{ slider_components.slider_url('admin-slider-update', slider_id=slider.id) }}"
                 hx-target="body"
@@ -76,7 +76,30 @@
                 </div>
             </form>
         </div>
-        <div class="col-12 col-lg-8">
+        <div class="col-12 col-lg-6 col-xl-4">
+            <div class="slider-preview" data-testid="slider-preview">
+                {{ components.section_heading(_('Preview')) }}
+                <div class="mb-3">
+                    {{ admin_macros.select_input(
+                        name='slider_format',
+                        label=_('Format:'),
+                        select_options=slider_formats,
+                        search_disabled=true,
+                        data=data, errors={}
+                    ) }}
+                </div>
+                {# Sent back with the images. #}
+                <div id="slider-preview-images" data-slider="{{ slider_components.preview(slider)|trim }}">
+                    {% if slider.shown_images %}
+                        <div class="slider-preview-screen" data-testid="slider-preview-screen"></div>
+                        <script>previewSlider();</script>
+                    {% else %}
+                        {% call components.empty_state(_('This slider has no images.')) %}{% endcall %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-4">
             <div id="slider-add" data-testid="slider-add">
                 {{ components.section_heading(_('Add images')) }}
                 {% for level, text in image_notes or [] %}
@@ -84,7 +107,7 @@
                 {% endfor %}
                 <div class="row g-3">
                     <form
-                        class="col-12 col-md-6"
+                        class="col-12 col-lg-6 col-xl-12"
                         hx-post="{{ slider_components.slider_url('admin-slider-images-add', slider_id=slider.id) }}"
                         hx-encoding="multipart/form-data"
                         hx-trigger="change"
@@ -94,7 +117,7 @@
                         <input id="slider-files" type="file" class="form-control" name="files" accept="image/*,.zip" multiple>
                     </form>
                     <form
-                        class="col-12 col-md-6"
+                        class="col-12 col-lg-6 col-xl-12"
                         hx-post="{{ slider_components.slider_url('admin-slider-url-add', slider_id=slider.id) }}"
                         {{ images_attrs }}
                     >
@@ -154,7 +177,7 @@
                                     'hx-patch': slider_components.slider_url('admin-slider-images-sort', slider_id=slider.id),
                                     'hx-target': '#slider-images',
                                     'hx-select': '#slider-images',
-                                    'hx-select-oob': '#slider-add',
+                                    'hx-select-oob': '#slider-add,#slider-preview-images',
                                     'hx-swap': 'outerHTML',
                                     'hx-indicator': '#please-wait',
                                     'data-testid': 'slider-images-sort',

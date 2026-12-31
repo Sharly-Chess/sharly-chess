@@ -115,6 +115,12 @@ class SliderAdminController(BaseEventAdminController):
                 | (data or {}),
                 'slider_settings_class': SliderSettings,
                 'slider_transition_options': SliderTransition.options(),
+                'slider_formats': {
+                    '16/9': _('Landscape 16:9'),
+                    '4/3': _('Landscape 4:3'),
+                    '9/16': _('Portrait 16:9'),
+                    '3/4': _('Portrait 4:3'),
+                },
                 'errors': errors or {},
                 'image_notes': image_notes or [],
             },

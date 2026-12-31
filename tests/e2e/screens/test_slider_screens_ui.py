@@ -4,7 +4,7 @@ from io import BytesIO
 
 import pytest
 from PIL import Image
-from playwright.sync_api import APIRequestContext, Page
+from playwright.sync_api import APIRequestContext, Page, expect
 
 from tests.test_config import ScreenType, TestUtils
 
@@ -86,3 +86,29 @@ def test_no_image_is_skipped_when_the_screen_is_drawn_again(
     lan_page.wait_for_function('window.shownImages.length > 5')
     shown = lan_page.evaluate('window.shownImages')
     assert shown == [(shown[0] + step) % IMAGES for step in range(len(shown))]
+
+
+@pytest.mark.e2e
+@pytest.mark.usefixtures('screen')
+def test_the_editor_previews_the_fields(page: Page):
+    page.goto(f'/event/{EVENT_ID}/sliders/{SLIDER_ID}')
+    preview = page.get_by_test_id('slider-preview-screen')
+    cells = preview.locator('.slider-layer:last-child .slider-cell')
+    expect(cells).to_have_count(1)
+    page.fill('[name="slider_rows"]', '3')
+    expect(cells).to_have_count(3)
+    page.evaluate("$('[name=slider_format]').val('9/16').trigger('change')")
+    page.check('[name="slider_background"][value="images"]')
+    expect(cells.first).not_to_have_css('background-color', 'rgb(255, 255, 255)')
+
+    def is_portrait() -> bool:
+        box = preview.bounding_box()
+        assert box
+        return box['height'] > box['width']
+
+    assert is_portrait()
+    # The images change without the fields nor the format being lost.
+    with page.expect_response('**/slider-images-sort/**'):
+        page.get_by_test_id('slider-images-sort').click()
+    expect(cells).to_have_count(3)
+    assert is_portrait()

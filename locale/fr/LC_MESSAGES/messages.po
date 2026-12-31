@@ -4974,6 +4974,9 @@ msgstr "Formulaire :"
 msgid "Format as schedule"
 msgstr "Afficher en calendrier"
 
+msgid "Format:"
+msgstr "Format :"
+
 #, python-brace-format
 msgid "Format: {name}"
 msgstr "Format : {name}"
@@ -5988,6 +5991,12 @@ msgstr "D"
 
 msgid "Label"
 msgstr "Libellé"
+
+msgid "Landscape 16:9"
+msgstr "Paysage 16:9"
+
+msgid "Landscape 4:3"
+msgstr "Paysage 4:3"
 
 msgid "Language"
 msgstr "Langue"
@@ -9087,6 +9096,12 @@ msgstr "Points : %(max)s ou moins"
 
 msgid "Poland"
 msgstr "Pologne"
+
+msgid "Portrait 16:9"
+msgstr "Portrait 16:9"
+
+msgid "Portrait 4:3"
+msgstr "Portrait 4:3"
 
 msgid "Portugal"
 msgstr "Portugal"

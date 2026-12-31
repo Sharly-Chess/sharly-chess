@@ -4974,6 +4974,9 @@ msgstr ""
 msgid "Format as schedule"
 msgstr ""
 
+msgid "Format:"
+msgstr ""
+
 #, python-brace-format
 msgid "Format: {name}"
 msgstr ""
@@ -5987,6 +5990,12 @@ msgid "L"
 msgstr ""
 
 msgid "Label"
+msgstr ""
+
+msgid "Landscape 16:9"
+msgstr ""
+
+msgid "Landscape 4:3"
 msgstr ""
 
 msgid "Language"
@@ -9084,6 +9093,12 @@ msgid "Points: up to %(max)s"
 msgstr ""
 
 msgid "Poland"
+msgstr ""
+
+msgid "Portrait 16:9"
+msgstr ""
+
+msgid "Portrait 4:3"
 msgstr ""
 
 msgid "Portugal"

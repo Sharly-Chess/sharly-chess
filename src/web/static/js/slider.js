@@ -70,16 +70,21 @@ class SliderSequence {
     }
 }
 
-const sliderScreen = {
-    id: null,
-    element: null,
-    sequence: null,
-    shown: [],
-    shownAt: 0,
-    timeout: null,
-    // Tells the images being loaded for a slider since replaced.
-    run: 0,
-};
+/* What a slider being shown is at. */
+function newSliderState() {
+    return {
+        id: null,
+        element: null,
+        sequence: null,
+        shown: [],
+        shownAt: 0,
+        timeout: null,
+        // Tells the images being loaded for a slider since replaced.
+        run: 0,
+    };
+}
+const sliderScreen = newSliderState();
+const sliderPreview = newSliderState();
 
 /* Whether the browser can show an image, once it has loaded it. */
 function loadSliderImage(url) {
@@ -192,18 +197,22 @@ function placeSliderBelowMenu(element) {
     observer.observe(bar);
 }
 
-/* Shows the slider of `element`, or carries on with it when it is the one
-   already shown. */
+/* Shows the slider of the screen `element`. */
 function startSlider(element) {
-    const settings = JSON.parse(element.dataset.slider);
-    const {id, images, delay, random, rows, columns, transition} = settings;
-    const state = sliderScreen;
-    const run = ++state.run;
     const clock = document.querySelector('#top-nav-wrapper:not(.with-menu) #timer-clock');
     if (clock) {
         // The clock is laid on the background of the slider, black or not.
         clock.style.color = timer_ink(getComputedStyle(element).backgroundColor);
     }
+    placeSliderBelowMenu(element);
+    playSlider(element, JSON.parse(element.dataset.slider), sliderScreen);
+}
+
+/* Shows a slider in `element`, or carries on with it when it is the one `state`
+   is at. */
+function playSlider(element, settings, state) {
+    const {id, images, delay, random, rows, columns, transition} = settings;
+    const run = ++state.run;
     clearTimeout(state.timeout);
     if (state.id === id && state.sequence) {
         state.sequence.configure(images, random);
@@ -215,7 +224,6 @@ function startSlider(element) {
         state.shownAt = 0;
     }
     state.element = element;
-    placeSliderBelowMenu(element);
     const count = Math.min(rows * columns, images.length);
     if (!count) {
         return;
@@ -258,4 +266,59 @@ function startSlider(element) {
         return;
     }
     turn();
+}
+
+/* Plays the slider being edited, the way the fields of the editor say, before
+   they are saved. */
+function previewSlider() {
+    const stage = document.querySelector('.slider-background-stage');
+    const screen = stage?.querySelector('.slider-preview-screen');
+    const format = stage?.querySelector('[name="slider_format"]');
+    const form = stage?.querySelector('[data-testid="slider-properties"]');
+    if (!screen || !format || !form) {
+        return;
+    }
+    const {id, images} = JSON.parse(document.getElementById('slider-preview-images').dataset.slider);
+    // A number being typed may not be one yet.
+    const number = (field, otherwise) => {
+        const {value, min, max} = field;
+        return value && value >= Number(min) && value <= Number(max) ? Math.floor(value) : otherwise;
+    };
+    let transition = null;
+    const play = () => {
+        const fields = form.elements;
+        const background = fields.slider_background.value;
+        const color = fields.background_color.value;
+        if (transition !== null && transition !== fields.slider_transition.value) {
+            // Shows the transition chosen at once.
+            sliderPreview.shownAt = -Infinity;
+        }
+        transition = fields.slider_transition.value;
+        screen.style.backgroundColor = color;
+        playSlider(screen, {
+            id,
+            transition,
+            images: images.map((image) => image.url),
+            colors: images.map((image) => (background === 'images' && image.color) || color),
+            blurred: background === 'blur',
+            delay: number(fields.slider_delay, 15),
+            random: fields.slider_random.checked,
+            rows: number(fields.slider_rows, 1),
+            columns: number(fields.slider_columns, 1),
+        }, sliderPreview);
+    };
+    const show = () => {
+        sessionStorage.setItem('slider-format', format.value);
+        screen.style.setProperty('--slider-format', format.value);
+    };
+    const chosen = sessionStorage.getItem('slider-format');
+    if (Array.from(format.options).some((option) => option.value === chosen)) {
+        $(format).val(chosen).trigger('change.select2');
+    }
+    // The images are sent back without the fields, which are listened to once.
+    // The selects only tell their changes to jQuery.
+    $(form).off('.slider').on('input.slider change.slider', play);
+    $(format).off('.slider').on('change.slider', show);
+    show();
+    play();
 }
