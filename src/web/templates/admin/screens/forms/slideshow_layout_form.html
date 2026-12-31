@@ -1,19 +1,19 @@
-{#- The fields of the slider screens at the top of the Layout section of
+{#- The fields of the slideshow screens at the top of the Layout section of
     their modals, inside its row: how the images are shown, with the first
-    ones of the slider laid on the background chosen. -#}
-{% import '/admin/sliders/slider_components.j2' as slider_components with context %}
-<div class="col-12 slider-background-stage">
+    ones of the slideshow laid on the background chosen. -#}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+<div class="col-12 slideshow-background-stage">
     <div class="row gy-2 gx-3">
         {# The images stay beside their background. #}
         {% with setting_class='col-12 col-md-6', random_class='order-last' %}
-            {% include '/admin/sliders/settings_fields.html' %}
+            {% include '/admin/slideshows/settings_fields.html' %}
         {% endwith %}
         <div class="col-12 col-md-6">
-            {% for slider in sliders %}
-                {% if slider.shown_images %}
-                    <div class="slider-library-preview rounded d-none" data-preview-of="{{ slider.id }}">
-                        {% for image in slider.shown_images[:4] %}
-                            {{ slider_components.slide(slider, image) }}
+            {% for slideshow in slideshows %}
+                {% if slideshow.shown_images %}
+                    <div class="slideshow-library-preview rounded d-none" data-preview-of="{{ slideshow.id }}">
+                        {% for image in slideshow.shown_images[:4] %}
+                            {{ slideshow_components.slide(slideshow, image) }}
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -24,20 +24,20 @@
 <script>
     (() => {
         const stage = document.currentScript.previousElementSibling;
-        const slider = stage.closest('form').querySelector('[name="slider_id"]');
+        const slideshow = stage.closest('form').querySelector('[name="slideshow_id"]');
         const preview = () => {
             stage.querySelectorAll('[data-preview-of]').forEach((images) => {
-                images.classList.toggle('d-none', images.dataset.previewOf !== slider.value);
+                images.classList.toggle('d-none', images.dataset.previewOf !== slideshow.value);
             });
         };
         // The searchable lists only tell jQuery that they changed.
-        $(slider).on('change', preview);
+        $(slideshow).on('change', preview);
         preview();
-        // Gives the screen the settings of the slider chosen.
-        const settings = {{ slider_settings|tojson }};
+        // Gives the screen the settings of the slideshow chosen.
+        const settings = {{ slideshow_settings|tojson }};
         const takeSettings = () => {
             const fields = [];
-            for (const [name, value] of Object.entries(settings[slider.value] || {})) {
+            for (const [name, value] of Object.entries(settings[slideshow.value] || {})) {
                 for (const field of stage.querySelectorAll(`[name="${name}"]`)) {
                     if (field.type === 'radio') {
                         field.checked = field.value === value;
@@ -55,16 +55,16 @@
                 field.dispatchEvent(new Event(field.type === 'radio' ? 'change' : 'input', {bubbles: true}));
             }
         };
-        const defaults = stage.closest('form').querySelector('[data-slider-defaults]');
+        const defaults = stage.closest('form').querySelector('[data-slideshow-defaults]');
         defaults.addEventListener('click', takeSettings);
         const allowDefaults = () => {
-            defaults.disabled = !slider.value || !(slider.value in settings);
+            defaults.disabled = !slideshow.value || !(slideshow.value in settings);
         };
-        $(slider).on('change', allowDefaults);
+        $(slideshow).on('change', allowDefaults);
         allowDefaults();
         {% if action == 'create' %}
             // A new screen takes them at once, to change as one pleases.
-            $(slider).on('change', takeSettings);
+            $(slideshow).on('change', takeSettings);
         {% endif %}
     })();
 </script>

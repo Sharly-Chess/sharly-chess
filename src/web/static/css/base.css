@@ -2001,12 +2001,12 @@ body[data-sc-interface=admin] .htmx-indicator {
     top: 2px;
 }
 
-.image-screen, .slider-cell, .card-body {
+.image-screen, .slideshow-cell, .card-body {
 	background-repeat: no-repeat;
 	background-position: center center;
 	background-size: contain;
 }
-.image-screen, .slider-cell {
+.image-screen, .slideshow-cell {
     background-image: var(--screen-image);
 }
 

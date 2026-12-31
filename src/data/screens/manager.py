@@ -10,7 +10,7 @@ from data.screens.screen_types import (
     RankingScreenType,
     ResultsScreenType,
     ScreenType,
-    SliderScreenType,
+    SlideshowScreenType,
 )
 from plugins.manager import plugin_manager
 from utils.entity import EventBoundEntityManager
@@ -28,7 +28,7 @@ class ScreenTypeManager(EventBoundEntityManager[ScreenType]):
             RankingScreenType,
             ChampionshipRankingScreenType,
             ImageScreenType,
-            SliderScreenType,
+            SlideshowScreenType,
         ]
         plugin_manager.hook_for_event(self.event, 'insert_screen_types')(
             screen_types=screen_types

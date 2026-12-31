@@ -26,12 +26,12 @@ from web.guards import (
     ActionGuard,
     EventGuard,
     ViewScreenGuard,
-    ViewSliderImageGuard,
+    ViewSlideshowImageGuard,
     ViewRotatorGuard,
     ViewDisplayControllerGuard,
     ViewFamilyGuard,
 )
-from web.slider_images import slider_image_response
+from web.slideshow_images import slideshow_image_response
 from web.utils import RequestUtils
 
 
@@ -107,19 +107,21 @@ class ScreenUserController(BaseScreenUserController):
         pass
 
     @get(
-        path='/view/slider-image/{event_uniq_id:str}/{screen_uniq_id:str}/{image_id:str}',
-        name='user-slider-image',
-        guards=[ViewSliderImageGuard()],
+        path='/view/slideshow-image/{event_uniq_id:str}/{screen_uniq_id:str}/{image_id:str}',
+        name='user-slideshow-image',
+        guards=[ViewSlideshowImageGuard()],
         # The address of an image changes with its contents: unlike the
         # screens, the browser keeps it.
         cache_control=CacheControlHeader(private=True, max_age=86400),
     )
-    async def user_slider_image(
+    async def user_slideshow_image(
         self,
         request: HTMXRequest,
         image_id: FromPath[str],
     ) -> File:
-        return slider_image_response(RequestUtils.get_screen(request).slider, image_id)
+        return slideshow_image_response(
+            RequestUtils.get_screen(request).slideshow, image_id
+        )
 
     @get(
         path=[

@@ -20,14 +20,14 @@ from common.i18n import _, get_locale, locale_set_to, ngettext
 from common.remote_file import get_remote_file
 from data.access_levels.actions import AuthAction
 from data.event import Event
-from data.screens.screen_types import SliderScreenType
-from data.screens.slider import (
+from data.screens.screen_types import SlideshowScreenType
+from data.screens.slideshow import (
     AddedImages,
-    Slider,
-    SliderError,
-    SliderLibrary,
-    SliderSettings,
-    SliderTransition,
+    Slideshow,
+    SlideshowError,
+    SlideshowLibrary,
+    SlideshowSettings,
+    SlideshowTransition,
 )
 from web.channels import notify_changes
 from web.controllers.admin.base_admin_controller import AdminWebContext
@@ -38,25 +38,25 @@ from web.controllers.admin.base_event_admin_controller import (
 from web.controllers.base_controller import WebContext
 from web.guards import ActionGuard, OptionalEventGuard
 from web.messages import Message
-from web.slider_images import slider_image_response
+from web.slideshow_images import slideshow_image_response
 from web.uploads import discard_upload, store_upload
 from web.utils import RequestUtils
 
 #: The names of the files that a message or a modal lists at most.
 MAX_LISTED_FILES: int = 10
-#: What replaces the id of the tab for the sidebar, on the pages of the sliders.
-SLIDERS_ADMIN_TAB: str = 'sliders'
+#: What replaces the id of the tab for the sidebar, on the pages of the slideshows.
+SLIDESHOWS_ADMIN_TAB: str = 'slideshows'
 
 
-class SliderAdminController(BaseEventAdminController):
-    """The library and the editor of the sliders. They are available for all
+class SlideshowAdminController(BaseEventAdminController):
+    """The library and the editor of the slideshows. They are available for all
     the events, but the accounts belong to an event: the pages are those of
     the event they are opened from, or those of the application for its
     administrator."""
 
     # Litestar declares `guards` on `Controller` as an instance variable, so
     # it cannot be narrowed to a class variable here.
-    guards = [OptionalEventGuard(), ActionGuard(AuthAction.MANAGE_SLIDERS)]  # noqa: RUF012
+    guards = [OptionalEventGuard(), ActionGuard(AuthAction.MANAGE_SLIDESHOWS)]  # noqa: RUF012
 
     # ----------------------------------------------------------------- rendering
 
@@ -70,29 +70,31 @@ class SliderAdminController(BaseEventAdminController):
             return HTMXTemplate(
                 template_name='admin/event_layout.html',
                 context=BaseEventAdminWebContext(request).template_context
-                | {'admin_event_tab': SLIDERS_ADMIN_TAB}
+                | {'admin_event_tab': SLIDESHOWS_ADMIN_TAB}
                 | context,
             )
         from web.controllers.admin.index_admin_controller import IndexAdminController
 
         return HTMXTemplate(
-            template_name='admin/sliders/page.html',
+            template_name='admin/slideshows/page.html',
             context=IndexAdminController.admin_shell_context(AdminWebContext(request))
-            | {'admin_tab': SLIDERS_ADMIN_TAB}
+            | {'admin_tab': SLIDESHOWS_ADMIN_TAB}
             | context,
         )
 
     @classmethod
     def _library_page(cls, request: HTMXRequest) -> HTMXTemplate:
         return cls._page(
-            request, 'sliders/library.html', {'sliders': SliderLibrary.sliders()}
+            request,
+            'slideshows/library.html',
+            {'slideshows': SlideshowLibrary.slideshows()},
         )
 
     @classmethod
     def _editor_page(
         cls,
         request: HTMXRequest,
-        slider: Slider,
+        slideshow: Slideshow,
         *,
         data: dict[str, str] | None = None,
         errors: dict[str, str] | None = None,
@@ -101,21 +103,21 @@ class SliderAdminController(BaseEventAdminController):
     ) -> HTMXTemplate:
         response = cls._page(
             request,
-            'sliders/editor.html',
+            'slideshows/editor.html',
             {
-                'slider': slider,
+                'slideshow': slideshow,
                 'data': WebContext.values_dict_to_form_data(
                     {
-                        'name': slider.name,
-                        'description': slider.description,
-                        'creator': slider.creator,
+                        'name': slideshow.name,
+                        'description': slideshow.description,
+                        'creator': slideshow.creator,
                     }
-                    | slider.settings.fields
+                    | slideshow.settings.fields
                 )
                 | (data or {}),
-                'slider_settings_class': SliderSettings,
-                'slider_transition_options': SliderTransition.options(),
-                'slider_formats': {
+                'slideshow_settings_class': SlideshowSettings,
+                'slideshow_transition_options': SlideshowTransition.options(),
+                'slideshow_formats': {
                     '16/9': _('Landscape 16:9'),
                     '4/3': _('Landscape 4:3'),
                     '9/16': _('Portrait 16:9'),
@@ -127,7 +129,8 @@ class SliderAdminController(BaseEventAdminController):
         )
         if push_url:
             response.headers['HX-Push-Url'] = request.app.route_reverse(
-                'admin-slider', **{**request.path_params, 'slider_id': slider.id}
+                'admin-slideshow',
+                **{**request.path_params, 'slideshow_id': slideshow.id},
             )
         return response
 
@@ -148,10 +151,10 @@ class SliderAdminController(BaseEventAdminController):
         )
 
     @staticmethod
-    def _slider(slider_id: str) -> Slider:
+    def _slideshow(slideshow_id: str) -> Slideshow:
         try:
-            return Slider.load(slider_id)
-        except SliderError as error:
+            return Slideshow.load(slideshow_id)
+        except SlideshowError as error:
             raise NotFoundException(str(error)) from None
 
     @staticmethod
@@ -181,20 +184,22 @@ class SliderAdminController(BaseEventAdminController):
 
     @classmethod
     async def _change(
-        cls, request: HTMXRequest, slider_id: str, change: Callable[[], Any]
+        cls, request: HTMXRequest, slideshow_id: str, change: Callable[[], Any]
     ) -> HTMXTemplate:
-        """Changes the images of a slider, and shows it again with what became
+        """Changes the images of a slideshow, and shows it again with what became
         of the files added, if any."""
-        cls._slider(slider_id)
+        cls._slideshow(slideshow_id)
         notes: list[tuple[str, str]] = []
         try:
             result = await cls._in_thread(change)
             if isinstance(result, AddedImages):
                 notes = cls._added_notes(result)
-        except SliderError as error:
+        except SlideshowError as error:
             notes = [('danger', str(error))]
         cls._announce(request)
-        return cls._editor_page(request, cls._slider(slider_id), image_notes=notes)
+        return cls._editor_page(
+            request, cls._slideshow(slideshow_id), image_notes=notes
+        )
 
     @staticmethod
     def _listed(names: list[str]) -> str:
@@ -240,29 +245,32 @@ class SliderAdminController(BaseEventAdminController):
 
     # ------------------------------------------------------------------- library
 
-    @get(path=['/event/{event_uniq_id:str}/sliders', '/sliders'], name='admin-sliders')
-    async def htmx_admin_sliders(self, request: HTMXRequest) -> Template:
+    @get(
+        path=['/event/{event_uniq_id:str}/slideshows', '/slideshows'],
+        name='admin-slideshows',
+    )
+    async def htmx_admin_slideshows(self, request: HTMXRequest) -> Template:
         return self._library_page(request)
 
     @get(
         path=[
-            '/slider-create-modal/{event_uniq_id:str}',
-            '/slider-create-modal',
+            '/slideshow-create-modal/{event_uniq_id:str}',
+            '/slideshow-create-modal',
         ],
-        name='admin-slider-create-modal',
+        name='admin-slideshow-create-modal',
     )
-    async def htmx_admin_slider_create_modal(self, request: HTMXRequest) -> Template:
-        return self._modal(request, 'slider-create', {})
+    async def htmx_admin_slideshow_create_modal(self, request: HTMXRequest) -> Template:
+        return self._modal(request, 'slideshow-create', {})
 
     @post(
         path=[
-            '/slider-create/{event_uniq_id:str}',
-            '/slider-create',
+            '/slideshow-create/{event_uniq_id:str}',
+            '/slideshow-create',
         ],
-        name='admin-slider-create',
+        name='admin-slideshow-create',
         status_code=HTTP_200_OK,
     )
-    async def htmx_admin_slider_create(
+    async def htmx_admin_slideshow_create(
         self,
         request: HTMXRequest,
         data: Annotated[
@@ -270,231 +278,244 @@ class SliderAdminController(BaseEventAdminController):
         ],
     ) -> Template:
         try:
-            slider = SliderLibrary.create(data.get('name', ''))
-        except SliderError as error:
+            slideshow = SlideshowLibrary.create(data.get('name', ''))
+        except SlideshowError as error:
             return self._modal(
-                request, 'slider-create', {'data': data, 'errors': {'name': str(error)}}
+                request,
+                'slideshow-create',
+                {'data': data, 'errors': {'name': str(error)}},
             )
-        return self._editor_page(request, slider, push_url=True)
+        return self._editor_page(request, slideshow, push_url=True)
 
     @get(
         path=[
-            '/slider-duplicate-modal/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-duplicate-modal/{slider_id:str}',
+            '/slideshow-duplicate-modal/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-duplicate-modal/{slideshow_id:str}',
         ],
-        name='admin-slider-duplicate-modal',
+        name='admin-slideshow-duplicate-modal',
     )
-    async def htmx_admin_slider_duplicate_modal(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow_duplicate_modal(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> Template:
-        slider = self._slider(slider_id)
+        slideshow = self._slideshow(slideshow_id)
         return self._modal(
             request,
-            'slider-duplicate',
+            'slideshow-duplicate',
             {
-                'slider': slider,
-                'data': {'name': SliderLibrary.unused_name(slider.name)},
+                'slideshow': slideshow,
+                'data': {'name': SlideshowLibrary.unused_name(slideshow.name)},
             },
         )
 
     @post(
         path=[
-            '/slider-duplicate/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-duplicate/{slider_id:str}',
+            '/slideshow-duplicate/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-duplicate/{slideshow_id:str}',
         ],
-        name='admin-slider-duplicate',
+        name='admin-slideshow-duplicate',
         status_code=HTTP_200_OK,
     )
-    async def htmx_admin_slider_duplicate(
+    async def htmx_admin_slideshow_duplicate(
         self,
         request: HTMXRequest,
-        slider_id: FromPath[str],
+        slideshow_id: FromPath[str],
         data: Annotated[
             dict[str, str], Body(media_type=RequestEncodingType.URL_ENCODED)
         ],
     ) -> Template:
-        source = self._slider(slider_id)
+        source = self._slideshow(slideshow_id)
         try:
-            slider = await self._in_thread(
-                SliderLibrary.duplicate, slider_id, data.get('name', '')
+            slideshow = await self._in_thread(
+                SlideshowLibrary.duplicate, slideshow_id, data.get('name', '')
             )
-        except SliderError as error:
+        except SlideshowError as error:
             return self._modal(
                 request,
-                'slider-duplicate',
-                {'slider': source, 'data': data, 'errors': {'name': str(error)}},
+                'slideshow-duplicate',
+                {'slideshow': source, 'data': data, 'errors': {'name': str(error)}},
             )
-        return self._editor_page(request, slider, push_url=True)
+        return self._editor_page(request, slideshow, push_url=True)
 
     @get(
         path=[
-            '/slider-delete-modal/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-delete-modal/{slider_id:str}',
+            '/slideshow-delete-modal/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-delete-modal/{slideshow_id:str}',
         ],
-        name='admin-slider-delete-modal',
+        name='admin-slideshow-delete-modal',
     )
-    async def htmx_admin_slider_delete_modal(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow_delete_modal(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> Template:
         event = self._event(request)
         return self._modal(
             request,
-            'slider-delete',
+            'slideshow-delete',
             {
-                'slider': self._slider(slider_id),
-                'slider_screens': [
+                'slideshow': self._slideshow(slideshow_id),
+                'slideshow_screens': [
                     screen
                     for screen in (event.sorted_basic_screens if event else [])
                     if screen.stored_screen
-                    and screen.stored_screen.slider_id == slider_id
+                    and screen.stored_screen.slideshow_id == slideshow_id
                 ],
             },
         )
 
     @delete(
         path=[
-            '/slider-delete/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-delete/{slider_id:str}',
+            '/slideshow-delete/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-delete/{slideshow_id:str}',
         ],
-        name='admin-slider-delete',
+        name='admin-slideshow-delete',
         status_code=HTTP_200_OK,
     )
-    async def htmx_admin_slider_delete(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow_delete(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> Template:
-        slider = self._slider(slider_id)
-        SliderLibrary.delete(slider_id)
+        slideshow = self._slideshow(slideshow_id)
+        SlideshowLibrary.delete(slideshow_id)
         self._announce(request)
         Message.success(
-            request, _('Slider [{name}] has been deleted.').format(name=slider.name)
+            request,
+            _('Slideshow [{name}] has been deleted.').format(name=slideshow.name),
         )
         return self._library_page(request)
 
     @get(
         path=[
-            '/slider-export/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-export/{slider_id:str}',
+            '/slideshow-export/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-export/{slideshow_id:str}',
         ],
-        name='admin-slider-export',
+        name='admin-slideshow-export',
     )
-    async def htmx_admin_slider_export(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow_export(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> File:
-        self._slider(slider_id)
-        filename, content = await self._in_thread(SliderLibrary.export_zip, slider_id)
+        self._slideshow(slideshow_id)
+        filename, content = await self._in_thread(
+            SlideshowLibrary.export_zip, slideshow_id
+        )
         with NamedTemporaryFile(delete=False, mode='wb', suffix='.zip') as file:
             file.write(content)
         return File(path=file.name, filename=filename)
 
     @post(
         path=[
-            '/slider-import/{event_uniq_id:str}',
-            '/slider-import',
+            '/slideshow-import/{event_uniq_id:str}',
+            '/slideshow-import',
         ],
-        name='admin-slider-import',
+        name='admin-slideshow-import',
         status_code=HTTP_200_OK,
         request_max_body_size=None,
     )
-    async def htmx_admin_slider_import(self, request: HTMXRequest) -> Template:
+    async def htmx_admin_slideshow_import(self, request: HTMXRequest) -> Template:
         files = await self._uploaded_files(request)
         try:
             if not files:
-                raise SliderError(_('No file was uploaded.'))
-            slider = await self._in_thread(SliderLibrary.import_zip, files[0])
-        except SliderError as error:
+                raise SlideshowError(_('No file was uploaded.'))
+            slideshow = await self._in_thread(SlideshowLibrary.import_zip, files[0])
+        except SlideshowError as error:
             Message.error(request, str(error))
             return self._library_page(request)
         finally:
             for file in files:
                 discard_upload(file)
         self._announce(request)
-        return self._editor_page(request, slider, push_url=True)
+        return self._editor_page(request, slideshow, push_url=True)
 
     # The images outside the events, where those who only manage the screens of
     # one do not go.
     @get(
-        path='/slider-image/{slider_id:str}/{image_id:str}',
-        name='admin-slider-library-image',
+        path='/slideshow-image/{slideshow_id:str}/{image_id:str}',
+        name='admin-slideshow-library-image',
         cache_control=CacheControlHeader(private=True, max_age=86400),
     )
-    async def htmx_admin_slider_library_image(
-        self, slider_id: FromPath[str], image_id: FromPath[str]
+    async def htmx_admin_slideshow_library_image(
+        self, slideshow_id: FromPath[str], image_id: FromPath[str]
     ) -> File:
-        return slider_image_response(SliderLibrary.find(slider_id), image_id)
+        return slideshow_image_response(SlideshowLibrary.find(slideshow_id), image_id)
 
     @get(
         path=[
-            '/slider-image-modal/{event_uniq_id:str}/{slider_id:str}/{image_id:str}',
-            '/slider-image-modal/{slider_id:str}/{image_id:str}',
+            '/slideshow-image-modal/{event_uniq_id:str}/{slideshow_id:str}/{image_id:str}',
+            '/slideshow-image-modal/{slideshow_id:str}/{image_id:str}',
         ],
-        name='admin-slider-image-modal',
+        name='admin-slideshow-image-modal',
     )
-    async def htmx_admin_slider_image_modal(
-        self, request: HTMXRequest, slider_id: FromPath[str], image_id: FromPath[str]
+    async def htmx_admin_slideshow_image_modal(
+        self, request: HTMXRequest, slideshow_id: FromPath[str], image_id: FromPath[str]
     ) -> Template:
-        slider = self._slider(slider_id)
+        slideshow = self._slideshow(slideshow_id)
         image = next(
-            (image for image in slider.shown_images if image.id == image_id), None
+            (image for image in slideshow.shown_images if image.id == image_id), None
         )
         if image is None:
-            raise NotFoundException(f'No image [{image_id}] in slider [{slider_id}].')
-        return self._modal(request, 'slider-image', {'slider': slider, 'image': image})
+            raise NotFoundException(
+                f'No image [{image_id}] in slideshow [{slideshow_id}].'
+            )
+        return self._modal(
+            request, 'slideshow-image', {'slideshow': slideshow, 'image': image}
+        )
 
     # -------------------------------------------------------------------- editor
 
     @get(
         path=[
-            '/event/{event_uniq_id:str}/sliders/{slider_id:str}',
-            '/sliders/{slider_id:str}',
+            '/event/{event_uniq_id:str}/slideshows/{slideshow_id:str}',
+            '/slideshows/{slideshow_id:str}',
         ],
-        name='admin-slider',
+        name='admin-slideshow',
     )
-    async def htmx_admin_slider(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> Template:
-        self._slider(slider_id)
-        slider = await self._in_thread(SliderLibrary.read_colors, slider_id)
-        return self._editor_page(request, slider)
+        self._slideshow(slideshow_id)
+        slideshow = await self._in_thread(SlideshowLibrary.read_colors, slideshow_id)
+        return self._editor_page(request, slideshow)
 
     @patch(
         path=[
-            '/slider-update/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-update/{slider_id:str}',
+            '/slideshow-update/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-update/{slideshow_id:str}',
         ],
-        name='admin-slider-update',
+        name='admin-slideshow-update',
     )
-    async def htmx_admin_slider_update(
+    async def htmx_admin_slideshow_update(
         self,
         request: HTMXRequest,
-        slider_id: FromPath[str],
+        slideshow_id: FromPath[str],
         data: Annotated[
             dict[str, str], Body(media_type=RequestEncodingType.URL_ENCODED)
         ],
     ) -> Template:
-        slider = self._slider(slider_id)
+        slideshow = self._slideshow(slideshow_id)
         errors: dict[str, str] = {}
-        settings = SliderScreenType.read_settings(data, errors)
+        settings = SlideshowScreenType.read_settings(data, errors)
         if not errors:
             try:
-                slider = SliderLibrary.update(
-                    slider_id,
+                slideshow = SlideshowLibrary.update(
+                    slideshow_id,
                     data.get('name', ''),
-                    SliderSettings.from_fields(settings),
+                    SlideshowSettings.from_fields(settings),
                     description=data.get('description', ''),
                     creator=data.get('creator', ''),
                 )
-            except SliderError as error:
+            except SlideshowError as error:
                 errors['name'] = str(error)
         if errors:
             # An unticked switch is not sent.
             return self._editor_page(
-                request, slider, data={'slider_random': 'off'} | data, errors=errors
+                request,
+                slideshow,
+                data={'slideshow_random': 'off'} | data,
+                errors=errors,
             )
         self._announce(request)
         Message.success(
-            request, _('Slider [{name}] has been updated.').format(name=slider.name)
+            request,
+            _('Slideshow [{name}] has been updated.').format(name=slideshow.name),
         )
-        return self._editor_page(request, slider)
+        return self._editor_page(request, slideshow)
 
     @staticmethod
     async def _uploaded_files(request: HTMXRequest) -> list[Path]:
@@ -508,50 +529,50 @@ class SliderAdminController(BaseEventAdminController):
 
     @post(
         path=[
-            '/slider-images-add/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-images-add/{slider_id:str}',
+            '/slideshow-images-add/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-images-add/{slideshow_id:str}',
         ],
-        name='admin-slider-images-add',
+        name='admin-slideshow-images-add',
         status_code=HTTP_200_OK,
         request_max_body_size=None,
     )
-    async def htmx_admin_slider_images_add(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow_images_add(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> Template:
         """Adds the images uploaded, and those of the archives uploaded."""
-        self._slider(slider_id)
+        self._slideshow(slideshow_id)
         files = await self._uploaded_files(request)
 
         try:
             return await self._change(
                 request,
-                slider_id,
-                lambda: SliderLibrary.add_files(slider_id, files),
+                slideshow_id,
+                lambda: SlideshowLibrary.add_files(slideshow_id, files),
             )
         finally:
             for file in files:
                 discard_upload(file)
 
     @staticmethod
-    def _add_url_image(slider_id: str, url: str) -> AddedImages:
-        """Downloads the image of a URL into a slider, which keeps the image
-        and not its URL. Raises a ``SliderError`` when it cannot be shown."""
+    def _add_url_image(slideshow_id: str, url: str) -> AddedImages:
+        """Downloads the image of a URL into a slideshow, which keeps the image
+        and not its URL. Raises a ``SlideshowError`` when it cannot be shown."""
         if not url.lower().startswith(('http://', 'https://')) or not validators.url(
             url
         ):
-            raise SliderError(
+            raise SlideshowError(
                 _('Invalid URL [{background_image}].').format(background_image=url)
             )
         try:
             response = get_remote_file(url)
         except requests.RequestException as error:
-            raise SliderError(
+            raise SlideshowError(
                 _('URL [{url}] did not respond (error: [{error}]).').format(
                     url=url, error=str(error)
                 )
             ) from error
         if response.status_code != 200:
-            raise SliderError(
+            raise SlideshowError(
                 _('URL [{url}] responded code [{code}].').format(
                     url=url, code=response.status_code
                 )
@@ -559,54 +580,56 @@ class SliderAdminController(BaseEventAdminController):
         name = Path(unquote(urlsplit(url).path)).name
         if 'svg' in response.headers.get('Content-Type', ''):
             name = f'{Path(name).stem or "image"}.svg'
-        added = SliderLibrary.add_image(slider_id, name, response.content)
+        added = SlideshowLibrary.add_image(slideshow_id, name, response.content)
         if not added.count:
-            raise SliderError(_('URL [{url}] is not that of an image.').format(url=url))
+            raise SlideshowError(
+                _('URL [{url}] is not that of an image.').format(url=url)
+            )
         return added
 
     @post(
         path=[
-            '/slider-url-add/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-url-add/{slider_id:str}',
+            '/slideshow-url-add/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-url-add/{slideshow_id:str}',
         ],
-        name='admin-slider-url-add',
+        name='admin-slideshow-url-add',
         status_code=HTTP_200_OK,
     )
-    async def htmx_admin_slider_url_add(
+    async def htmx_admin_slideshow_url_add(
         self,
         request: HTMXRequest,
-        slider_id: FromPath[str],
+        slideshow_id: FromPath[str],
         data: Annotated[
             dict[str, str], Body(media_type=RequestEncodingType.URL_ENCODED)
         ],
     ) -> Template:
-        slider = self._slider(slider_id)
+        slideshow = self._slideshow(slideshow_id)
         url = data.get('url', '').strip()
         try:
-            added = await self._in_thread(self._add_url_image, slider_id, url)
-        except SliderError as error:
+            added = await self._in_thread(self._add_url_image, slideshow_id, url)
+        except SlideshowError as error:
             return self._editor_page(
                 request,
-                slider,
+                slideshow,
                 data={'url': url},
                 errors={'url': str(error)},
             )
         self._announce(request)
         return self._editor_page(
-            request, self._slider(slider_id), image_notes=self._added_notes(added)
+            request, self._slideshow(slideshow_id), image_notes=self._added_notes(added)
         )
 
     @patch(
         path=[
-            '/slider-images-reorder/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-images-reorder/{slider_id:str}',
+            '/slideshow-images-reorder/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-images-reorder/{slideshow_id:str}',
         ],
-        name='admin-slider-images-reorder',
+        name='admin-slideshow-images-reorder',
     )
-    async def htmx_admin_slider_images_reorder(
+    async def htmx_admin_slideshow_images_reorder(
         self,
         request: HTMXRequest,
-        slider_id: FromPath[str],
+        slideshow_id: FromPath[str],
         data: Annotated[
             dict[str, str | list[str]],
             Body(media_type=RequestEncodingType.URL_ENCODED),
@@ -615,52 +638,52 @@ class SliderAdminController(BaseEventAdminController):
         image_ids = self._image_ids(data, 'image_ids')
         return await self._change(
             request,
-            slider_id,
-            lambda: SliderLibrary.reorder_images(slider_id, image_ids),
+            slideshow_id,
+            lambda: SlideshowLibrary.reorder_images(slideshow_id, image_ids),
         )
 
     @patch(
         path=[
-            '/slider-images-sort/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-images-sort/{slider_id:str}',
+            '/slideshow-images-sort/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-images-sort/{slideshow_id:str}',
         ],
-        name='admin-slider-images-sort',
+        name='admin-slideshow-images-sort',
     )
-    async def htmx_admin_slider_images_sort(
-        self, request: HTMXRequest, slider_id: FromPath[str]
+    async def htmx_admin_slideshow_images_sort(
+        self, request: HTMXRequest, slideshow_id: FromPath[str]
     ) -> Template:
         return await self._change(
-            request, slider_id, lambda: SliderLibrary.sort_images(slider_id)
+            request, slideshow_id, lambda: SlideshowLibrary.sort_images(slideshow_id)
         )
 
     # The images to remove are sent in the body: there may be too many of them
     # for an address.
     @post(
         path=[
-            '/slider-images-remove-modal/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-images-remove-modal/{slider_id:str}',
+            '/slideshow-images-remove-modal/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-images-remove-modal/{slideshow_id:str}',
         ],
-        name='admin-slider-images-remove-modal',
+        name='admin-slideshow-images-remove-modal',
         status_code=HTTP_200_OK,
     )
-    async def htmx_admin_slider_images_remove_modal(
+    async def htmx_admin_slideshow_images_remove_modal(
         self,
         request: HTMXRequest,
-        slider_id: FromPath[str],
+        slideshow_id: FromPath[str],
         data: Annotated[
             dict[str, str | list[str]],
             Body(media_type=RequestEncodingType.URL_ENCODED),
         ],
     ) -> Template:
         """Asks to confirm the removal of the images selected."""
-        slider = self._slider(slider_id)
+        slideshow = self._slideshow(slideshow_id)
         image_ids = self._image_ids(data, 'selected_ids')
-        images = [image for image in slider.images if image.id in image_ids]
+        images = [image for image in slideshow.images if image.id in image_ids]
         return self._modal(
             request,
-            'slider-images-remove',
+            'slideshow-images-remove',
             {
-                'slider': slider,
+                'slideshow': slideshow,
                 'images': images,
                 'image_names': self._listed([image.file for image in images]),
             },
@@ -668,16 +691,16 @@ class SliderAdminController(BaseEventAdminController):
 
     @post(
         path=[
-            '/slider-images-remove/{event_uniq_id:str}/{slider_id:str}',
-            '/slider-images-remove/{slider_id:str}',
+            '/slideshow-images-remove/{event_uniq_id:str}/{slideshow_id:str}',
+            '/slideshow-images-remove/{slideshow_id:str}',
         ],
-        name='admin-slider-images-remove',
+        name='admin-slideshow-images-remove',
         status_code=HTTP_200_OK,
     )
-    async def htmx_admin_slider_images_remove(
+    async def htmx_admin_slideshow_images_remove(
         self,
         request: HTMXRequest,
-        slider_id: FromPath[str],
+        slideshow_id: FromPath[str],
         data: Annotated[
             dict[str, str | list[str]],
             Body(media_type=RequestEncodingType.URL_ENCODED),
@@ -686,8 +709,8 @@ class SliderAdminController(BaseEventAdminController):
         image_ids = self._image_ids(data, 'removed_ids')
         response = await self._change(
             request,
-            slider_id,
-            lambda: SliderLibrary.remove_images(slider_id, image_ids),
+            slideshow_id,
+            lambda: SlideshowLibrary.remove_images(slideshow_id, image_ids),
         )
         # Only the images are drawn again, which leaves the modal open.
         response.headers['HX-Trigger'] = 'close_modal'

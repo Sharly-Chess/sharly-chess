@@ -49,9 +49,13 @@ from data.screens.screen_types import (
     ResultsScreenType,
     RoundRobinGridScreenType,
     ScreenType,
-    SliderScreenType,
+    SlideshowScreenType,
 )
-from data.screens.slider import SliderLibrary, SliderSettings, SliderTransition
+from data.screens.slideshow import (
+    SlideshowLibrary,
+    SlideshowSettings,
+    SlideshowTransition,
+)
 from utils import Utils
 from utils.enum import (
     BoardSelectionMode,
@@ -73,7 +77,7 @@ from litestar.response import Redirect
 from web.controllers.base_controller import WebContext
 from web.channels import notify_changes, publish_ws_event
 from web.guards import EventGuard, ActionGuard, ManageScreenEntityGuard
-from web.slider_images import slider_image_response
+from web.slideshow_images import slideshow_image_response
 from web.utils import RequestUtils
 from web.messages import Message
 from web.session import (
@@ -180,15 +184,15 @@ PLAYERS_LIVE_FIELDS: tuple[str, ...] = (
 )
 """The fields of the players screens that their live update shows."""
 
-SLIDER_LIVE_FIELDS: tuple[str, ...] = (
-    'slider_delay',
-    'slider_random',
-    'slider_rows',
-    'slider_columns',
-    'slider_background',
-    'slider_transition',
+SLIDESHOW_LIVE_FIELDS: tuple[str, ...] = (
+    'slideshow_delay',
+    'slideshow_random',
+    'slideshow_rows',
+    'slideshow_columns',
+    'slideshow_background',
+    'slideshow_transition',
 )
-"""The fields of the slider screens that their live update shows, with the
+"""The fields of the slideshow screens that their live update shows, with the
 background colour."""
 
 RESULTS_LIVE_FIELDS: tuple[str, ...] = ('results_limit', 'results_max_age')
@@ -215,32 +219,36 @@ class ScreenAdminRenderer(BaseEventAdminController):
     ]
 
     @staticmethod
-    def _slider_context(
+    def _slideshow_context(
         screen_type: ScreenType | None, data: dict[str, str]
     ) -> dict[str, Any]:
-        """The sliders to choose from for a slider screen, with the one it
+        """The slideshows to choose from for a slideshow screen, with the one it
         shows if it does not exist (any more) on this computer, and the ways
         to show their images."""
-        if not isinstance(screen_type, SliderScreenType):
+        if not isinstance(screen_type, SlideshowScreenType):
             return {}
-        sliders = SliderLibrary.sliders()
+        slideshows = SlideshowLibrary.slideshows()
         options = {'': '-'} | {
-            slider.id: ngettext(
-                '{name} ({count} image)', '{name} ({count} images)', len(slider.images)
-            ).format(name=slider.name, count=len(slider.images))
-            for slider in sliders
+            slideshow.id: ngettext(
+                '{name} ({count} image)',
+                '{name} ({count} images)',
+                len(slideshow.images),
+            ).format(name=slideshow.name, count=len(slideshow.images))
+            for slideshow in slideshows
         }
-        slider_id = data.get('slider_id')
-        if slider_id and slider_id not in options:
-            options[slider_id] = _('Slider [{id}] not found.').format(id=slider_id)
+        slideshow_id = data.get('slideshow_id')
+        if slideshow_id and slideshow_id not in options:
+            options[slideshow_id] = _('Slideshow [{id}] not found.').format(
+                id=slideshow_id
+            )
         return {
-            'sliders': sliders,
-            'slider_options': options,
-            'slider_settings_class': SliderSettings,
-            'slider_transition_options': SliderTransition.options(),
-            # Those a new screen takes when its slider is chosen.
-            'slider_settings': {'': SliderSettings().fields}
-            | {slider.id: slider.settings.fields for slider in sliders},
+            'slideshows': slideshows,
+            'slideshow_options': options,
+            'slideshow_settings_class': SlideshowSettings,
+            'slideshow_transition_options': SlideshowTransition.options(),
+            # Those a new screen takes when its slideshow is chosen.
+            'slideshow_settings': {'': SlideshowSettings().fields}
+            | {slideshow.id: slideshow.settings.fields for slideshow in slideshows},
         }
 
     @staticmethod
@@ -258,7 +266,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
                 'font_size',
                 'timer_id',
                 'background_blurred',
-                *SLIDER_LIVE_FIELDS,
+                *SLIDESHOW_LIVE_FIELDS,
             )
             if field in values
         }
@@ -535,7 +543,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
                         family_screens_only=False, event=event
                     ),
                     'timer_options': cls._get_timer_options(event),
-                    **cls._slider_context(form_screen_type, data),
+                    **cls._slideshow_context(form_screen_type, data),
                     'ranking_crosstable_options': cls._get_ranking_crosstable_options(),
                     'screen_uniq_ids': list(event.screens_by_uniq_id.keys()),
                     **cls._display_controller_destination_context(event),
@@ -1157,18 +1165,18 @@ class ScreenAdminController(ScreenAdminRenderer):
         )
         return await asyncio.to_thread(self._image_background_color, image) or ''
 
-    # The form of the slider screens shows the images of the sliders to those
+    # The form of the slideshow screens shows the images of the slideshows to those
     # who choose among them, whether they manage them or not.
     @get(
-        path='/slider-image/{event_uniq_id:str}/{slider_id:str}/{image_id:str}',
-        name='admin-slider-image',
+        path='/slideshow-image/{event_uniq_id:str}/{slideshow_id:str}/{image_id:str}',
+        name='admin-slideshow-image',
         guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
         cache_control=CacheControlHeader(private=True, max_age=86400),
     )
-    async def htmx_admin_slider_image(
-        self, slider_id: FromPath[str], image_id: FromPath[str]
+    async def htmx_admin_slideshow_image(
+        self, slideshow_id: FromPath[str], image_id: FromPath[str]
     ) -> File:
-        return slider_image_response(SliderLibrary.find(slider_id), image_id)
+        return slideshow_image_response(SlideshowLibrary.find(slideshow_id), image_id)
 
     @staticmethod
     def _show_screen_type(request: HTMXRequest, screen_type: str) -> None:
@@ -1606,7 +1614,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                 if color and not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
                     errors['background_color'] = 'invalid colour'
                 values['background_color'] = color or None
-        if isinstance(screen_type, SliderScreenType):
+        if isinstance(screen_type, SlideshowScreenType):
             values |= {
                 field: value
                 for field, value in screen_type.read_settings(
@@ -1678,7 +1686,9 @@ class ScreenAdminController(ScreenAdminRenderer):
             match field:
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
-                case 'background_blurred' | 'players_show_unpaired' | 'slider_random':
+                case (
+                    'background_blurred' | 'players_show_unpaired' | 'slideshow_random'
+                ):
                     form_values[field] = bool(value)
                 case (
                     'players_player_format'
@@ -1686,11 +1696,11 @@ class ScreenAdminController(ScreenAdminRenderer):
                     | 'players_opponent_format'
                     | 'results_limit'
                     | 'results_max_age'
-                    | 'slider_delay'
-                    | 'slider_rows'
-                    | 'slider_columns'
-                    | 'slider_background'
-                    | 'slider_transition'
+                    | 'slideshow_delay'
+                    | 'slideshow_rows'
+                    | 'slideshow_columns'
+                    | 'slideshow_background'
+                    | 'slideshow_transition'
                 ):
                     form_values[field] = '' if value is None else str(value)
                 case 'ranking_min_points' | 'ranking_max_points':

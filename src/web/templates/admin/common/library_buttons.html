@@ -9,10 +9,10 @@
         ('place_card_templates', _('Templates'), 'bi-person-vcard', url_for('place-card-templates'))
     ) %}
 {% endif %}
-{% if client.can_manage_sliders %}
+{% if client.can_manage_slideshows %}
     {% do libraries.append((
-        'sliders', _('Sliders'), 'bi-images',
-        url_for('admin-sliders', event_uniq_id=admin_event.uniq_id) if admin_event else url_for('admin-sliders')
+        'slideshows', _('Slideshows'), 'bi-images',
+        url_for('admin-slideshows', event_uniq_id=admin_event.uniq_id) if admin_event else url_for('admin-slideshows')
     )) %}
 {% endif %}
 {% for library_id, library_title, library_icon, library_url in libraries %}

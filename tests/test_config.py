@@ -35,7 +35,7 @@ from data.screens.screen_types import (
     RankingScreenType,
     RoundRobinGridScreenType,
     ImageScreenType,
-    SliderScreenType,
+    SlideshowScreenType,
 )
 from utils.enum import (
     PlayersScreenPlayerFormat,
@@ -55,7 +55,7 @@ class ScreenType(StrEnum):
     ROUND_ROBIN_GRID = RoundRobinGridScreenType.static_id()
     CHAMPIONSHIP_RANKING = ChampionshipRankingScreenType.static_id()
     IMAGE = ImageScreenType.static_id()
-    SLIDER = SliderScreenType.static_id()
+    SLIDESHOW = SlideshowScreenType.static_id()
 
 
 def _free_port(host: str) -> int:

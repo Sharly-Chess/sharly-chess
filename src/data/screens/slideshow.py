@@ -1,12 +1,12 @@
-"""The sliders: series of images shown one after the other on the slider
+"""The slideshows: series of images shown one after the other on the slideshow
 screens.
 
-A slider is a folder of ``custom/sliders``: a ``slider.toml`` file holding its
-name, its description, its creator, how its images are shown
-(``SliderSettings``) and their list, and an ``images`` folder holding them. The sliders are those of the application,
-available for all the events, whose slider screens store the name of the folder
-and settings of their own, which are those of the slider when the screen is
-created."""
+A slideshow is a folder of ``custom/slideshows``: a ``slideshow.toml`` file
+holding its name, its description, its creator, how its images are shown
+(``SlideshowSettings``) and their list, and an ``images`` folder holding them.
+The slideshows are those of the application, available for all the events, whose
+slideshow screens store the name of the folder and settings of their own, which
+are those of the slideshow when the screen is created."""
 
 import hashlib
 import io
@@ -28,7 +28,7 @@ from typing import Any, ClassVar
 import toml
 from PIL import Image, ImageOps
 
-from common import CUSTOM_SLIDERS_DIR
+from common import CUSTOM_SLIDESHOWS_DIR
 from common.background import color_behind_image
 from common.exception import InvalidFileNameException, SharlyChessException
 from common.i18n import _
@@ -39,7 +39,7 @@ from utils.file import child_path, shutil_delete_onexc
 
 logger: logging.Logger = get_logger()
 
-SLIDER_FILE_NAME: str = 'slider.toml'
+SLIDESHOW_FILE_NAME: str = 'slideshow.toml'
 IMAGES_SUBDIR: str = 'images'
 
 SVG_EXTENSION: str = '.svg'
@@ -62,17 +62,17 @@ MAX_FILE_STEM_LENGTH: int = 60
 _COLOR_RE: re.Pattern[str] = re.compile(r'#[0-9a-fA-F]{6}')
 
 
-class SliderError(SharlyChessException):
-    """Raised when a slider cannot be read or written, with a message for the
+class SlideshowError(SharlyChessException):
+    """Raised when a slideshow cannot be read or written, with a message for the
     user."""
 
 
-class SliderNotFoundError(SliderError):
-    def __init__(self, slider_id: str):
-        super().__init__(_('Slider [{id}] not found.').format(id=slider_id))
+class SlideshowNotFoundError(SlideshowError):
+    def __init__(self, slideshow_id: str):
+        super().__init__(_('Slideshow [{id}] not found.').format(id=slideshow_id))
 
 
-class SliderBackground(StrEnum):
+class SlideshowBackground(StrEnum):
     """What the images are laid on."""
 
     BLUR = 'blur'
@@ -80,7 +80,7 @@ class SliderBackground(StrEnum):
     COLOR = 'color'
 
 
-class SliderTransition(StrEnum):
+class SlideshowTransition(StrEnum):
     """How the images take the place of the previous ones on the screens."""
 
     NONE = 'none'
@@ -96,21 +96,21 @@ class SliderTransition(StrEnum):
     @property
     def label(self) -> str:
         match self:
-            case SliderTransition.NONE:
+            case SlideshowTransition.NONE:
                 return _('No transition')
-            case SliderTransition.FADE:
+            case SlideshowTransition.FADE:
                 return _('Fade')
-            case SliderTransition.SLIDE:
+            case SlideshowTransition.SLIDE:
                 return _('Slide from the right')
-            case SliderTransition.WIPE:
+            case SlideshowTransition.WIPE:
                 return _('Wipe from the right')
-            case SliderTransition.ZOOM:
+            case SlideshowTransition.ZOOM:
                 return _('Fade and zoom')
 
 
 @dataclass(frozen=True)
-class SliderImage:
-    """An image of a slider: a file of its folder."""
+class SlideshowImage:
+    """An image of a slideshow: a file of its folder."""
 
     file: str
     #: The colour the image is laid on, read when it is added, ``None`` until
@@ -119,7 +119,7 @@ class SliderImage:
 
     @cached_property
     def id(self) -> str:
-        """Identifies the image in its slider, in the addresses and forms."""
+        """Identifies the image in its slideshow, in the addresses and forms."""
         return hashlib.sha256(self.file.encode()).hexdigest()[:16]
 
     @property
@@ -128,8 +128,8 @@ class SliderImage:
         return value if self.color is None else value | {'color': self.color}
 
     @classmethod
-    def from_stored_value(cls, value: Any) -> SliderImage | None:
-        """The image written in the file of a slider, ``None`` when it is not
+    def from_stored_value(cls, value: Any) -> SlideshowImage | None:
+        """The image written in the file of a slideshow, ``None`` when it is not
         one: the file may have been edited by hand."""
         if not isinstance(value, dict):
             return None
@@ -152,56 +152,56 @@ def natural_key(name: str) -> list[tuple[int, int, str]]:
 
 
 @dataclass(frozen=True)
-class SliderSettings:
-    """How the images of a slider are shown."""
+class SlideshowSettings:
+    """How the images of a slideshow are shown."""
 
     DEFAULT_DELAY: ClassVar[int] = 15
     MIN_DELAY: ClassVar[int] = 1
     MAX_DELAY: ClassVar[int] = 3600
     #: The most rows, and columns, of images shown at a time.
     MAX_CELLS: ClassVar[int] = 10
-    DEFAULT_BACKGROUND: ClassVar[SliderBackground] = SliderBackground.BLUR
+    DEFAULT_BACKGROUND: ClassVar[SlideshowBackground] = SlideshowBackground.BLUR
     DEFAULT_BACKGROUND_COLOR: ClassVar[str] = '#FFFFFF'
-    DEFAULT_TRANSITION: ClassVar[SliderTransition] = SliderTransition.FADE
+    DEFAULT_TRANSITION: ClassVar[SlideshowTransition] = SlideshowTransition.FADE
 
     delay: int = DEFAULT_DELAY
     random: bool = False
     #: The images shown at a time are laid on this number of rows and columns.
     rows: int = 1
     columns: int = 1
-    background: SliderBackground = DEFAULT_BACKGROUND
+    background: SlideshowBackground = DEFAULT_BACKGROUND
     background_color: str = DEFAULT_BACKGROUND_COLOR
-    transition: SliderTransition = DEFAULT_TRANSITION
+    transition: SlideshowTransition = DEFAULT_TRANSITION
 
     @property
     def fields(self) -> dict[str, Any]:
         """The settings by the names of the fields of the stored screens and
         of the forms."""
         return {
-            'slider_delay': self.delay,
-            'slider_random': self.random,
-            'slider_rows': self.rows,
-            'slider_columns': self.columns,
-            'slider_background': self.background.value,
+            'slideshow_delay': self.delay,
+            'slideshow_random': self.random,
+            'slideshow_rows': self.rows,
+            'slideshow_columns': self.columns,
+            'slideshow_background': self.background.value,
             'background_color': self.background_color,
-            'slider_transition': self.transition.value,
+            'slideshow_transition': self.transition.value,
         }
 
     @classmethod
-    def from_fields(cls, fields: dict[str, Any]) -> SliderSettings:
+    def from_fields(cls, fields: dict[str, Any]) -> SlideshowSettings:
         return cls(
-            delay=fields['slider_delay'],
-            random=fields['slider_random'],
-            rows=fields['slider_rows'],
-            columns=fields['slider_columns'],
-            background=SliderBackground(fields['slider_background']),
+            delay=fields['slideshow_delay'],
+            random=fields['slideshow_random'],
+            rows=fields['slideshow_rows'],
+            columns=fields['slideshow_columns'],
+            background=SlideshowBackground(fields['slideshow_background']),
             background_color=fields['background_color'],
-            transition=SliderTransition(fields['slider_transition']),
+            transition=SlideshowTransition(fields['slideshow_transition']),
         )
 
     @classmethod
-    def from_toml_data(cls, data: dict[str, Any]) -> SliderSettings:
-        """The settings written in the file of a slider. One written by hand
+    def from_toml_data(cls, data: dict[str, Any]) -> SlideshowSettings:
+        """The settings written in the file of a slideshow. One written by hand
         with a value that is not accepted takes its default."""
 
         def number(key: str, minimum: int, maximum: int, default: int) -> int:
@@ -218,14 +218,14 @@ class SliderSettings:
             random=data.get('random') is True,
             rows=number('rows', 1, cls.MAX_CELLS, 1),
             columns=number('columns', 1, cls.MAX_CELLS, 1),
-            background=SliderBackground(background)
-            if isinstance(background, str) and background in SliderBackground
+            background=SlideshowBackground(background)
+            if isinstance(background, str) and background in SlideshowBackground
             else cls.DEFAULT_BACKGROUND,
             background_color=color
             if isinstance(color, str) and _COLOR_RE.fullmatch(color)
             else cls.DEFAULT_BACKGROUND_COLOR,
-            transition=SliderTransition(transition)
-            if isinstance(transition, str) and transition in SliderTransition
+            transition=SlideshowTransition(transition)
+            if isinstance(transition, str) and transition in SlideshowTransition
             else cls.DEFAULT_TRANSITION,
         )
 
@@ -241,14 +241,14 @@ class SliderSettings:
             'transition': self.transition.value,
         }
 
-    def image_background_color(self, image: SliderImage) -> str:
+    def image_background_color(self, image: SlideshowImage) -> str:
         """The colour an image is laid on when it is not blurred."""
-        if self.background == SliderBackground.IMAGES and image.color:
+        if self.background == SlideshowBackground.IMAGES and image.color:
             return image.color
         return self.background_color
 
 
-class _SliderTomlEncoder(toml.TomlEncoder):
+class _SlideshowTomlEncoder(toml.TomlEncoder):
     """Writes the texts as JSON, whose strings are also those of TOML: the
     library writes some of those holding a backslash in a way that cannot be
     read back."""
@@ -264,36 +264,36 @@ class _SliderTomlEncoder(toml.TomlEncoder):
 
 @dataclass
 class AddedImages:
-    """What became of the files given to a slider."""
+    """What became of the files given to a slideshow."""
 
     count: int = 0
     ignored: list[str] = field(default_factory=list)
 
 
 @dataclass
-class Slider:
-    """A slider, as its folder describes it."""
+class Slideshow:
+    """A slideshow, as its folder describes it."""
 
     id: str
     name: str
-    settings: SliderSettings = SliderSettings()
-    images: list[SliderImage] = field(default_factory=list)
+    settings: SlideshowSettings = SlideshowSettings()
+    images: list[SlideshowImage] = field(default_factory=list)
     description: str = ''
     creator: str = ''
 
     @property
     def folder(self) -> Path:
-        return child_path(CUSTOM_SLIDERS_DIR, self.id)
+        return child_path(CUSTOM_SLIDESHOWS_DIR, self.id)
 
     @property
     def file(self) -> Path:
-        return self.folder / SLIDER_FILE_NAME
+        return self.folder / SLIDESHOW_FILE_NAME
 
     @property
     def images_folder(self) -> Path:
         return self.folder / IMAGES_SUBDIR
 
-    def image_path(self, image: SliderImage) -> Path | None:
+    def image_path(self, image: SlideshowImage) -> Path | None:
         """The file of an image, ``None`` when it was removed from the
         folder."""
         try:
@@ -302,7 +302,7 @@ class Slider:
             return None
         return path if path.is_file() else None
 
-    def image_version(self, image: SliderImage) -> int | None:
+    def image_version(self, image: SlideshowImage) -> int | None:
         """Changes with the contents of the file of an image, for the browsers
         to keep a copy of it until then."""
         path = self.image_path(image)
@@ -311,50 +311,50 @@ class Slider:
         except OSError:
             return None
 
-    def is_missing(self, image: SliderImage) -> bool:
+    def is_missing(self, image: SlideshowImage) -> bool:
         return self.image_path(image) is None
 
     @property
-    def missing_images(self) -> list[SliderImage]:
+    def missing_images(self) -> list[SlideshowImage]:
         return [image for image in self.images if self.is_missing(image)]
 
     @property
-    def shown_images(self) -> list[SliderImage]:
+    def shown_images(self) -> list[SlideshowImage]:
         """The images the screens show: a missing file is skipped."""
         return [image for image in self.images if not self.is_missing(image)]
 
-    def image(self, image_id: str) -> SliderImage | None:
+    def image(self, image_id: str) -> SlideshowImage | None:
         return next((image for image in self.images if image.id == image_id), None)
 
     @classmethod
-    def load(cls, slider_id: str) -> Slider:
-        """The slider stored in the folder *slider_id*. Raises a
-        ``SliderError`` when there is none or when it cannot be read."""
+    def load(cls, slideshow_id: str) -> Slideshow:
+        """The slideshow stored in the folder *slideshow_id*. Raises a
+        ``SlideshowError`` when there is none or when it cannot be read."""
         try:
-            file = child_path(CUSTOM_SLIDERS_DIR, slider_id) / SLIDER_FILE_NAME
+            file = child_path(CUSTOM_SLIDESHOWS_DIR, slideshow_id) / SLIDESHOW_FILE_NAME
             content = file.read_text(encoding='utf-8-sig')
         except InvalidFileNameException, FileNotFoundError, NotADirectoryError:
-            raise SliderNotFoundError(slider_id) from None
+            raise SlideshowNotFoundError(slideshow_id) from None
         except (OSError, UnicodeDecodeError) as error:
-            raise cls._unreadable_error(slider_id, error) from error
-        return cls.from_toml(slider_id, content)
+            raise cls._unreadable_error(slideshow_id, error) from error
+        return cls.from_toml(slideshow_id, content)
 
     @staticmethod
-    def _unreadable_error(slider_id: str, error: Exception) -> SliderError:
-        return SliderError(
-            _('The file of slider [{id}] cannot be read: {error}').format(
-                id=slider_id, error=error
+    def _unreadable_error(slideshow_id: str, error: Exception) -> SlideshowError:
+        return SlideshowError(
+            _('The file of slideshow [{id}] cannot be read: {error}').format(
+                id=slideshow_id, error=error
             )
         )
 
     @classmethod
-    def from_toml(cls, slider_id: str, content: str) -> Slider:
-        """The slider described by *content*, which may have been written by
+    def from_toml(cls, slideshow_id: str, content: str) -> Slideshow:
+        """The slideshow described by *content*, which may have been written by
         hand."""
         try:
             data = tomllib.loads(content)
         except tomllib.TOMLDecodeError as error:
-            raise cls._unreadable_error(slider_id, error) from error
+            raise cls._unreadable_error(slideshow_id, error) from error
 
         def text(key: str) -> str:
             value = data.get(key)
@@ -362,17 +362,17 @@ class Slider:
 
         images = data.get('images')
         return cls(
-            id=slider_id,
-            name=text('name') or slider_id,
+            id=slideshow_id,
+            name=text('name') or slideshow_id,
             description=text('description'),
             creator=text('creator'),
-            settings=SliderSettings.from_toml_data(data),
+            settings=SlideshowSettings.from_toml_data(data),
             # An image listed twice is only kept once.
             images=list(
                 dict.fromkeys(
                     image
                     for value in (images if isinstance(images, list) else [])
-                    if (image := SliderImage.from_stored_value(value))
+                    if (image := SlideshowImage.from_stored_value(value))
                 )
             ),
         )
@@ -386,7 +386,7 @@ class Slider:
                 **self.settings.toml_data,
                 'images': [image.stored_value for image in self.images],
             },
-            encoder=_SliderTomlEncoder(),
+            encoder=_SlideshowTomlEncoder(),
         )
 
 
@@ -397,50 +397,52 @@ def _modified_at(path: Path) -> datetime | None:
         return None
 
 
-class SliderLibrary:
-    """Reads and writes the sliders of the application."""
+class SlideshowLibrary:
+    """Reads and writes the slideshows of the application."""
 
-    #: The sliders are read, changed and written back by the requests of
+    #: The slideshows are read, changed and written back by the requests of
     #: several users.
     _lock: ClassVar[threading.RLock] = threading.RLock()
 
     # ----------------------------------------------------------------- reading
 
     @staticmethod
-    def sliders() -> list[Slider]:
-        """The sliders that can be read, by name."""
-        sliders: list[Slider] = []
-        if CUSTOM_SLIDERS_DIR.is_dir():
-            for file in CUSTOM_SLIDERS_DIR.glob(f'*/{SLIDER_FILE_NAME}'):
+    def slideshows() -> list[Slideshow]:
+        """The slideshows that can be read, by name."""
+        slideshows: list[Slideshow] = []
+        if CUSTOM_SLIDESHOWS_DIR.is_dir():
+            for file in CUSTOM_SLIDESHOWS_DIR.glob(f'*/{SLIDESHOW_FILE_NAME}'):
                 try:
-                    sliders.append(Slider.load(file.parent.name))
-                except SliderError as error:
-                    logger.warning('Slider ignored: %s', error)
-        return sorted(sliders, key=lambda slider: natural_key(slider.name))
+                    slideshows.append(Slideshow.load(file.parent.name))
+                except SlideshowError as error:
+                    logger.warning('Slideshow ignored: %s', error)
+        return sorted(slideshows, key=lambda slideshow: natural_key(slideshow.name))
 
     @staticmethod
-    def find(slider_id: str | None) -> Slider | None:
-        """The slider of an ID, ``None`` when it does not exist (deleted, or
+    def find(slideshow_id: str | None) -> Slideshow | None:
+        """The slideshow of an ID, ``None`` when it does not exist (deleted, or
         that of an event coming from another computer) or cannot be read."""
-        if not slider_id:
+        if not slideshow_id:
             return None
         try:
-            return Slider.load(slider_id)
-        except SliderNotFoundError:
+            return Slideshow.load(slideshow_id)
+        except SlideshowNotFoundError:
             return None
-        except SliderError as error:
+        except SlideshowError as error:
             logger.warning('%s', error)
             return None
 
     @staticmethod
-    def last_update(slider_id: str | None) -> datetime | None:
-        """When the slider last changed, or the list of the sliders when there
-        is no such slider: it may have been deleted since."""
-        slider = SliderLibrary.find(slider_id)
-        if slider is None:
-            return _modified_at(CUSTOM_SLIDERS_DIR)
+    def last_update(slideshow_id: str | None) -> datetime | None:
+        """When the slideshow last changed, or the list of the slideshows when there
+        is no such slideshow: it may have been deleted since."""
+        slideshow = SlideshowLibrary.find(slideshow_id)
+        if slideshow is None:
+            return _modified_at(CUSTOM_SLIDESHOWS_DIR)
         # The date of a folder is that of the last file added or removed.
-        dates = [_modified_at(path) for path in (slider.file, slider.images_folder)]
+        dates = [
+            _modified_at(path) for path in (slideshow.file, slideshow.images_folder)
+        ]
         return max((date for date in dates if date), default=None)
 
     # ----------------------------------------------------------------- writing
@@ -452,10 +454,10 @@ class SliderLibrary:
 
     @classmethod
     def _unused_folder(cls, name: str) -> str:
-        base = cls._slug(name, 'slider')
+        base = cls._slug(name, 'slideshow')
         candidate = base
         index = 2
-        while (CUSTOM_SLIDERS_DIR / candidate).exists():
+        while (CUSTOM_SLIDESHOWS_DIR / candidate).exists():
             candidate = f'{base}-{index}'
             index += 1
         return candidate
@@ -463,186 +465,188 @@ class SliderLibrary:
     @classmethod
     def unused_name(cls, name: str) -> str:
         return Utils.get_unused_item_name(
-            name, [slider.name for slider in cls.sliders()]
+            name, [slideshow.name for slideshow in cls.slideshows()]
         )
 
     @classmethod
-    def _valid_name(cls, name: str, slider_id: str | None = None) -> str:
-        """*name* once checked: the sliders are chosen by their name, which
+    def _valid_name(cls, name: str, slideshow_id: str | None = None) -> str:
+        """*name* once checked: the slideshows are chosen by their name, which
         two of them cannot share."""
         name = name.strip()
         if not name:
-            raise SliderError(_('This field is required.'))
+            raise SlideshowError(_('This field is required.'))
         if any(
-            slider.id != slider_id
-            and normalized_key(slider.name) == normalized_key(name)
-            for slider in cls.sliders()
+            slideshow.id != slideshow_id
+            and normalized_key(slideshow.name) == normalized_key(name)
+            for slideshow in cls.slideshows()
         ):
-            raise SliderError(_('This name is already used.'))
+            raise SlideshowError(_('This name is already used.'))
         return name
 
     @staticmethod
-    def _write(slider: Slider) -> None:
-        """Writes the file of a slider at once: a screen never reads a half of
+    def _write(slideshow: Slideshow) -> None:
+        """Writes the file of a slideshow at once: a screen never reads a half of
         it."""
-        slider.images_folder.mkdir(parents=True, exist_ok=True)
-        temporary = slider.file.with_suffix('.tmp')
-        temporary.write_text(slider.to_toml(), encoding='utf-8')
-        temporary.replace(slider.file)
+        slideshow.images_folder.mkdir(parents=True, exist_ok=True)
+        temporary = slideshow.file.with_suffix('.tmp')
+        temporary.write_text(slideshow.to_toml(), encoding='utf-8')
+        temporary.replace(slideshow.file)
 
     @classmethod
-    def create(cls, name: str) -> Slider:
+    def create(cls, name: str) -> Slideshow:
         with cls._lock:
             name = cls._valid_name(name)
-            slider = Slider(id=cls._unused_folder(name), name=name)
-            cls._write(slider)
-        logger.info('Created slider [%s].', slider.id)
-        return slider
+            slideshow = Slideshow(id=cls._unused_folder(name), name=name)
+            cls._write(slideshow)
+        logger.info('Created slideshow [%s].', slideshow.id)
+        return slideshow
 
     @classmethod
-    def duplicate(cls, slider_id: str, name: str) -> Slider:
+    def duplicate(cls, slideshow_id: str, name: str) -> Slideshow:
         with cls._lock:
-            slider = Slider.load(slider_id)
+            slideshow = Slideshow.load(slideshow_id)
             name = cls._valid_name(name)
-            source_images = slider.images_folder
-            slider.id = cls._unused_folder(name)
-            slider.name = name
+            source_images = slideshow.images_folder
+            slideshow.id = cls._unused_folder(name)
+            slideshow.name = name
             if source_images.is_dir():
-                shutil.copytree(source_images, slider.images_folder)
-            cls._write(slider)
-        logger.info('Duplicated slider [%s] to [%s].', slider_id, slider.id)
-        return slider
+                shutil.copytree(source_images, slideshow.images_folder)
+            cls._write(slideshow)
+        logger.info('Duplicated slideshow [%s] to [%s].', slideshow_id, slideshow.id)
+        return slideshow
 
     @classmethod
-    def delete(cls, slider_id: str) -> None:
+    def delete(cls, slideshow_id: str) -> None:
         with cls._lock:
-            slider = Slider.load(slider_id)
-            # Without its file, the folder is no slider any more, even if a
+            slideshow = Slideshow.load(slideshow_id)
+            # Without its file, the folder is no slideshow any more, even if a
             # file being read keeps it from being removed.
-            slider.file.unlink(missing_ok=True)
+            slideshow.file.unlink(missing_ok=True)
             try:
-                shutil.rmtree(slider.folder, onexc=shutil_delete_onexc)
+                shutil.rmtree(slideshow.folder, onexc=shutil_delete_onexc)
             except OSError as error:
-                logger.warning('Folder [%s] not removed: %s', slider.folder, error)
-        logger.info('Deleted slider [%s].', slider_id)
+                logger.warning('Folder [%s] not removed: %s', slideshow.folder, error)
+        logger.info('Deleted slideshow [%s].', slideshow_id)
 
     @classmethod
     def update(
         cls,
-        slider_id: str,
+        slideshow_id: str,
         name: str,
-        settings: SliderSettings,
+        settings: SlideshowSettings,
         *,
         description: str = '',
         creator: str = '',
-    ) -> Slider:
-        """Changes the properties of a slider, whose folder is kept."""
+    ) -> Slideshow:
+        """Changes the properties of a slideshow, whose folder is kept."""
         with cls._lock:
-            slider = Slider.load(slider_id)
-            slider.name = cls._valid_name(name, slider_id)
+            slideshow = Slideshow.load(slideshow_id)
+            slideshow.name = cls._valid_name(name, slideshow_id)
             # The forms send the ends of the lines the way of Windows.
-            slider.description = '\n'.join(description.strip().splitlines())
-            slider.creator = creator.strip()
-            slider.settings = settings
-            cls._write(slider)
-        return slider
+            slideshow.description = '\n'.join(description.strip().splitlines())
+            slideshow.creator = creator.strip()
+            slideshow.settings = settings
+            cls._write(slideshow)
+        return slideshow
 
     # ------------------------------------------------------------------ images
 
     @classmethod
-    def reorder_images(cls, slider_id: str, image_ids: list[str]) -> Slider:
+    def reorder_images(cls, slideshow_id: str, image_ids: list[str]) -> Slideshow:
         """Puts the images in the order of *image_ids*. Those it does not name
         (added meanwhile) stay at the end."""
         with cls._lock:
-            slider = Slider.load(slider_id)
+            slideshow = Slideshow.load(slideshow_id)
             positions = {image_id: index for index, image_id in enumerate(image_ids)}
-            slider.images.sort(
+            slideshow.images.sort(
                 key=lambda image: positions.get(image.id, len(positions))
             )
-            cls._write(slider)
-        return slider
+            cls._write(slideshow)
+        return slideshow
 
     @classmethod
-    def read_colors(cls, slider_id: str) -> Slider:
-        """The slider, once read the colours of the files listed by hand."""
+    def read_colors(cls, slideshow_id: str) -> Slideshow:
+        """The slideshow, once read the colours of the files listed by hand."""
         with cls._lock:
-            slider = Slider.load(slider_id)
+            slideshow = Slideshow.load(slideshow_id)
             unread = {
                 image: path
-                for image in slider.images
-                if image.color is None and (path := slider.image_path(image))
+                for image in slideshow.images
+                if image.color is None and (path := slideshow.image_path(image))
             }
             if unread:
-                slider.images = [
+                slideshow.images = [
                     replace(image, color=color_behind_image(unread[image].read_bytes()))
                     if image in unread
                     else image
-                    for image in slider.images
+                    for image in slideshow.images
                 ]
-                cls._write(slider)
-        return slider
+                cls._write(slideshow)
+        return slideshow
 
     @classmethod
-    def sort_images(cls, slider_id: str) -> Slider:
+    def sort_images(cls, slideshow_id: str) -> Slideshow:
         """Puts the images in the alphabetical order of their names."""
         with cls._lock:
-            slider = Slider.load(slider_id)
-            slider.images.sort(key=lambda image: natural_key(image.file))
-            cls._write(slider)
-        return slider
+            slideshow = Slideshow.load(slideshow_id)
+            slideshow.images.sort(key=lambda image: natural_key(image.file))
+            cls._write(slideshow)
+        return slideshow
 
     @classmethod
-    def remove_images(cls, slider_id: str, image_ids: Collection[str]) -> Slider:
-        """Takes images out of a slider, and their files out of the folder."""
+    def remove_images(cls, slideshow_id: str, image_ids: Collection[str]) -> Slideshow:
+        """Takes images out of a slideshow, and their files out of the folder."""
         with cls._lock:
-            slider = Slider.load(slider_id)
-            removed = [image for image in slider.images if image.id in image_ids]
-            paths = [path for image in removed if (path := slider.image_path(image))]
-            slider.images = [image for image in slider.images if image not in removed]
-            cls._write(slider)
+            slideshow = Slideshow.load(slideshow_id)
+            removed = [image for image in slideshow.images if image.id in image_ids]
+            paths = [path for image in removed if (path := slideshow.image_path(image))]
+            slideshow.images = [
+                image for image in slideshow.images if image not in removed
+            ]
+            cls._write(slideshow)
             for path in paths:
                 try:
                     path.unlink(missing_ok=True)
                 except OSError as error:
                     logger.warning('Image [%s] not removed: %s', path, error)
-        return slider
+        return slideshow
 
     @classmethod
-    def add_image(cls, slider_id: str, name: str, data: bytes) -> AddedImages:
+    def add_image(cls, slideshow_id: str, name: str, data: bytes) -> AddedImages:
         """Adds the image whose contents are *data*, named after *name*."""
         added = AddedImages()
         with cls._lock:
-            slider = Slider.load(slider_id)
-            slider.images_folder.mkdir(parents=True, exist_ok=True)
-            cls._add_image(slider, name, data, added)
+            slideshow = Slideshow.load(slideshow_id)
+            slideshow.images_folder.mkdir(parents=True, exist_ok=True)
+            cls._add_image(slideshow, name, data, added)
             if added.count:
-                cls._write(slider)
+                cls._write(slideshow)
         return added
 
     @classmethod
-    def add_files(cls, slider_id: str, files: Iterable[Path]) -> AddedImages:
-        """Adds images to a slider, and those of the archives (.zip), by name.
+    def add_files(cls, slideshow_id: str, files: Iterable[Path]) -> AddedImages:
+        """Adds images to a slideshow, and those of the archives (.zip), by name.
         The files that are not images are left out and named in the answer."""
         added = AddedImages()
         with cls._lock:
-            slider = Slider.load(slider_id)
-            slider.images_folder.mkdir(parents=True, exist_ok=True)
+            slideshow = Slideshow.load(slideshow_id)
+            slideshow.images_folder.mkdir(parents=True, exist_ok=True)
             try:
                 for file in files:
                     if file.suffix.lower() == '.zip':
-                        cls._add_archive(slider, file, added)
+                        cls._add_archive(slideshow, file, added)
                     else:
-                        cls._add_image(slider, file.name, file.read_bytes(), added)
+                        cls._add_image(slideshow, file.name, file.read_bytes(), added)
             finally:
                 # The images added before an error are kept.
                 if added.count:
-                    cls._write(slider)
+                    cls._write(slideshow)
         return added
 
     @classmethod
     def _add_image(
-        cls, slider: Slider, name: str, data: bytes, added: AddedImages
-    ) -> SliderImage | None:
+        cls, slideshow: Slideshow, name: str, data: bytes, added: AddedImages
+    ) -> SlideshowImage | None:
         prepared = prepared_image(name, data)
         if prepared is None:
             added.ignored.append(name)
@@ -651,14 +655,14 @@ class SliderLibrary:
         stem = cls._slug(Path(name).stem, 'image')
         file_name = f'{stem}{extension}'
         index = 2
-        while (slider.images_folder / file_name).exists() or any(
-            image.file == file_name for image in slider.images
+        while (slideshow.images_folder / file_name).exists() or any(
+            image.file == file_name for image in slideshow.images
         ):
             file_name = f'{stem}-{index}{extension}'
             index += 1
-        (slider.images_folder / file_name).write_bytes(data)
-        image = SliderImage(file=file_name, color=color_behind_image(data))
-        slider.images.append(image)
+        (slideshow.images_folder / file_name).write_bytes(data)
+        image = SlideshowImage(file=file_name, color=color_behind_image(data))
+        slideshow.images.append(image)
         added.count += 1
         return image
 
@@ -666,7 +670,7 @@ class SliderLibrary:
     def _archive_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         members = [member for member in archive.infolist() if not member.is_dir()]
         if sum(member.file_size for member in members) > MAX_ARCHIVE_CONTENT_BYTES:
-            raise SliderError(_('The contents of the archive are too large.'))
+            raise SlideshowError(_('The contents of the archive are too large.'))
         return members
 
     @staticmethod
@@ -679,7 +683,7 @@ class SliderLibrary:
             return None
 
     @classmethod
-    def _add_archive(cls, slider: Slider, file: Path, added: AddedImages) -> None:
+    def _add_archive(cls, slideshow: Slideshow, file: Path, added: AddedImages) -> None:
         try:
             with zipfile.ZipFile(file) as archive:
                 members = [
@@ -698,9 +702,9 @@ class SliderLibrary:
                     if data is None:
                         added.ignored.append(member.filename)
                         continue
-                    cls._add_image(slider, member.filename, data, added)
+                    cls._add_image(slideshow, member.filename, data, added)
         except zipfile.BadZipFile:
-            raise SliderError(
+            raise SlideshowError(
                 _('File [{file}] is not a valid zip archive.').format(file=file.name)
             ) from None
 
@@ -708,45 +712,45 @@ class SliderLibrary:
 
     @staticmethod
     def _export_stem(name: str) -> str:
-        """The name of the archive of a slider: only small letters, digits
+        """The name of the archive of a slideshow: only small letters, digits
         and underscores."""
         stem = re.sub(r'[-_]+', '_', Utils.name_to_uniq_id(name)).strip('_')
-        return stem or 'slider'
+        return stem or 'slideshow'
 
     @classmethod
-    def export_zip(cls, slider_id: str) -> tuple[str, bytes]:
-        """An archive of a slider, as a file name and its contents."""
-        slider = Slider.load(slider_id)
+    def export_zip(cls, slideshow_id: str) -> tuple[str, bytes]:
+        """An archive of a slideshow, as a file name and its contents."""
+        slideshow = Slideshow.load(slideshow_id)
         buffer = io.BytesIO()
         with zipfile.ZipFile(
             buffer, 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False
         ) as archive:
-            archive.writestr(SLIDER_FILE_NAME, slider.to_toml())
-            for image in slider.images:
-                if path := slider.image_path(image):
+            archive.writestr(SLIDESHOW_FILE_NAME, slideshow.to_toml())
+            for image in slideshow.images:
+                if path := slideshow.image_path(image):
                     archive.write(path, arcname=f'{IMAGES_SUBDIR}/{path.name}')
-        return f'{cls._export_stem(slider.name)}.zip', buffer.getvalue()
+        return f'{cls._export_stem(slideshow.name)}.zip', buffer.getvalue()
 
     @classmethod
-    def import_zip(cls, file: Path) -> Slider:
-        """Creates a slider from an archive made by ``export_zip()``."""
+    def import_zip(cls, file: Path) -> Slideshow:
+        """Creates a slideshow from an archive made by ``export_zip()``."""
         try:
             with zipfile.ZipFile(file) as archive:
                 members = {
                     member.filename: member for member in cls._archive_members(archive)
                 }
-                description = members.get(SLIDER_FILE_NAME)
+                description = members.get(SLIDESHOW_FILE_NAME)
                 content = (
                     cls._read_member(archive, description) if description else None
                 )
                 if content is None:
-                    raise SliderError(
+                    raise SlideshowError(
                         _(
-                            'The archive does not contain a slider. '
-                            'Export a slider to see the expected format.'
+                            'The archive does not contain a slideshow. '
+                            'Export a slideshow to see the expected format.'
                         )
                     )
-                imported = Slider.from_toml(
+                imported = Slideshow.from_toml(
                     file.stem, content.decode('utf-8-sig', errors='replace')
                 )
                 with cls._lock:
@@ -768,10 +772,10 @@ class SliderLibrary:
                         shutil.rmtree(imported.folder, ignore_errors=True)
                         raise
         except zipfile.BadZipFile:
-            raise SliderError(
+            raise SlideshowError(
                 _('File [{file}] is not a valid zip archive.').format(file=file.name)
             ) from None
-        logger.info('Imported slider [%s].', imported.id)
+        logger.info('Imported slideshow [%s].', imported.id)
         return imported
 
 

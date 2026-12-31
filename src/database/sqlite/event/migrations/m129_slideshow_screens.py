@@ -1,20 +1,20 @@
 from database.sqlite.migration import BaseMigration
 
-SCREEN_TYPE = 'slider'
+SCREEN_TYPE = 'slideshow'
 COLUMNS: dict[str, str] = {
-    'slider_id': 'TEXT',
-    'slider_delay': 'INTEGER NOT NULL DEFAULT 15',
-    'slider_random': 'INTEGER NOT NULL DEFAULT 0',
-    'slider_rows': 'INTEGER NOT NULL DEFAULT 1',
-    'slider_columns': 'INTEGER NOT NULL DEFAULT 1',
-    'slider_background': "TEXT NOT NULL DEFAULT 'blur'",
-    'slider_transition': "TEXT NOT NULL DEFAULT 'fade'",
+    'slideshow_id': 'TEXT',
+    'slideshow_delay': 'INTEGER NOT NULL DEFAULT 15',
+    'slideshow_random': 'INTEGER NOT NULL DEFAULT 0',
+    'slideshow_rows': 'INTEGER NOT NULL DEFAULT 1',
+    'slideshow_columns': 'INTEGER NOT NULL DEFAULT 1',
+    'slideshow_background': "TEXT NOT NULL DEFAULT 'blur'",
+    'slideshow_transition': "TEXT NOT NULL DEFAULT 'fade'",
 }
 
 
 class Migration(BaseMigration):
-    """A slider screen shows one of the sliders of the application, stored in
-    a folder of `custom/sliders`: the event only knows the name of the folder,
+    """A slideshow screen shows one of the slideshows of the application, stored in
+    a folder of `custom/slideshows`: the event only knows the name of the folder,
     and how each screen shows the images.
     """
 

@@ -16,11 +16,11 @@ from data.wizard import (
 )
 from common.sharly_chess_config import SharlyChessConfig
 from data.screens.live_layout import live_key, live_value
-from data.screens.slider import (
-    SliderBackground,
-    SliderLibrary,
-    SliderSettings,
-    SliderTransition,
+from data.screens.slideshow import (
+    SlideshowBackground,
+    SlideshowLibrary,
+    SlideshowSettings,
+    SlideshowTransition,
 )
 from plugins.manager import plugin_manager
 from utils.entity import IdentifiableEntity
@@ -3865,14 +3865,14 @@ class ImageScreenType(ScreenType):
         return False
 
 
-class SliderScreenType(ScreenType):
+class SlideshowScreenType(ScreenType):
     @staticmethod
     def static_id() -> str:
-        return 'slider'
+        return 'slideshow'
 
     @staticmethod
     def static_name() -> str:
-        return _('Slider')
+        return _('Slideshow')
 
     @property
     def icon_str(self) -> str:
@@ -3881,12 +3881,12 @@ class SliderScreenType(ScreenType):
     @property
     @override
     def font_size_adjustable(self) -> bool:
-        # A slider screen shows no text.
+        # A slideshow screen shows no text.
         return False
 
     @property
     def tooltip_text(self) -> str:
-        return _('Slider screens show a series of images one after the other.')
+        return _('Slideshow screens show a series of images one after the other.')
 
     @override
     def read_form_data(
@@ -3894,34 +3894,34 @@ class SliderScreenType(ScreenType):
     ) -> dict:
         from web.controllers.base_controller import WebContext
 
-        field = 'slider_id'
-        slider_id = WebContext.form_data_to_str(data, field)
-        slider = SliderLibrary.find(slider_id)
-        if not slider_id:
-            errors[field] = _('Please choose a slider.')
-        elif slider is None:
-            errors[field] = _('Slider [{id}] not found.').format(id=slider_id)
-        if slider and not data.keys() & slider.settings.fields.keys():
-            # No settings are given: those of the slider.
-            return {field: slider_id} | slider.settings.fields
-        return {field: slider_id} | self.read_settings(data, errors)
+        field = 'slideshow_id'
+        slideshow_id = WebContext.form_data_to_str(data, field)
+        slideshow = SlideshowLibrary.find(slideshow_id)
+        if not slideshow_id:
+            errors[field] = _('Please choose a slideshow.')
+        elif slideshow is None:
+            errors[field] = _('Slideshow [{id}] not found.').format(id=slideshow_id)
+        if slideshow and not data.keys() & slideshow.settings.fields.keys():
+            # No settings are given: those of the slideshow.
+            return {field: slideshow_id} | slideshow.settings.fields
+        return {field: slideshow_id} | self.read_settings(data, errors)
 
     @staticmethod
     def read_settings(data: dict[str, str], errors: dict[str, str]) -> dict[str, Any]:
-        """How the form *data* of a slider screen, or of a slider, has the
-        images shown (see ``SliderSettings.fields``)."""
+        """How the form *data* of a slideshow screen, or of a slideshow, has the
+        images shown (see ``SlideshowSettings.fields``)."""
         from web.controllers.base_controller import WebContext
 
         values: dict[str, Any] = {}
         for number, minimum, maximum, default in (
             (
-                'slider_delay',
-                SliderSettings.MIN_DELAY,
-                SliderSettings.MAX_DELAY,
-                SliderSettings.DEFAULT_DELAY,
+                'slideshow_delay',
+                SlideshowSettings.MIN_DELAY,
+                SlideshowSettings.MAX_DELAY,
+                SlideshowSettings.DEFAULT_DELAY,
             ),
-            ('slider_rows', 1, SliderSettings.MAX_CELLS, 1),
-            ('slider_columns', 1, SliderSettings.MAX_CELLS, 1),
+            ('slideshow_rows', 1, SlideshowSettings.MAX_CELLS, 1),
+            ('slideshow_columns', 1, SlideshowSettings.MAX_CELLS, 1),
         ):
             values[number] = WebContext.read_int_field(
                 data,
@@ -3934,21 +3934,23 @@ class SliderScreenType(ScreenType):
                     min=minimum, max=maximum
                 ),
             )
-        values['slider_random'] = WebContext.form_data_to_bool(data, 'slider_random')
-        field = 'slider_background'
-        background = data.get(field) or SliderSettings.DEFAULT_BACKGROUND
-        if background not in SliderBackground:
+        values['slideshow_random'] = WebContext.form_data_to_bool(
+            data, 'slideshow_random'
+        )
+        field = 'slideshow_background'
+        background = data.get(field) or SlideshowSettings.DEFAULT_BACKGROUND
+        if background not in SlideshowBackground:
             errors[field] = _('Please choose a background.')
         values[field] = str(background)
-        field = 'slider_transition'
-        transition = data.get(field) or SliderSettings.DEFAULT_TRANSITION
-        if transition not in SliderTransition:
+        field = 'slideshow_transition'
+        transition = data.get(field) or SlideshowSettings.DEFAULT_TRANSITION
+        if transition not in SlideshowTransition:
             errors[field] = _('Please choose a transition.')
         values[field] = str(transition)
         field = 'background_color'
         try:
             values[field] = WebContext.form_data_to_rgb(
-                data, field, SliderSettings.DEFAULT_BACKGROUND_COLOR
+                data, field, SlideshowSettings.DEFAULT_BACKGROUND_COLOR
             )
         except ValueError:
             errors[field] = _('Invalid colour [{color}] ([#RRGGBB] expected).').format(
@@ -3960,16 +3962,16 @@ class SliderScreenType(ScreenType):
     def default_form_data(self, screen: Screen) -> dict:
         assert screen.stored_screen is not None
         return {
-            'slider_id': screen.stored_screen.slider_id
-        } | screen.slider_settings.fields
+            'slideshow_id': screen.stored_screen.slideshow_id
+        } | screen.slideshow_settings.fields
 
     @override
     def create_form_data(self, event: Event) -> dict:
-        return SliderSettings().fields
+        return SlideshowSettings().fields
 
     @override
     def default_screen_name(self, screen: Screen) -> str:
-        return screen.slider.name if screen.slider else self.name
+        return screen.slideshow.name if screen.slideshow else self.name
 
     @property
     @override
@@ -3979,13 +3981,13 @@ class SliderScreenType(ScreenType):
     @property
     @override
     def allowed_in_rotators(self) -> bool:
-        # A slider turns its images by itself, at its own pace.
+        # A slideshow turns its images by itself, at its own pace.
         return False
 
     @property
     @override
     def default_background_color(self) -> str | None:
-        return SliderSettings.DEFAULT_BACKGROUND_COLOR
+        return SlideshowSettings.DEFAULT_BACKGROUND_COLOR
 
     @property
     @override
@@ -3995,34 +3997,34 @@ class SliderScreenType(ScreenType):
     @property
     @override
     def content_template(self) -> str | None:
-        return '/user/screen/slider_content.html'
+        return '/user/screen/slideshow_content.html'
 
     @override
     def content_context(self, screen: Screen) -> dict:
-        slider = screen.slider
+        slideshow = screen.slideshow
         if (
-            slider
-            and screen.slider_settings.background == SliderBackground.IMAGES
-            and any(image.color is None for image in slider.shown_images)
+            slideshow
+            and screen.slideshow_settings.background == SlideshowBackground.IMAGES
+            and any(image.color is None for image in slideshow.shown_images)
         ):
             # Files listed by hand, their colours still to be read.
-            slider = SliderLibrary.read_colors(slider.id)
-        return {'slider': slider, 'settings': screen.slider_settings}
+            slideshow = SlideshowLibrary.read_colors(slideshow.id)
+        return {'slideshow': slideshow, 'settings': screen.slideshow_settings}
 
     @property
     @override
     def form_template(self) -> str | None:
-        return '/admin/screens/forms/slider_form.html'
+        return '/admin/screens/forms/slideshow_form.html'
 
     @property
     @override
     def layout_form_template(self) -> str | None:
-        return '/admin/screens/forms/slider_layout_form.html'
+        return '/admin/screens/forms/slideshow_layout_form.html'
 
     @property
     @override
     def multiple_edit_form_template(self) -> str | None:
-        # The slider of each screen is its own.
+        # The slideshow of each screen is its own.
         return None
 
     @property
@@ -4043,21 +4045,21 @@ class SliderScreenType(ScreenType):
     @property
     @override
     def card_detail_template(self) -> str | None:
-        return '/admin/screens/cards/slider_card.html'
+        return '/admin/screens/cards/slideshow_card.html'
 
     @override
     def card_context(self, screen: Screen) -> dict:
         assert screen.stored_screen is not None
         return {
-            'slider': screen.slider,
-            'slider_id': screen.stored_screen.slider_id,
-            'settings': screen.slider_settings,
+            'slideshow': screen.slideshow,
+            'slideshow_id': screen.stored_screen.slideshow_id,
+            'settings': screen.slideshow_settings,
         }
 
     @override
     def refresh_needed(self, screen: Screen, since: datetime) -> bool:
         assert screen.stored_screen is not None
-        last_update = SliderLibrary.last_update(screen.stored_screen.slider_id)
+        last_update = SlideshowLibrary.last_update(screen.stored_screen.slideshow_id)
         return last_update is not None and last_update > since
 
     @override

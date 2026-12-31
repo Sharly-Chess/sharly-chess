@@ -1,0 +1,37 @@
+{% set slideshow = data.slideshow %}
+{% set settings = data.settings %}
+{% set images = [] %}
+{% set colors = [] %}
+{% if slideshow %}
+    {% for image in slideshow.shown_images %}
+        {% do images.append(
+            url_for('user-slideshow-image', event_uniq_id=user_event.uniq_id, screen_uniq_id=screen.uniq_id, image_id=image.id)
+            ~ '?v=' ~ slideshow.image_version(image)
+        ) %}
+        {% do colors.append(settings.image_background_color(image)) %}
+    {% endfor %}
+{% endif %}
+{% if images %}
+    <div
+        id="slideshow-screen"
+        class="screen slideshow-screen position-absolute bottom-0 start-0 end-0"
+        style="background-color: {{ settings.background_color }};"
+        data-slideshow="{{ {
+            'id': slideshow.id,
+            'images': images,
+            'colors': colors,
+            'blurred': settings.background.value == 'blur',
+            'delay': settings.delay,
+            'random': settings.random,
+            'rows': settings.rows,
+            'columns': settings.columns,
+            'transition': settings.transition.value,
+        } | tojson | string | forceescape }}"
+        data-testid="slideshow-screen"
+    ></div>
+    <script>startSlideshow(document.getElementById('slideshow-screen'));</script>
+{% else %}
+    <div class="screen slideshow-screen slideshow-screen-empty position-absolute bottom-0 start-0 end-0" data-testid="slideshow-screen-empty">
+        <span>{{ _('This slideshow has no images.') if slideshow else _('The slideshow of this screen was not found.') }}</span>
+    </div>
+{% endif %}

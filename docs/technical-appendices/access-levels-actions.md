@@ -64,7 +64,7 @@ _Do not edit this table manually, use script generate_access_levels_doc.py inste
 | Set special results                                 |  ✔  |  -  |  -  | ✔  |  ✔  |  -  |  -  |  -  |  -  |  -  | - |
 | Screens                                             | ADM | ORG | SCR | CA | DCA | PAI | SEC | CHE | RES | SPE | - |
 | Manage screens                                      |  ✔  |  ✔  |  ✔  | ✔  |  ✔  |  -  |  -  |  -  |  -  |  -  | - |
-| Manage the sliders of all the events                |  ✔  |  ✔  |  -  | -  |  -  |  -  |  -  |  -  |  -  |  -  | - |
+| Manage the slideshows of all the events             |  ✔  |  ✔  |  -  | -  |  -  |  -  |  -  |  -  |  -  |  -  | - |
 | View private screens                                |  ✔  |  ✔  |  ✔  | ✔  |  ✔  |  -  |  -  |  -  |  -  |  -  | - |
 | View public screens                                 |  ✔  |  ✔  |  ✔  | ✔  |  ✔  |  ✔  |  ✔  |  ✔  |  ✔  |  ✔  | - |
 | Prizes                                              | ADM | ORG | SCR | CA | DCA | PAI | SEC | CHE | RES | SPE | - |

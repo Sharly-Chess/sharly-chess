@@ -133,8 +133,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
-msgid "%(num)d image will be removed from the slider:"
-msgid_plural "%(num)d images will be removed from the slider:"
+msgid "%(num)d image will be removed from the slideshow:"
+msgid_plural "%(num)d images will be removed from the slideshow:"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3077,7 +3077,7 @@ msgstr ""
 msgid "Create a screen step by step, with the menu and the channel it needs."
 msgstr ""
 
-msgid "Create a slider and add images to it, then choose it in a slider screen."
+msgid "Create a slideshow and add images to it, then choose it in a slideshow screen."
 msgstr ""
 
 msgid "Create a team"
@@ -3410,7 +3410,7 @@ msgstr ""
 msgid "Default timers"
 msgstr ""
 
-msgid "Default values of the slider"
+msgid "Default values of the slideshow"
 msgstr ""
 
 #, python-format
@@ -3533,7 +3533,7 @@ msgstr ""
 msgid "Delete screen"
 msgstr ""
 
-msgid "Delete slider"
+msgid "Delete slideshow"
 msgstr ""
 
 msgid "Delete team"
@@ -3920,7 +3920,7 @@ msgstr ""
 msgid "Duplicate event [%(event)s]"
 msgstr ""
 
-msgid "Duplicate slider"
+msgid "Duplicate slideshow"
 msgstr ""
 
 msgid "Duplicate template"
@@ -5475,7 +5475,7 @@ msgstr ""
 msgid "Import TRF file"
 msgstr ""
 
-msgid "Import a slider"
+msgid "Import a slideshow"
 msgstr ""
 
 msgid "Import a template"
@@ -6362,10 +6362,10 @@ msgstr ""
 msgid "Manage the prize brackets of the tournament (1 player = 1 prize per bracket)."
 msgstr ""
 
-msgid "Manage the sliders of all the events"
+msgid "Manage the slideshows of all the events"
 msgstr ""
 
-msgid "Manage the sliders, which are available for all events."
+msgid "Manage the slideshows, which are available for all events."
 msgstr ""
 
 msgid "Manage the tags."
@@ -6969,7 +6969,7 @@ msgstr ""
 msgid "New results are in, refresh your browser"
 msgstr ""
 
-msgid "New slider"
+msgid "New slideshow"
 msgstr ""
 
 msgid "New tag"
@@ -7345,7 +7345,7 @@ msgstr ""
 msgid "No screens."
 msgstr ""
 
-msgid "No sliders"
+msgid "No slideshows"
 msgstr ""
 
 #, python-brace-format
@@ -8876,7 +8876,7 @@ msgstr ""
 msgid "Please choose a player."
 msgstr ""
 
-msgid "Please choose a slider."
+msgid "Please choose a slideshow."
 msgstr ""
 
 msgid "Please choose a tie-break."
@@ -11056,29 +11056,29 @@ msgstr ""
 msgid "Slide from the right"
 msgstr ""
 
-msgid "Slider"
+msgid "Slideshow"
 msgstr ""
 
 #, python-brace-format
-msgid "Slider [{id}] not found."
+msgid "Slideshow [{id}] not found."
 msgstr ""
 
 #, python-brace-format
-msgid "Slider [{name}] has been deleted."
+msgid "Slideshow [{name}] has been deleted."
 msgstr ""
 
 #, python-brace-format
-msgid "Slider [{name}] has been updated."
+msgid "Slideshow [{name}] has been updated."
 msgstr ""
 
-msgid "Slider screens show a series of images one after the other."
+msgid "Slideshow screens show a series of images one after the other."
 msgstr ""
 
 #, python-format
-msgid "Slider: %(name)s"
+msgid "Slideshow: %(name)s"
 msgstr ""
 
-msgid "Sliders"
+msgid "Slideshows"
 msgstr ""
 
 msgid "Slovakia"
@@ -11797,7 +11797,7 @@ msgstr ""
 msgid "The arbiter gives each player an initial score, typically carried over from an earlier tournament of the event."
 msgstr ""
 
-msgid "The archive does not contain a slider. Export a slider to see the expected format."
+msgid "The archive does not contain a slideshow. Export a slideshow to see the expected format."
 msgstr ""
 
 msgid "The archive is not a valid place card template."
@@ -11979,7 +11979,7 @@ msgid "The file is not in UTF-8: it was read as Windows-1252 (Latin-1)."
 msgstr ""
 
 #, python-brace-format
-msgid "The file of slider [{id}] cannot be read: {error}"
+msgid "The file of slideshow [{id}] cannot be read: {error}"
 msgstr ""
 
 msgid "The final report of the tournament, with the games corrected for the rating report."
@@ -12663,16 +12663,16 @@ msgstr ""
 msgid "The sign-in was refused."
 msgstr ""
 
-msgid "The slider and its images are deleted for all events."
+msgid "The slideshow and its images are deleted for all events."
 msgstr ""
 
-msgid "The slider of this screen was not found."
+msgid "The slideshow of this screen was not found."
 msgstr ""
 
-msgid "The slider shown on the screen. The sliders are available for all events."
+msgid "The slideshow shown on the screen. The slideshows are available for all events."
 msgstr ""
 
-msgid "The sliders are available for all events: a change shows on the screens of every event using the slider."
+msgid "The slideshows are available for all events: a change shows on the screens of every event using the slideshow."
 msgstr ""
 
 #, python-brace-format
@@ -12852,10 +12852,10 @@ msgstr ""
 msgid "There are no public screens available for this event."
 msgstr ""
 
-msgid "There are no sliders yet: an organiser of the event can create one."
+msgid "There are no slideshows yet: an organiser of the event can create one."
 msgstr ""
 
-msgid "There are no sliders yet: create one with the Sliders button."
+msgid "There are no slideshows yet: create one with the Slideshows button."
 msgstr ""
 
 msgid "There needs to be at least one screen or paged screen defined for the rotator to be accessible."
@@ -12864,7 +12864,7 @@ msgstr ""
 msgid "These decide who advances from a level knock-out match — a tied team match or a drawn individual game — applied in the order listed. They do not affect the standings, which rank by the round each participant reached."
 msgstr ""
 
-msgid "These images are no longer in the slider."
+msgid "These images are no longer in the slideshow."
 msgstr ""
 
 msgid "These lower-ranked players were released so the round could be paired."
@@ -13236,7 +13236,7 @@ msgstr ""
 msgid "This set contains [{name}] twice in a row."
 msgstr ""
 
-msgid "This slider has no images."
+msgid "This slideshow has no images."
 msgstr ""
 
 #, python-format

@@ -1,0 +1,24 @@
+{% extends '/admin/components/modal.html' %}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+{% set modal_size = 'max' %}
+
+{% block title %}{{ image.file }}{% endblock %}
+
+{% block body %}
+    {# On the background being chosen in the editor. #}
+    <div id="slideshow-image-preview" data-testid="slideshow-image-modal">
+        {{ slideshow_components.slide(slideshow, image, alt=image.file) }}
+    </div>
+    <script>
+        (() => {
+            const preview = document.getElementById('slideshow-image-preview');
+            const stage = document.querySelector('.slideshow-background-stage');
+            preview.className = `slideshow-image-preview ${stage.className.match(/slideshow-background-(blur|images|color)/)[0]}`;
+            preview.style.cssText = stage.style.cssText;
+        })();
+    </script>
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button(_('Close')) }}
+{% endblock %}

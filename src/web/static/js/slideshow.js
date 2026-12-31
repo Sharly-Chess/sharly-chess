@@ -1,11 +1,11 @@
-/* The slider screens: the images of a slider, one after the other or several at
-   a time. A screen is drawn again when anything changes in its event: what a
-   slider shows lives here, outside the page, and carries on from where it
-   was. */
+/* The slideshow screens: the images of a slideshow, one after the other or
+   several at a time. A screen is drawn again when anything changes in its
+   event: what a slideshow shows lives here, outside the page, and carries on
+   from where it was. */
 
 /* The order the images are shown in, as one sequence whatever the number of
    images shown at a time. */
-class SliderSequence {
+class SlideshowSequence {
     constructor(images = [], random = false) {
         this.history = [];
         this.failed = new Set();
@@ -70,8 +70,8 @@ class SliderSequence {
     }
 }
 
-/* What a slider being shown is at. */
-function newSliderState() {
+/* What a slideshow being shown is at. */
+function newSlideshowState() {
     return {
         id: null,
         element: null,
@@ -79,17 +79,17 @@ function newSliderState() {
         shown: [],
         shownAt: 0,
         timeout: null,
-        // Tells the images being loaded for a slider since replaced.
+        // Tells the images being loaded for a slideshow since replaced.
         run: 0,
         // The bar showing the time left before the next images, if any.
         countdown: null,
     };
 }
-const sliderScreen = newSliderState();
-const sliderPreview = newSliderState();
+const slideshowScreen = newSlideshowState();
+const slideshowPreview = newSlideshowState();
 
 /* Whether the browser can show an image, once it has loaded it. */
-function loadSliderImage(url) {
+function loadSlideshowImage(url) {
     const image = new Image();
     image.src = url;
     return image.decode().then(() => image, () => (
@@ -100,7 +100,7 @@ function loadSliderImage(url) {
 
 /* The next images to show, loaded: an image that does not load is skipped, and
    tried again when its turn comes back. */
-async function loadNextSliderImages(sequence, count) {
+async function loadNextSlideshowImages(sequence, count) {
     sequence.failed.clear();
     const next = [];
     while (next.length < count) {
@@ -108,7 +108,7 @@ async function loadNextSliderImages(sequence, count) {
         if (url === null) {
             break;
         }
-        const element = await loadSliderImage(url);
+        const element = await loadSlideshowImage(url);
         if (element) {
             // The element keeps the image in memory until it is shown.
             next.push({url, element});
@@ -120,7 +120,7 @@ async function loadNextSliderImages(sequence, count) {
 }
 
 /* How the new images come in, and the previous ones leave, by transition. */
-const sliderTransitions = {
+const slideshowTransitions = {
     fade: {
         enter: [{opacity: 0}, {opacity: 1}],
     },
@@ -135,16 +135,16 @@ const sliderTransitions = {
         enter: [{opacity: 0, transform: 'scale(1.25)'}, {opacity: 1, transform: 'none'}],
     },
 };
-const SLIDER_TRANSITION_DURATION = 1000;
+const SLIDESHOW_TRANSITION_DURATION = 1000;
 /* How long an image missing on the screen waits to be tried again, at most. */
-const SLIDER_RETRY_DELAY = 5000;
+const SLIDESHOW_RETRY_DELAY = 5000;
 
-/* Shows images of the slider `settings` in place of the previous ones, if any,
+/* Shows images of the slideshow `settings` in place of the previous ones, if any,
    with a transition when one is given. */
-function drawSliderImages(element, images, settings, transition = null) {
+function drawSlideshowImages(element, images, settings, transition = null) {
     const cells = images.map(({url}) => {
         const cell = document.createElement('div');
-        cell.className = 'slider-cell';
+        cell.className = 'slideshow-cell';
         cell.classList.toggle('blurred-image-background', settings.blurred);
         cell.style.backgroundColor = settings.colors[settings.images.indexOf(url)];
         cell.style.setProperty('--screen-image', `url(${JSON.stringify(url)})`);
@@ -152,21 +152,21 @@ function drawSliderImages(element, images, settings, transition = null) {
         return cell;
     });
     const layer = document.createElement('div');
-    layer.className = 'slider-layer';
+    layer.className = 'slideshow-layer';
     layer.append(...cells);
-    // No room is left for the images that a short slider does not have.
+    // No room is left for the images that a short slideshow does not have.
     const columns = Math.min(settings.columns, cells.length);
-    layer.style.setProperty('--slider-columns', columns);
-    layer.style.setProperty('--slider-rows', Math.ceil(cells.length / columns));
+    layer.style.setProperty('--slideshow-columns', columns);
+    layer.style.setProperty('--slideshow-rows', Math.ceil(cells.length / columns));
     const previous = element.lastElementChild;
-    const frames = sliderTransitions[transition];
+    const frames = slideshowTransitions[transition];
     if (!previous || !frames) {
         element.replaceChildren(layer);
         return;
     }
     // The images are still for half of their time at least.
     const options = {
-        duration: Math.min(SLIDER_TRANSITION_DURATION, settings.delay * 500),
+        duration: Math.min(SLIDESHOW_TRANSITION_DURATION, settings.delay * 500),
         easing: 'ease-in-out',
         fill: 'both',
     };
@@ -184,7 +184,7 @@ function drawSliderImages(element, images, settings, transition = null) {
 }
 
 /* Empties the bar of `state`, if any, until the next images are shown. */
-function drawSliderCountdown(state, delay, turns) {
+function drawSlideshowCountdown(state, delay, turns) {
     const bar = state.countdown;
     if (!bar) {
         return;
@@ -200,8 +200,8 @@ function drawSliderCountdown(state, delay, turns) {
     }
 }
 
-/* Keeps a slider below the bar of its menu, which may take several lines. */
-function placeSliderBelowMenu(element) {
+/* Keeps a slideshow below the bar of its menu, which may take several lines. */
+function placeSlideshowBelowMenu(element) {
     const bar = document.querySelector('#top-nav-wrapper.with-menu');
     if (!bar) {
         return;
@@ -216,20 +216,20 @@ function placeSliderBelowMenu(element) {
     observer.observe(bar);
 }
 
-/* Shows the slider of the screen `element`. */
-function startSlider(element) {
+/* Shows the slideshow of the screen `element`. */
+function startSlideshow(element) {
     const clock = document.querySelector('#top-nav-wrapper:not(.with-menu) #timer-clock');
     if (clock) {
-        // The clock is laid on the background of the slider, black or not.
+        // The clock is laid on the background of the slideshow, black or not.
         clock.style.color = timer_ink(getComputedStyle(element).backgroundColor);
     }
-    placeSliderBelowMenu(element);
-    playSlider(element, JSON.parse(element.dataset.slider), sliderScreen);
+    placeSlideshowBelowMenu(element);
+    playSlideshow(element, JSON.parse(element.dataset.slideshow), slideshowScreen);
 }
 
-/* Shows a slider in `element`, or carries on with it when it is the one `state`
+/* Shows a slideshow in `element`, or carries on with it when it is the one `state`
    is at. */
-function playSlider(element, settings, state) {
+function playSlideshow(element, settings, state) {
     const {id, images, delay, random, rows, columns, transition} = settings;
     const run = ++state.run;
     clearTimeout(state.timeout);
@@ -237,7 +237,7 @@ function playSlider(element, settings, state) {
         state.sequence.configure(images, random);
     } else {
         state.id = id;
-        state.sequence = new SliderSequence(images, random);
+        state.sequence = new SlideshowSequence(images, random);
         state.shown = [];
         state.shownAt = 0;
     }
@@ -248,18 +248,18 @@ function playSlider(element, settings, state) {
     }
     const running = () => state.run === run && state.element.isConnected;
     if (state.shown.length === count && state.shown.every(({url}) => images.includes(url))) {
-        drawSliderImages(element, state.shown, settings);
+        drawSlideshowImages(element, state.shown, settings);
     } else {
         state.shown = [];
     }
-    const countDown = () => drawSliderCountdown(
+    const countDown = () => drawSlideshowCountdown(
         state, delay, state.shown.length > 0 && images.length > count,
     );
     countDown();
     // All the images are to be shown at once, but some did not load.
     const incomplete = () => images.length <= count && state.shown.length < images.length;
     const turn = async () => {
-        const next = await loadNextSliderImages(state.sequence, count);
+        const next = await loadNextSlideshowImages(state.sequence, count);
         if (!running()) {
             return;
         }
@@ -270,7 +270,7 @@ function playSlider(element, settings, state) {
                 return;
             }
             if (next.length && !(incomplete() && next.length <= state.shown.length)) {
-                drawSliderImages(element, next, settings, transition);
+                drawSlideshowImages(element, next, settings, transition);
                 state.sequence.show(next.map(({url}) => url));
                 state.shown = next;
             }
@@ -283,7 +283,7 @@ function playSlider(element, settings, state) {
             if (next.length && !incomplete()) {
                 turn();
             } else {
-                state.timeout = setTimeout(turn, Math.min(delay * 1000, SLIDER_RETRY_DELAY));
+                state.timeout = setTimeout(turn, Math.min(delay * 1000, SLIDESHOW_RETRY_DELAY));
             }
         }, wait);
     };
@@ -293,58 +293,58 @@ function playSlider(element, settings, state) {
     turn();
 }
 
-/* Plays the slider being edited, the way the fields of the editor say, before
+/* Plays the slideshow being edited, the way the fields of the editor say, before
    they are saved. */
-function previewSlider() {
-    const stage = document.querySelector('.slider-background-stage');
-    const screen = stage?.querySelector('.slider-preview-screen');
-    const format = stage?.querySelector('[name="slider_format"]');
-    const form = stage?.querySelector('[data-testid="slider-properties"]');
+function previewSlideshow() {
+    const stage = document.querySelector('.slideshow-background-stage');
+    const screen = stage?.querySelector('.slideshow-preview-screen');
+    const format = stage?.querySelector('[name="slideshow_format"]');
+    const form = stage?.querySelector('[data-testid="slideshow-properties"]');
     if (!screen || !format || !form) {
         return;
     }
-    const {id, images} = JSON.parse(document.getElementById('slider-preview-images').dataset.slider);
+    const {id, images} = JSON.parse(document.getElementById('slideshow-preview-images').dataset.slideshow);
     // A number being typed may not be one yet.
     const number = (field, otherwise) => {
         const {value, min, max} = field;
         return value && value >= Number(min) && value <= Number(max) ? Math.floor(value) : otherwise;
     };
-    sliderPreview.countdown = stage.querySelector('.slider-preview-countdown > div');
+    slideshowPreview.countdown = stage.querySelector('.slideshow-preview-countdown > div');
     let transition = null;
     const play = () => {
         const fields = form.elements;
-        const background = fields.slider_background.value;
+        const background = fields.slideshow_background.value;
         const color = fields.background_color.value;
-        if (transition !== null && transition !== fields.slider_transition.value) {
+        if (transition !== null && transition !== fields.slideshow_transition.value) {
             // Shows the transition chosen at once.
-            sliderPreview.shownAt = -Infinity;
+            slideshowPreview.shownAt = -Infinity;
         }
-        transition = fields.slider_transition.value;
+        transition = fields.slideshow_transition.value;
         screen.style.backgroundColor = color;
-        playSlider(screen, {
+        playSlideshow(screen, {
             id,
             transition,
             images: images.map((image) => image.url),
             colors: images.map((image) => (background === 'images' && image.color) || color),
             blurred: background === 'blur',
-            delay: number(fields.slider_delay, 15),
-            random: fields.slider_random.checked,
-            rows: number(fields.slider_rows, 1),
-            columns: number(fields.slider_columns, 1),
-        }, sliderPreview);
+            delay: number(fields.slideshow_delay, 15),
+            random: fields.slideshow_random.checked,
+            rows: number(fields.slideshow_rows, 1),
+            columns: number(fields.slideshow_columns, 1),
+        }, slideshowPreview);
     };
     const show = () => {
-        sessionStorage.setItem('slider-format', format.value);
-        stage.querySelector('.slider-preview').style.setProperty('--slider-format', format.value);
+        sessionStorage.setItem('slideshow-format', format.value);
+        stage.querySelector('.slideshow-preview').style.setProperty('--slideshow-format', format.value);
     };
-    const chosen = sessionStorage.getItem('slider-format');
+    const chosen = sessionStorage.getItem('slideshow-format');
     if (Array.from(format.options).some((option) => option.value === chosen)) {
         $(format).val(chosen).trigger('change.select2');
     }
     // The images are sent back without the fields, which are listened to once.
     // The selects only tell their changes to jQuery.
-    $(form).off('.slider').on('input.slider change.slider', play);
-    $(format).off('.slider').on('change.slider', show);
+    $(form).off('.slideshow').on('input.slideshow change.slideshow', play);
+    $(format).off('.slideshow').on('change.slideshow', show);
     show();
     play();
 }

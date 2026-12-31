@@ -1066,38 +1066,38 @@ body:has(#screen-control-panel) .alert-message {
 }
 /* The timer is centred on a line of the height of a title; there is no such
    line without a timer, whose height is then null. */
-.slider-screen {
+.slideshow-screen {
     top: min(10 * var(--timer-height, 0px), max(var(--timer-height, 0px), var(--title-line-height)));
 }
-/* Below the bar of the menu, which holds the timer (see slider.js). */
-#top-nav-wrapper.with-menu + #user-screen-content .slider-screen {
+/* Below the bar of the menu, which holds the timer (see slideshow.js). */
+#top-nav-wrapper.with-menu + #user-screen-content .slideshow-screen {
     top: var(--menu-height, 0px);
 }
-.image-screen.blurred-image-background, .slider-cell.blurred-image-background {
+.image-screen.blurred-image-background, .slideshow-cell.blurred-image-background {
     --blurred-image-padding: 3vmin;
 }
-.slider-screen {
+.slideshow-screen {
     overflow: hidden;
 }
 /* The images shown at a time. Each layer hides the one it takes the place
    of. */
-.slider-layer {
+.slideshow-layer {
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template: repeat(var(--slider-rows), minmax(0, 1fr)) / repeat(var(--slider-columns), minmax(0, 1fr));
+    grid-template: repeat(var(--slideshow-rows), minmax(0, 1fr)) / repeat(var(--slideshow-columns), minmax(0, 1fr));
     background-color: inherit;
 }
-.slider-cell {
+.slideshow-cell {
     padding: 3vmin;
     background-origin: content-box;
 }
-.slider-screen-empty {
+.slideshow-screen-empty {
     display: flex;
     align-items: center;
     justify-content: center;
 }
-.slider-screen-empty span {
+.slideshow-screen-empty span {
     padding: 0.5rem 1rem;
     border-radius: var(--bs-border-radius);
     background-color: var(--bs-body-bg);

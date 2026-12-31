@@ -4,21 +4,21 @@
         <div class="d-flex gap-2 align-items-start">
             <div class="flex-grow-1">
                 {{ admin_macros.select_input(
-                    name='slider_id',
-                    label=_('%(string)s:', string=_('Slider')),
-                    tooltip_text=_('The slider shown on the screen. The sliders are available for all events.'),
-                    select_options=slider_options,
+                    name='slideshow_id',
+                    label=_('%(string)s:', string=_('Slideshow')),
+                    tooltip_text=_('The slideshow shown on the screen. The slideshows are available for all events.'),
+                    select_options=slideshow_options,
                     data=data, errors=errors
                 ) }}
             </div>
-            {% if client.can_manage_sliders %}
+            {% if client.can_manage_slideshows %}
                 {{ components.button(
-                    _('Sliders'),
+                    _('Slideshows'),
                     icon='bi-images',
-                    tooltip=_('Manage the sliders, which are available for all events.'),
+                    tooltip=_('Manage the slideshows, which are available for all events.'),
                     attrs={
-                        'id': 'sliders-button',
-                        'hx-get': url_for('admin-sliders', event_uniq_id=admin_event.uniq_id),
+                        'id': 'slideshows-button',
+                        'hx-get': url_for('admin-slideshows', event_uniq_id=admin_event.uniq_id),
                         'hx-target': 'body',
                         'hx-push-url': 'true',
                         'hx-indicator': '#please-wait',
@@ -27,12 +27,12 @@
                 ) }}
             {% endif %}
         </div>
-        {% if slider_options|length <= 1 %}
+        {% if slideshow_options|length <= 1 %}
             <div class="mt-2">
                 {{ components.note(
                     'info',
-                    _('There are no sliders yet: create one with the Sliders button.') if client.can_manage_sliders
-                    else _('There are no sliders yet: an organiser of the event can create one.'),
+                    _('There are no slideshows yet: create one with the Slideshows button.') if client.can_manage_slideshows
+                    else _('There are no slideshows yet: an organiser of the event can create one.'),
                     compact=true
                 ) }}
             </div>

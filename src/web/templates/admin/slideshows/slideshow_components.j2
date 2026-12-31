@@ -1,23 +1,23 @@
 {% import '/admin/components/macros.j2' as components with context %}
 
-{# The URL of a page of the sliders: in the event it is opened from, or
+{# The URL of a page of the slideshows: in the event it is opened from, or
    outside the events. #}
-{% macro slider_url(name) -%}
+{% macro slideshow_url(name) -%}
     {% if admin_event %}{% do kwargs.update(event_uniq_id=admin_event.uniq_id) %}{% endif %}
     {{- url_for(name, **kwargs) -}}
 {%- endmacro %}
 
-{# What a slider holds and how it is shown, by default or on a screen, in one
+{# What a slideshow holds and how it is shown, by default or on a screen, in one
    line, and what is wrong with it. #}
-{% macro summary(slider, settings) %}
+{% macro summary(slideshow, settings) %}
     <div class="text-secondary">
-        {{ ngettext('%(num)d image', '%(num)d images', slider.images|length) }}
+        {{ ngettext('%(num)d image', '%(num)d images', slideshow.images|length) }}
         · {{ _('%(delay)d s per image', delay=settings.delay) }}
         {% if settings.random %}· {{ _('in random order') }}{% endif %}
         {% if settings.rows * settings.columns > 1 %}· {{ _('grid of %(rows)d × %(columns)d', rows=settings.rows, columns=settings.columns) }}{% endif %}
         {% if settings.background.value == 'blur' %}· {{ _('blurred background') }}{% elif settings.background.value == 'images' %}· {{ _('background set from the images') }}{% endif %}
     </div>
-    {% set missing = slider.missing_images|length %}
+    {% set missing = slideshow.missing_images|length %}
     {% if missing %}
         {{ components.note(
             'warning',
@@ -27,31 +27,31 @@
     {% endif %}
 {% endmacro %}
 
-{% macro image_url(slider, image) -%}
-    {{ slider_url('admin-slider-image' if admin_event else 'admin-slider-library-image', slider_id=slider.id, image_id=image.id) }}?v={{ slider.image_version(image) }}
+{% macro image_url(slideshow, image) -%}
+    {{ slideshow_url('admin-slideshow-image' if admin_event else 'admin-slideshow-library-image', slideshow_id=slideshow.id, image_id=image.id) }}?v={{ slideshow.image_version(image) }}
 {%- endmacro %}
 
 {# An image, laid on the background that an element around it may set by its
-   class and its colour (see `.slider-slide-preview`). #}
-{% macro slide(slider, image, alt='') %}
-    <div class="slider-slide-preview"{% if image.color %} style="--slider-image-color: {{ image.color }};"{% endif %}>
-        <img class="slider-slide-preview-blur" src="{{ image_url(slider, image) }}" alt="" loading="lazy" draggable="false">
-        <img src="{{ image_url(slider, image) }}" alt="{{ alt }}" loading="lazy" draggable="false">
+   class and its colour (see `.slideshow-slide-preview`). #}
+{% macro slide(slideshow, image, alt='') %}
+    <div class="slideshow-slide-preview"{% if image.color %} style="--slideshow-image-color: {{ image.color }};"{% endif %}>
+        <img class="slideshow-slide-preview-blur" src="{{ image_url(slideshow, image) }}" alt="" loading="lazy" draggable="false">
+        <img src="{{ image_url(slideshow, image) }}" alt="{{ alt }}" loading="lazy" draggable="false">
     </div>
 {% endmacro %}
 
-{# What the preview of the editor shows (see `previewSlider`). #}
-{% macro preview(slider) %}
+{# What the preview of the editor shows (see `previewSlideshow`). #}
+{% macro preview(slideshow) %}
     {% set images = [] %}
-    {% for image in slider.shown_images %}
-        {% do images.append({'url': image_url(slider, image)|trim, 'color': image.color}) %}
+    {% for image in slideshow.shown_images %}
+        {% do images.append({'url': image_url(slideshow, image)|trim, 'color': image.color}) %}
     {% endfor %}
-    {{ {'id': slider.id, 'images': images}|tojson|string|forceescape }}
+    {{ {'id': slideshow.id, 'images': images}|tojson|string|forceescape }}
 {% endmacro %}
 
-{% macro duplicate_button(slider) %}
+{% macro duplicate_button(slideshow) %}
     {{ components.modal_button(
-        slider_url('admin-slider-duplicate-modal', slider_id=slider.id),
+        slideshow_url('admin-slideshow-duplicate-modal', slideshow_id=slideshow.id),
         _('Duplicate'),
         icon='copy',
         icon_only=true,
@@ -59,22 +59,22 @@
     ) }}
 {% endmacro %}
 
-{% macro export_button(slider) %}
+{% macro export_button(slideshow) %}
     {{ components.button(
         _('Export'),
         icon='download',
         icon_only=true,
         size='sm',
         attrs={
-            'data-export-url': slider_url('admin-slider-export', slider_id=slider.id),
+            'data-export-url': slideshow_url('admin-slideshow-export', slideshow_id=slideshow.id),
             'onclick': 'downloadFile(this)',
         },
     ) }}
 {% endmacro %}
 
-{% macro delete_button(slider) %}
+{% macro delete_button(slideshow) %}
     {{ components.modal_button(
-        slider_url('admin-slider-delete-modal', slider_id=slider.id),
+        slideshow_url('admin-slideshow-delete-modal', slideshow_id=slideshow.id),
         _('Delete'),
         kind='outline-danger',
         icon='delete',

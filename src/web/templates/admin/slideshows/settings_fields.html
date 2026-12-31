@@ -1,7 +1,7 @@
-{#- How the images of a slider are shown: the fields of the editor of the
-    sliders and of the window of the slider screens. The element around them
-    of class `slider-background-stage` shows its images on the background
-    chosen (see `slider_components.slide`). Needs `setting_class`, the class
+{#- How the images of a slideshow are shown: the fields of the editor of the
+    slideshows and of the window of the slideshow screens. The element around them
+    of class `slideshow-background-stage` shows its images on the background
+    chosen (see `slideshow_components.slide`). Needs `setting_class`, the class
     of the column of each field, and may take `random_class`, one more class
     for the last one, and `settings_section`: only the fields of the 'look' of
     the images, or those of their 'sequence'. -#}
@@ -9,22 +9,22 @@
 {% if settings_section != 'sequence' %}
     <div class="{{ setting_class }}">
         {{ admin_macros.number_input(
-            name='slider_columns',
+            name='slideshow_columns',
             label=_('Columns:'),
             placeholder=1,
             min=1,
-            max=slider_settings_class.MAX_CELLS,
+            max=slideshow_settings_class.MAX_CELLS,
             tooltip_text=_('Several columns suit portrait images on a landscape screen.'),
             data=data, errors=errors
         ) }}
     </div>
     <div class="{{ setting_class }}">
         {{ admin_macros.number_input(
-            name='slider_rows',
+            name='slideshow_rows',
             label=_('Rows:'),
             placeholder=1,
             min=1,
-            max=slider_settings_class.MAX_CELLS,
+            max=slideshow_settings_class.MAX_CELLS,
             tooltip_text=_('Several rows suit landscape images on a portrait screen.'),
             data=data, errors=errors
         ) }}
@@ -33,20 +33,20 @@
 {% if settings_section != 'look' %}
     <div class="{{ setting_class }}">
         {{ admin_macros.select_input(
-            name='slider_transition',
+            name='slideshow_transition',
             label=_('Transition:'),
-            select_options=slider_transition_options,
+            select_options=slideshow_transition_options,
             search_disabled=true,
             data=data, errors=errors
         ) }}
     </div>
     <div class="{{ setting_class }}">
         {{ admin_macros.number_input(
-            name='slider_delay',
+            name='slideshow_delay',
             label=_('Delay (seconds):'),
-            placeholder=slider_settings_class.DEFAULT_DELAY,
-            min=slider_settings_class.MIN_DELAY,
-            max=slider_settings_class.MAX_DELAY,
+            placeholder=slideshow_settings_class.DEFAULT_DELAY,
+            min=slideshow_settings_class.MIN_DELAY,
+            max=slideshow_settings_class.MAX_DELAY,
             data=data, errors=errors
         ) }}
     </div>
@@ -55,7 +55,7 @@
     <fieldset class="{{ setting_class }}">
         <legend class="form-label fs-6 float-none mb-3">{{ _('Background of the images:') }}</legend>
         {{ admin_macros.radio_input(
-            'slider_background',
+            'slideshow_background',
             label_by_value={
                 'blur': _('Blur the background'),
                 'images': _('Set from the images'),
@@ -66,12 +66,12 @@
                 'images': _('Each image is laid on its own colour, that of its edges.'),
                 'color': _('The colour applies to all the images.'),
             },
-            selected=data.get('slider_background', ''),
+            selected=data.get('slideshow_background', ''),
         ) }}
-        {% if errors.get('slider_background') %}
-            <div class="invalid-feedback d-block">{{ errors['slider_background'] }}</div>
+        {% if errors.get('slideshow_background') %}
+            <div class="invalid-feedback d-block">{{ errors['slideshow_background'] }}</div>
         {% endif %}
-        <div class="slider-screen-color mt-2">
+        <div class="slideshow-screen-color mt-2">
             {{ admin_macros.color_input(
                 name='background_color',
                 label=_('%(string)s:', string=_('Background colour')),
@@ -85,18 +85,18 @@
             // modal, which is always on the page of the screens: the fields are
             // reached through their block.
             const fields = document.currentScript.previousElementSibling;
-            const stage = fields.closest('.slider-background-stage');
-            const choices = Array.from(fields.querySelectorAll('[name="slider_background"]'));
+            const stage = fields.closest('.slideshow-background-stage');
+            const choices = Array.from(fields.querySelectorAll('[name="slideshow_background"]'));
             const color = fields.querySelector('[name="background_color"]');
             const apply = () => {
                 for (const {value, checked} of choices) {
-                    stage.classList.toggle(`slider-background-${value}`, checked);
+                    stage.classList.toggle(`slideshow-background-${value}`, checked);
                     if (value === 'color') {
                         // Hidden, the colour is sent all the same, and kept.
-                        fields.querySelector('.slider-screen-color').classList.toggle('d-none', !checked);
+                        fields.querySelector('.slideshow-screen-color').classList.toggle('d-none', !checked);
                     }
                 }
-                stage.style.setProperty('--slider-background-color', color.value);
+                stage.style.setProperty('--slideshow-background-color', color.value);
             };
             color.addEventListener('input', apply);
             choices.forEach((choice) => choice.addEventListener('change', apply));
@@ -107,7 +107,7 @@
 {% if settings_section != 'look' %}
     <div class="col-12 {{ random_class|default('') }}">
         {{ admin_macros.switch_input(
-            name='slider_random',
+            name='slideshow_random',
             placeholder=_('Random order'),
             tooltip_text=_('An image is only shown again once a quarter of the other images have been shown since.'),
             data=data, errors=errors

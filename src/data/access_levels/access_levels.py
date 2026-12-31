@@ -514,7 +514,7 @@ class OrganizationAccessLevel(AccessLevel):
             AuthAction.UPDATE_EVENT,
             AuthAction.VIEW_EVENT_CONFIG,
             AuthAction.DOWNLOAD_FEES,
-            AuthAction.MANAGE_SLIDERS,
+            AuthAction.MANAGE_SLIDESHOWS,
         ]
 
     def _help_text_content(self, locale: str | None = None) -> str:

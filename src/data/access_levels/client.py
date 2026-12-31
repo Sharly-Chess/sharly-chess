@@ -502,10 +502,10 @@ class Client:
         return AuthAction.MANAGE_SCREENS in self.allowed_actions
 
     @property
-    def can_manage_sliders(self) -> bool:
-        """Returns true if the client can manage the sliders, which are shared
+    def can_manage_slideshows(self) -> bool:
+        """Returns true if the client can manage the slideshows, which are shared
         by all the events."""
-        return AuthAction.MANAGE_SLIDERS in self.allowed_actions
+        return AuthAction.MANAGE_SLIDESHOWS in self.allowed_actions
 
     @property
     def can_view_private_screens(self) -> bool:

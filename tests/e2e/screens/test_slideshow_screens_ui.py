@@ -1,4 +1,4 @@
-"""The slider screens, as the devices show them."""
+"""The slideshow screens, as the devices show them."""
 
 from io import BytesIO
 from urllib.parse import urlsplit
@@ -9,16 +9,16 @@ from playwright.sync_api import APIRequestContext, Page, Route, expect
 
 from tests.test_config import ScreenType, TestUtils
 
-EVENT_ID = 'event-test-slider-screens'
-SLIDER_ID = 'Test-slider-screens'
+EVENT_ID = 'event-test-slideshow-screens'
+SLIDESHOW_ID = 'Test-slideshow-screens'
 IMAGES = 5
 SETTINGS = {
-    'slider_id': SLIDER_ID,
-    'slider_delay': '1',
-    'slider_rows': '1',
-    'slider_columns': '1',
-    'slider_background': 'color',
-    'slider_transition': 'none',
+    'slideshow_id': SLIDESHOW_ID,
+    'slideshow_delay': '1',
+    'slideshow_rows': '1',
+    'slideshow_columns': '1',
+    'slideshow_background': 'color',
+    'slideshow_transition': 'none',
     'background_color': '#000000',
     'public': True,
 }
@@ -36,10 +36,10 @@ def screen(api_request_context: APIRequestContext):
     TestUtils.create_event(
         EVENT_ID, via_api_request_context=api, overrides={'public': True}
     )
-    api.post(f'/slider-create/{EVENT_ID}', form={'name': SLIDER_ID})
+    api.post(f'/slideshow-create/{EVENT_ID}', form={'name': SLIDESHOW_ID})
     for index in range(IMAGES):
         added = api.post(
-            f'/slider-images-add/{EVENT_ID}/{SLIDER_ID}',
+            f'/slideshow-images-add/{EVENT_ID}/{SLIDESHOW_ID}',
             multipart={
                 'files': {
                     'name': f'{index}.png',
@@ -52,11 +52,11 @@ def screen(api_request_context: APIRequestContext):
     yield TestUtils.create_screen(
         api,
         EVENT_ID,
-        'Slider',
-        ScreenType.SLIDER,
+        'Slideshow',
+        ScreenType.SLIDESHOW,
         SETTINGS,
     )
-    api.delete(f'/slider-delete/{EVENT_ID}/{SLIDER_ID}')
+    api.delete(f'/slideshow-delete/{EVENT_ID}/{SLIDESHOW_ID}')
     TestUtils.delete_event(EVENT_ID, via_api_request_context=api)
 
 
@@ -65,14 +65,14 @@ def test_no_image_is_skipped_when_the_screen_is_drawn_again(
     api_request_context: APIRequestContext, lan_page: Page, screen
 ):
     lan_page.goto(f'/view/screen/{EVENT_ID}/{screen.uniq_id}')
-    lan_page.wait_for_selector('.slider-cell')
+    lan_page.wait_for_selector('.slideshow-cell')
     lan_page.evaluate("""() => {
         window.shownImages = [];
         const images = JSON.parse(
-            document.getElementById('slider-screen').dataset.slider
+            document.getElementById('slideshow-screen').dataset.slideshow
         ).images;
         setInterval(() => {
-            const cell = document.querySelector('.slider-cell');
+            const cell = document.querySelector('.slideshow-cell');
             const image = cell ? images.indexOf(cell.dataset.image) : -1;
             if (image >= 0 && image !== window.shownImages.at(-1)) {
                 window.shownImages.push(image);
@@ -96,12 +96,12 @@ def test_no_image_is_skipped_when_the_screen_is_drawn_again(
 def test_an_image_that_did_not_load_is_tried_again(
     api_request_context: APIRequestContext, lan_page: Page, rows: int
 ):
-    slider_screen = TestUtils.create_screen(
+    slideshow_screen = TestUtils.create_screen(
         api_request_context,
         EVENT_ID,
         f'{rows} rows',
-        ScreenType.SLIDER,
-        SETTINGS | {'slider_rows': str(rows)},
+        ScreenType.SLIDESHOW,
+        SETTINGS | {'slideshow_rows': str(rows)},
     )
     refused: list[str] = []
     network = {'down': True}
@@ -116,33 +116,33 @@ def test_an_image_that_did_not_load_is_tried_again(
         else:
             route.continue_()
 
-    lan_page.route('**/slider-image/**', answer)
-    lan_page.goto(f'/view/screen/{EVENT_ID}/{slider_screen.uniq_id}')
-    expect(lan_page.locator('.slider-cell')).to_have_count(min(rows, IMAGES - 1))
-    missing = lan_page.locator(f'.slider-cell[data-image^="{refused[0]}"]')
+    lan_page.route('**/slideshow-image/**', answer)
+    lan_page.goto(f'/view/screen/{EVENT_ID}/{slideshow_screen.uniq_id}')
+    expect(lan_page.locator('.slideshow-cell')).to_have_count(min(rows, IMAGES - 1))
+    missing = lan_page.locator(f'.slideshow-cell[data-image^="{refused[0]}"]')
     expect(missing).to_have_count(0)
     network['down'] = False
     expect(missing).to_have_count(1)
-    expect(lan_page.locator('.slider-cell')).to_have_count(rows)
+    expect(lan_page.locator('.slideshow-cell')).to_have_count(rows)
 
 
 @pytest.mark.e2e
 @pytest.mark.usefixtures('screen')
 def test_the_editor_previews_the_fields_and_the_images(page: Page):
-    page.goto(f'/event/{EVENT_ID}/sliders/{SLIDER_ID}')
-    preview = page.get_by_test_id('slider-preview-screen')
-    cells = preview.locator('.slider-layer:last-child .slider-cell')
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    preview = page.get_by_test_id('slideshow-preview-screen')
+    cells = preview.locator('.slideshow-layer:last-child .slideshow-cell')
     expect(cells).to_have_count(1)
     # The time left is shown while there are other images to come.
-    countdown = page.get_by_test_id('slider-preview-countdown')
+    countdown = page.get_by_test_id('slideshow-preview-countdown')
     expect(countdown).to_be_visible()
-    page.fill('[name="slider_rows"]', str(IMAGES))
+    page.fill('[name="slideshow_rows"]', str(IMAGES))
     expect(cells).to_have_count(IMAGES)
     expect(countdown).to_be_hidden()
-    page.fill('[name="slider_rows"]', '3')
+    page.fill('[name="slideshow_rows"]', '3')
     expect(cells).to_have_count(3)
-    page.evaluate("$('[name=slider_format]').val('9/16').trigger('change')")
-    page.check('[name="slider_background"][value="images"]')
+    page.evaluate("$('[name=slideshow_format]').val('9/16').trigger('change')")
+    page.check('[name="slideshow_background"][value="images"]')
     expect(cells.first).not_to_have_css('background-color', 'rgb(255, 255, 255)')
 
     def is_portrait() -> bool:
@@ -152,10 +152,10 @@ def test_the_editor_previews_the_fields_and_the_images(page: Page):
 
     assert is_portrait()
     # The images change without the fields nor the format being lost.
-    with page.expect_response('**/slider-images-sort/**'):
-        page.get_by_test_id('slider-images-sort').click()
+    with page.expect_response('**/slideshow-images-sort/**'):
+        page.get_by_test_id('slideshow-images-sort').click()
     expect(cells).to_have_count(3)
     assert is_portrait()
-    page.get_by_test_id('slider-image-preview').first.click()
-    expect(page.get_by_test_id('slider-image-modal')).to_be_visible()
-    expect(page.get_by_test_id('slider-image')).to_have_count(IMAGES)
+    page.get_by_test_id('slideshow-image-preview').first.click()
+    expect(page.get_by_test_id('slideshow-image-modal')).to_be_visible()
+    expect(page.get_by_test_id('slideshow-image')).to_have_count(IMAGES)

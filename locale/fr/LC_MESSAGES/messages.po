@@ -133,8 +133,8 @@ msgstr[0] "%(num)d image est introuvable."
 msgstr[1] "%(num)d images sont introuvables."
 
 #, python-format
-msgid "%(num)d image will be removed from the slider:"
-msgid_plural "%(num)d images will be removed from the slider:"
+msgid "%(num)d image will be removed from the slideshow:"
+msgid_plural "%(num)d images will be removed from the slideshow:"
 msgstr[0] "%(num)d image va être supprimée du diaporama :"
 msgstr[1] "%(num)d images vont être supprimées du diaporama :"
 
@@ -3077,7 +3077,7 @@ msgstr "Créer un écran pour commencer"
 msgid "Create a screen step by step, with the menu and the channel it needs."
 msgstr "Créer un écran pas à pas, avec le menu et le canal dont il a besoin."
 
-msgid "Create a slider and add images to it, then choose it in a slider screen."
+msgid "Create a slideshow and add images to it, then choose it in a slideshow screen."
 msgstr "Créez un diaporama et ajoutez-y des images, puis choisissez-le dans un écran diaporama."
 
 msgid "Create a team"
@@ -3410,7 +3410,7 @@ msgstr "Paramètres par défaut des chronomètres"
 msgid "Default timers"
 msgstr "Chronomètres par défaut"
 
-msgid "Default values of the slider"
+msgid "Default values of the slideshow"
 msgstr "Valeurs par défaut du diaporama"
 
 #, python-format
@@ -3533,7 +3533,7 @@ msgstr "Supprimer la règle"
 msgid "Delete screen"
 msgstr "Supprimer l'écran"
 
-msgid "Delete slider"
+msgid "Delete slideshow"
 msgstr "Supprimer le diaporama"
 
 msgid "Delete team"
@@ -3920,7 +3920,7 @@ msgstr "Dupliquer"
 msgid "Duplicate event [%(event)s]"
 msgstr "Dupliquer l'évènement [%(event)s]"
 
-msgid "Duplicate slider"
+msgid "Duplicate slideshow"
 msgstr "Dupliquer le diaporama"
 
 msgid "Duplicate template"
@@ -5475,7 +5475,7 @@ msgstr "Importer"
 msgid "Import TRF file"
 msgstr "Importer un fichier TRF"
 
-msgid "Import a slider"
+msgid "Import a slideshow"
 msgstr "Importer un diaporama"
 
 msgid "Import a template"
@@ -6362,10 +6362,10 @@ msgstr "Gérer les groupes non cumulables"
 msgid "Manage the prize brackets of the tournament (1 player = 1 prize per bracket)."
 msgstr "Gérer les groupes de prix non cumulables du tournoi (1 joueur·euse = 1 prix par groupe)."
 
-msgid "Manage the sliders of all the events"
+msgid "Manage the slideshows of all the events"
 msgstr "Gérer les diaporamas de tous les évènements"
 
-msgid "Manage the sliders, which are available for all events."
+msgid "Manage the slideshows, which are available for all events."
 msgstr "Gérer les diaporamas, disponibles pour tous les évènements."
 
 msgid "Manage the tags."
@@ -6969,7 +6969,7 @@ msgstr "Nouveau modèle de chevalet"
 msgid "New results are in, refresh your browser"
 msgstr "De nouveaux résultats ont été enregistrés, actualisez la page"
 
-msgid "New slider"
+msgid "New slideshow"
 msgstr "Nouveau diaporama"
 
 msgid "New tag"
@@ -7345,7 +7345,7 @@ msgstr "Pas d'écran à ajouter."
 msgid "No screens."
 msgstr "Aucun écran."
 
-msgid "No sliders"
+msgid "No slideshows"
 msgstr "Aucun diaporama"
 
 #, python-brace-format
@@ -8878,7 +8878,7 @@ msgstr "Veuillez choisir un réseau."
 msgid "Please choose a player."
 msgstr "Veuillez choisir un·e joueur·euse."
 
-msgid "Please choose a slider."
+msgid "Please choose a slideshow."
 msgstr "Veuillez choisir un diaporama."
 
 msgid "Please choose a tie-break."
@@ -11058,29 +11058,29 @@ msgstr "Dimension ({unit}) : {width}x{height}"
 msgid "Slide from the right"
 msgstr "Glissement depuis la droite"
 
-msgid "Slider"
+msgid "Slideshow"
 msgstr "Diaporama"
 
 #, python-brace-format
-msgid "Slider [{id}] not found."
+msgid "Slideshow [{id}] not found."
 msgstr "Diaporama [{id}] introuvable."
 
 #, python-brace-format
-msgid "Slider [{name}] has been deleted."
+msgid "Slideshow [{name}] has been deleted."
 msgstr "Le diaporama [{name}] a été supprimé."
 
 #, python-brace-format
-msgid "Slider [{name}] has been updated."
+msgid "Slideshow [{name}] has been updated."
 msgstr "Le diaporama [{name}] a été modifié."
 
-msgid "Slider screens show a series of images one after the other."
+msgid "Slideshow screens show a series of images one after the other."
 msgstr "Les écrans diaporama affichent une série d'images l'une après l'autre."
 
 #, python-format
-msgid "Slider: %(name)s"
+msgid "Slideshow: %(name)s"
 msgstr "Diaporama : %(name)s"
 
-msgid "Sliders"
+msgid "Slideshows"
 msgstr "Diaporamas"
 
 msgid "Slovakia"
@@ -11799,7 +11799,7 @@ msgstr "L'arbitre définit l'accélération règle par règle."
 msgid "The arbiter gives each player an initial score, typically carried over from an earlier tournament of the event."
 msgstr "L'arbitre attribue à chaque joueur·euse un score initial, généralement repris d'un tournoi précédent de l'événement."
 
-msgid "The archive does not contain a slider. Export a slider to see the expected format."
+msgid "The archive does not contain a slideshow. Export a slideshow to see the expected format."
 msgstr "L'archive ne contient pas de diaporama. Exportez un diaporama pour voir le format attendu."
 
 msgid "The archive is not a valid place card template."
@@ -11981,7 +11981,7 @@ msgid "The file is not in UTF-8: it was read as Windows-1252 (Latin-1)."
 msgstr "Le fichier n'est pas en UTF-8 : il a été lu en Windows-1252 (Latin-1)."
 
 #, python-brace-format
-msgid "The file of slider [{id}] cannot be read: {error}"
+msgid "The file of slideshow [{id}] cannot be read: {error}"
 msgstr "Le fichier du diaporama [{id}] ne peut pas être lu : {error}"
 
 msgid "The final report of the tournament, with the games corrected for the rating report."
@@ -12665,16 +12665,16 @@ msgstr "La connexion a pris trop de temps, veuillez réessayer."
 msgid "The sign-in was refused."
 msgstr "La connexion a été refusée."
 
-msgid "The slider and its images are deleted for all events."
+msgid "The slideshow and its images are deleted for all events."
 msgstr "Le diaporama et ses images sont supprimés pour tous les évènements."
 
-msgid "The slider of this screen was not found."
+msgid "The slideshow of this screen was not found."
 msgstr "Le diaporama de cet écran est introuvable."
 
-msgid "The slider shown on the screen. The sliders are available for all events."
+msgid "The slideshow shown on the screen. The slideshows are available for all events."
 msgstr "Le diaporama affiché à l'écran. Les diaporamas sont disponibles pour tous les évènements."
 
-msgid "The sliders are available for all events: a change shows on the screens of every event using the slider."
+msgid "The slideshows are available for all events: a change shows on the screens of every event using the slideshow."
 msgstr "Les diaporamas sont disponibles pour tous les évènements : une modification sur un évènement apparaît sur les écrans de tous les évènements qui l'utilisent."
 
 #, python-brace-format
@@ -12854,10 +12854,10 @@ msgstr "Il n'y a pas d'appariement pour cette ronde (aucune ronde appariée)."
 msgid "There are no public screens available for this event."
 msgstr "Aucun écran public n’est disponible pour cet évènement."
 
-msgid "There are no sliders yet: an organiser of the event can create one."
+msgid "There are no slideshows yet: an organiser of the event can create one."
 msgstr "Il n'y a pas encore de diaporama : un·e organisateur·ice de l'évènement peut en créer un."
 
-msgid "There are no sliders yet: create one with the Sliders button."
+msgid "There are no slideshows yet: create one with the Slideshows button."
 msgstr "Il n'y a pas encore de diaporama : créez-en un avec le bouton Diaporamas."
 
 msgid "There needs to be at least one screen or paged screen defined for the rotator to be accessible."
@@ -12866,7 +12866,7 @@ msgstr "Il doit y avoir au moins un écran ou un écran paginé défini pour que
 msgid "These decide who advances from a level knock-out match — a tied team match or a drawn individual game — applied in the order listed. They do not affect the standings, which rank by the round each participant reached."
 msgstr "Ils déterminent qui se qualifie lors d'un match de coupe à égalité — un match par équipes nul ou une partie individuelle nulle — appliqués dans l'ordre indiqué. Ils n'affectent pas le classement, établi selon le tour atteint par chaque participant·e."
 
-msgid "These images are no longer in the slider."
+msgid "These images are no longer in the slideshow."
 msgstr "Ces images ne sont plus dans le diaporama."
 
 msgid "These lower-ranked players were released so the round could be paired."
@@ -13238,7 +13238,7 @@ msgstr "Cette seconde instance va se fermer."
 msgid "This set contains [{name}] twice in a row."
 msgstr "Cet ensemble contient [{name}] deux fois de suite."
 
-msgid "This slider has no images."
+msgid "This slideshow has no images."
 msgstr "Ce diaporama ne contient aucune image."
 
 #, python-format

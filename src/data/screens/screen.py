@@ -10,12 +10,12 @@ from common.i18n import _
 from common.logger import get_logger
 from data.screens.live_layout import live_key, live_layout, live_value
 from data.screens.screen_set import ScreenSet, format_range
-from data.screens.slider import (
-    Slider,
-    SliderBackground,
-    SliderLibrary,
-    SliderSettings,
-    SliderTransition,
+from data.screens.slideshow import (
+    Slideshow,
+    SlideshowBackground,
+    SlideshowLibrary,
+    SlideshowSettings,
+    SlideshowTransition,
 )
 from data.screens.timer import Timer
 from plugins.utils import PluginData
@@ -384,31 +384,31 @@ class Screen:
         return self.family.last_update
 
     @cached_property
-    def slider(self) -> Slider | None:
-        """The slider shown by a slider screen, ``None`` when it does not
+    def slideshow(self) -> Slideshow | None:
+        """The slideshow shown by a slideshow screen, ``None`` when it does not
         exist on this computer."""
         return (
-            SliderLibrary.find(self.stored_screen.slider_id)
+            SlideshowLibrary.find(self.stored_screen.slideshow_id)
             if self.stored_screen
             else None
         )
 
     @property
-    def slider_settings(self) -> SliderSettings:
-        """How a slider screen shows the images of its slider."""
+    def slideshow_settings(self) -> SlideshowSettings:
+        """How a slideshow screen shows the images of its slideshow."""
         stored = self.stored_screen
         assert stored is not None
-        return SliderSettings(
-            delay=self._live('slider_delay', stored.slider_delay),
-            random=self._live('slider_random', stored.slider_random),
-            rows=self._live('slider_rows', stored.slider_rows),
-            columns=self._live('slider_columns', stored.slider_columns),
-            background=SliderBackground(
-                self._live('slider_background', stored.slider_background)
+        return SlideshowSettings(
+            delay=self._live('slideshow_delay', stored.slideshow_delay),
+            random=self._live('slideshow_random', stored.slideshow_random),
+            rows=self._live('slideshow_rows', stored.slideshow_rows),
+            columns=self._live('slideshow_columns', stored.slideshow_columns),
+            background=SlideshowBackground(
+                self._live('slideshow_background', stored.slideshow_background)
             ),
             background_color=self.background_color,
-            transition=SliderTransition(
-                self._live('slider_transition', stored.slider_transition)
+            transition=SlideshowTransition(
+                self._live('slideshow_transition', stored.slideshow_transition)
             ),
         )
 

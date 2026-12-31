@@ -299,8 +299,8 @@ class ViewDisplayControllerGuard(ViewScreenEntityGuard[DisplayController]):
         return RequestUtils.get_optional_display_controller(request)
 
 
-class ViewSliderImageGuard(ViewScreenGuard):
-    """Guard validating if a client can view the images of a slider screen: on
+class ViewSlideshowImageGuard(ViewScreenGuard):
+    """Guard validating if a client can view the images of a slideshow screen: on
     the screen itself, or on a channel that shows it to them, private as the
     screen may be.
     requires: event_uniq_id, screen_uniq_id."""
