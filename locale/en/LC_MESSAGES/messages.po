@@ -846,9 +846,6 @@ msgstr ""
 msgid "A single screen, showing the tournaments one after the other."
 msgstr ""
 
-msgid "A slider screen takes these properties when it is created, and can change them afterwards."
-msgstr ""
-
 msgid "A team that withdrew or was expelled having completed less than half of its matches is not ranked, and its matches are annulled: they no longer count in the other teams' scores and tie-breaks."
 msgstr ""
 
@@ -2770,6 +2767,9 @@ msgstr ""
 msgid "Columns displayed:"
 msgstr ""
 
+msgid "Columns:"
+msgstr ""
+
 msgid "Comma-separated board numbers to show."
 msgstr ""
 
@@ -3396,9 +3396,6 @@ msgid "Default alert messages"
 msgstr ""
 
 msgid "Default prizes"
-msgstr ""
-
-msgid "Default properties of the screens"
 msgstr ""
 
 msgid "Default sets can't be deleted."
@@ -5463,6 +5460,9 @@ msgid "Image"
 msgstr ""
 
 msgid "Image screens show an image (local or remote)."
+msgstr ""
+
+msgid "Image sequence (default values)"
 msgstr ""
 
 #, python-format
@@ -7701,9 +7701,6 @@ msgstr ""
 msgid "Number of byes: %(byes)d (maximum: %(max_byes)d)"
 msgstr ""
 
-msgid "Number of columns:"
-msgstr ""
-
 #, python-format
 msgid "Number of final rounds in which byes are prohibited: %(last_rounds_no_byes)d"
 msgstr ""
@@ -7772,9 +7769,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "Number of rounds set to {rounds}, the length of the round robin: the file does not give it."
-msgstr ""
-
-msgid "Number of rows:"
 msgstr ""
 
 msgid "Number of screens"
@@ -9149,6 +9143,9 @@ msgstr ""
 msgid "Present and to pair"
 msgstr ""
 
+msgid "Presentation (default values)"
+msgstr ""
+
 msgid "Preview"
 msgstr ""
 
@@ -10254,6 +10251,9 @@ msgstr ""
 msgid "Rows per page:"
 msgstr ""
 
+msgid "Rows:"
+msgstr ""
+
 msgid "Rp"
 msgstr ""
 
@@ -10579,9 +10579,6 @@ msgid "Secondary score plus the team Buchholz on the primary score divided by a 
 msgstr ""
 
 msgid "Secondary score, used to allocate colours."
-msgstr ""
-
-msgid "Seconds per image:"
 msgstr ""
 
 msgid "Seconds per page:"
@@ -13664,7 +13661,7 @@ msgstr ""
 msgid "Transfer"
 msgstr ""
 
-msgid "Transition between the images:"
+msgid "Transition:"
 msgstr ""
 
 msgid "Trinidad & Tobago"

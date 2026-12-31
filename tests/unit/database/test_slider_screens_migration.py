@@ -81,5 +81,5 @@ def test_the_slider_screens_are_removed_backwards(event: str) -> None:
     with EventDatabase(event) as database:
         (stored,) = database.load_stored_screens()
     assert (stored.slider_delay, stored.slider_random) == (15, False)
-    assert (stored.slider_background, stored.slider_transition) == ('color', 'fade')
+    assert (stored.slider_background, stored.slider_transition) == ('blur', 'fade')
     assert query('PRAGMA foreign_key_check') == []

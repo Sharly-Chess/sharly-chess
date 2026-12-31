@@ -31,75 +31,81 @@
         class="row g-3 slider-background-stage slider-background-{{ data.slider_background }}"
         style="--slider-background-color: {{ data.background_color or slider.settings.background_color }};"
     >
-        <div class="col-12 col-lg-6 col-xl-4">
-            <form
-                hx-patch="{{ slider_components.slider_url('admin-slider-update', slider_id=slider.id) }}"
-                hx-target="body"
-                hx-indicator="#please-wait"
-                data-testid="slider-properties"
-            >
-                {{ components.section_heading(_('Properties')) }}
-                <div class="row g-3">
-                    <div class="col-12">
-                        {{ admin_macros.text_input(
-                            name='name',
-                            label=_('%(string)s:', string=_('Name')),
-                            data=data, errors=errors
-                        ) }}
+        <form
+            class="col-12 col-xl-8"
+            hx-patch="{{ slider_components.slider_url('admin-slider-update', slider_id=slider.id) }}"
+            hx-target="body"
+            hx-indicator="#please-wait"
+            data-testid="slider-properties"
+        >
+            <div class="row g-3">
+                <div class="col-12 col-lg-6">
+                    {{ components.section_heading(_('Properties')) }}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            {{ admin_macros.text_input(
+                                name='name',
+                                label=_('%(string)s:', string=_('Name')),
+                                data=data, errors=errors
+                            ) }}
+                        </div>
+                        <div class="col-12">
+                            {{ admin_macros.textarea_input(
+                                name='description',
+                                label=_('%(string)s:', string=_('Description')),
+                                data=data, errors=errors
+                            ) }}
+                        </div>
+                        <div class="col-12">
+                            {{ admin_macros.text_input(
+                                name='creator',
+                                label=_('%(string)s:', string=_('Creator')),
+                                data=data, errors=errors
+                            ) }}
+                        </div>
                     </div>
-                    <div class="col-12">
-                        {{ admin_macros.textarea_input(
-                            name='description',
-                            label=_('%(string)s:', string=_('Description')),
-                            data=data, errors=errors
-                        ) }}
-                    </div>
-                    <div class="col-12">
-                        {{ admin_macros.text_input(
-                            name='creator',
-                            label=_('%(string)s:', string=_('Creator')),
-                            data=data, errors=errors
-                        ) }}
+                    {{ components.section_heading(_('Presentation (default values)'), class='mt-4') }}
+                    <div class="row g-3">
+                        {% with setting_class='col-12', settings_section='look' %}
+                            {% include '/admin/sliders/settings_fields.html' %}
+                        {% endwith %}
+                        <div class="col-12">
+                            {{ components.button(_('Save'), kind='primary', icon='save', type='submit') }}
+                        </div>
                     </div>
                 </div>
-                {{ components.section_heading(_('Default properties of the screens'), class='mt-4') }}
-                <div class="row g-3">
-                    <div class="col-12">
-                        {{ components.note('info', _('A slider screen takes these properties when it is created, and can change them afterwards.'), compact=true) }}
+                <div class="col-12 col-lg-6">
+                    {{ components.section_heading(_('Image sequence (default values)')) }}
+                    <div class="row g-3" data-testid="slider-sequence">
+                        {% with setting_class='col-12', settings_section='sequence' %}
+                            {% include '/admin/sliders/settings_fields.html' %}
+                        {% endwith %}
                     </div>
-                    {% with setting_class='col-12' %}
-                        {% include '/admin/sliders/settings_fields.html' %}
-                    {% endwith %}
-                    <div class="col-12">
-                        {{ components.button(_('Save'), kind='primary', icon='save', type='submit') }}
+                    <div class="slider-preview mt-4" data-testid="slider-preview">
+                        {{ components.section_heading(_('Preview')) }}
+                        <div class="mb-3">
+                            {{ admin_macros.select_input(
+                                name='slider_format',
+                                label=_('Format:'),
+                                select_options=slider_formats,
+                                search_disabled=true,
+                                data=data, errors={}
+                            ) }}
+                        </div>
+                        {# Sent back with the images. #}
+                        <div id="slider-preview-images" data-slider="{{ slider_components.preview(slider)|trim }}">
+                            {% if slider.shown_images %}
+                                <div class="slider-preview-screen" data-testid="slider-preview-screen"></div>
+                                <div class="slider-preview-countdown invisible" aria-hidden="true" data-testid="slider-preview-countdown"><div></div></div>
+                                <script>previewSlider();</script>
+                            {% else %}
+                                {% call components.empty_state(_('This slider has no images.')) %}{% endcall %}
+                            {% endif %}
+                        </div>
                     </div>
-                </div>
-            </form>
-        </div>
-        <div class="col-12 col-lg-6 col-xl-4">
-            <div class="slider-preview" data-testid="slider-preview">
-                {{ components.section_heading(_('Preview')) }}
-                <div class="mb-3">
-                    {{ admin_macros.select_input(
-                        name='slider_format',
-                        label=_('Format:'),
-                        select_options=slider_formats,
-                        search_disabled=true,
-                        data=data, errors={}
-                    ) }}
-                </div>
-                {# Sent back with the images. #}
-                <div id="slider-preview-images" data-slider="{{ slider_components.preview(slider)|trim }}">
-                    {% if slider.shown_images %}
-                        <div class="slider-preview-screen" data-testid="slider-preview-screen"></div>
-                        <div class="slider-preview-countdown invisible" aria-hidden="true" data-testid="slider-preview-countdown"><div></div></div>
-                        <script>previewSlider();</script>
-                    {% else %}
-                        {% call components.empty_state(_('This slider has no images.')) %}{% endcall %}
-                    {% endif %}
                 </div>
             </div>
-        </div>
+        </form>
         <div class="col-12 col-xl-4">
             <div id="slider-add" data-testid="slider-add">
                 {{ components.section_heading(_('Add images')) }}

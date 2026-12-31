@@ -160,7 +160,7 @@ class SliderSettings:
     MAX_DELAY: ClassVar[int] = 3600
     #: The most rows, and columns, of images shown at a time.
     MAX_CELLS: ClassVar[int] = 10
-    DEFAULT_BACKGROUND: ClassVar[SliderBackground] = SliderBackground.COLOR
+    DEFAULT_BACKGROUND: ClassVar[SliderBackground] = SliderBackground.BLUR
     DEFAULT_BACKGROUND_COLOR: ClassVar[str] = '#000000'
     DEFAULT_TRANSITION: ClassVar[SliderTransition] = SliderTransition.FADE
 

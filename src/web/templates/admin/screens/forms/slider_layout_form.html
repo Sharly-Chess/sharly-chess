@@ -4,7 +4,8 @@
 {% import '/admin/sliders/slider_components.j2' as slider_components with context %}
 <div class="col-12 slider-background-stage">
     <div class="row gy-2 gx-3">
-        {% with setting_class='col-12 col-md-6' %}
+        {# The images stay beside their background. #}
+        {% with setting_class='col-12 col-md-6', random_class='order-last' %}
             {% include '/admin/sliders/settings_fields.html' %}
         {% endwith %}
         <div class="col-12 col-md-6">

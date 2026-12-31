@@ -521,7 +521,7 @@ class StoredScreen:
     slider_random: bool = False
     slider_rows: int = 1
     slider_columns: int = 1
-    slider_background: str = 'color'
+    slider_background: str = 'blur'
     slider_transition: str = 'fade'
     results_tournament_ids: list[int] = field(default_factory=list[int])
     ranking_crosstable: bool = False

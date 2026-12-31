@@ -7,7 +7,7 @@ COLUMNS: dict[str, str] = {
     'slider_random': 'INTEGER NOT NULL DEFAULT 0',
     'slider_rows': 'INTEGER NOT NULL DEFAULT 1',
     'slider_columns': 'INTEGER NOT NULL DEFAULT 1',
-    'slider_background': "TEXT NOT NULL DEFAULT 'color'",
+    'slider_background': "TEXT NOT NULL DEFAULT 'blur'",
     'slider_transition': "TEXT NOT NULL DEFAULT 'fade'",
 }
 

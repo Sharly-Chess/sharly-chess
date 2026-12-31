@@ -2,104 +2,115 @@
     sliders and of the window of the slider screens. The element around them
     of class `slider-background-stage` shows its images on the background
     chosen (see `slider_components.slide`). Needs `setting_class`, the class
-    of the column of each field. -#}
-<div class="{{ setting_class }}">
-    {{ admin_macros.number_input(
-        name='slider_delay',
-        label=_('Seconds per image:'),
-        placeholder=slider_settings_class.DEFAULT_DELAY,
-        min=slider_settings_class.MIN_DELAY,
-        max=slider_settings_class.MAX_DELAY,
-        data=data, errors=errors
-    ) }}
-</div>
-<div class="{{ setting_class }}">
-    {{ admin_macros.select_input(
-        name='slider_transition',
-        label=_('Transition between the images:'),
-        select_options=slider_transition_options,
-        search_disabled=true,
-        data=data, errors=errors
-    ) }}
-</div>
-<div class="{{ setting_class }}">
-    {{ admin_macros.number_input(
-        name='slider_rows',
-        label=_('Number of rows:'),
-        placeholder=1,
-        min=1,
-        max=slider_settings_class.MAX_CELLS,
-        tooltip_text=_('Several rows suit landscape images on a portrait screen.'),
-        data=data, errors=errors
-    ) }}
-</div>
-<div class="{{ setting_class }}">
-    {{ admin_macros.number_input(
-        name='slider_columns',
-        label=_('Number of columns:'),
-        placeholder=1,
-        min=1,
-        max=slider_settings_class.MAX_CELLS,
-        tooltip_text=_('Several columns suit portrait images on a landscape screen.'),
-        data=data, errors=errors
-    ) }}
-</div>
-<div class="col-12">
-    {{ admin_macros.switch_input(
-        name='slider_random',
-        placeholder=_('Random order'),
-        tooltip_text=_('An image is only shown again once a quarter of the other images have been shown since.'),
-        data=data, errors=errors
-    ) }}
-</div>
-<fieldset class="{{ setting_class }}">
-    <legend class="form-label fs-6 float-none mb-3">{{ _('Background of the images:') }}</legend>
-    {{ admin_macros.radio_input(
-        'slider_background',
-        label_by_value={
-            'blur': _('Blur the background'),
-            'images': _('Set from the images'),
-            'color': _('A single background colour'),
-        },
-        tooltip_by_value={
-            'blur': _('Each image is laid on a blurred copy of itself.'),
-            'images': _('Each image is laid on its own colour, that of its edges. The single colour is used for the images it cannot be read from.'),
-            'color': _('The colour applies to all the images.'),
-        },
-        selected=data.get('slider_background', ''),
-    ) }}
-    {% if errors.get('slider_background') %}
-        <div class="invalid-feedback d-block">{{ errors['slider_background'] }}</div>
-    {% endif %}
-    <div class="slider-screen-color mt-2">
-        {{ admin_macros.color_input(
-            name='background_color',
-            label=_('%(string)s:', string=_('Background colour')),
+    of the column of each field, and may take `random_class`, one more class
+    for the last one, and `settings_section`: only the fields of the 'look' of
+    the images, or those of their 'sequence'. -#}
+{% set settings_section = settings_section|default('') %}
+{% if settings_section != 'sequence' %}
+    <div class="{{ setting_class }}">
+        {{ admin_macros.number_input(
+            name='slider_columns',
+            label=_('Columns:'),
+            placeholder=1,
+            min=1,
+            max=slider_settings_class.MAX_CELLS,
+            tooltip_text=_('Several columns suit portrait images on a landscape screen.'),
             data=data, errors=errors
         ) }}
     </div>
-</fieldset>
-<script>
-    (() => {
-        // The id of the colour field is shared with the screens settings
-        // modal, which is always on the page of the screens: the fields are
-        // reached through their block.
-        const fields = document.currentScript.previousElementSibling;
-        const stage = fields.closest('.slider-background-stage');
-        const choices = Array.from(fields.querySelectorAll('[name="slider_background"]'));
-        const color = fields.querySelector('[name="background_color"]');
-        const apply = () => {
-            for (const {value, checked} of choices) {
-                stage.classList.toggle(`slider-background-${value}`, checked);
-                if (value === 'color') {
-                    // Hidden, the colour is sent all the same, and kept.
-                    fields.querySelector('.slider-screen-color').classList.toggle('d-none', !checked);
+    <div class="{{ setting_class }}">
+        {{ admin_macros.number_input(
+            name='slider_rows',
+            label=_('Rows:'),
+            placeholder=1,
+            min=1,
+            max=slider_settings_class.MAX_CELLS,
+            tooltip_text=_('Several rows suit landscape images on a portrait screen.'),
+            data=data, errors=errors
+        ) }}
+    </div>
+{% endif %}
+{% if settings_section != 'look' %}
+    <div class="{{ setting_class }}">
+        {{ admin_macros.select_input(
+            name='slider_transition',
+            label=_('Transition:'),
+            select_options=slider_transition_options,
+            search_disabled=true,
+            data=data, errors=errors
+        ) }}
+    </div>
+    <div class="{{ setting_class }}">
+        {{ admin_macros.number_input(
+            name='slider_delay',
+            label=_('Delay (seconds):'),
+            placeholder=slider_settings_class.DEFAULT_DELAY,
+            min=slider_settings_class.MIN_DELAY,
+            max=slider_settings_class.MAX_DELAY,
+            data=data, errors=errors
+        ) }}
+    </div>
+{% endif %}
+{% if settings_section != 'sequence' %}
+    <fieldset class="{{ setting_class }}">
+        <legend class="form-label fs-6 float-none mb-3">{{ _('Background of the images:') }}</legend>
+        {{ admin_macros.radio_input(
+            'slider_background',
+            label_by_value={
+                'blur': _('Blur the background'),
+                'images': _('Set from the images'),
+                'color': _('A single background colour'),
+            },
+            tooltip_by_value={
+                'blur': _('Each image is laid on a blurred copy of itself.'),
+                'images': _('Each image is laid on its own colour, that of its edges. The single colour is used for the images it cannot be read from.'),
+                'color': _('The colour applies to all the images.'),
+            },
+            selected=data.get('slider_background', ''),
+        ) }}
+        {% if errors.get('slider_background') %}
+            <div class="invalid-feedback d-block">{{ errors['slider_background'] }}</div>
+        {% endif %}
+        <div class="slider-screen-color mt-2">
+            {{ admin_macros.color_input(
+                name='background_color',
+                label=_('%(string)s:', string=_('Background colour')),
+                data=data, errors=errors
+            ) }}
+        </div>
+    </fieldset>
+    <script>
+        (() => {
+            // The id of the colour field is shared with the screens settings
+            // modal, which is always on the page of the screens: the fields are
+            // reached through their block.
+            const fields = document.currentScript.previousElementSibling;
+            const stage = fields.closest('.slider-background-stage');
+            const choices = Array.from(fields.querySelectorAll('[name="slider_background"]'));
+            const color = fields.querySelector('[name="background_color"]');
+            const apply = () => {
+                for (const {value, checked} of choices) {
+                    stage.classList.toggle(`slider-background-${value}`, checked);
+                    if (value === 'color') {
+                        // Hidden, the colour is sent all the same, and kept.
+                        fields.querySelector('.slider-screen-color').classList.toggle('d-none', !checked);
+                    }
                 }
-            }
-            stage.style.setProperty('--slider-background-color', color.value);
-        };
-        color.addEventListener('input', apply);
-        choices.forEach((choice) => choice.addEventListener('change', apply));
-        apply();
-    })();
-</script>
+                stage.style.setProperty('--slider-background-color', color.value);
+            };
+            color.addEventListener('input', apply);
+            choices.forEach((choice) => choice.addEventListener('change', apply));
+            apply();
+        })();
+    </script>
+{% endif %}
+{% if settings_section != 'look' %}
+    <div class="col-12 {{ random_class|default('') }}">
+        {{ admin_macros.switch_input(
+            name='slider_random',
+            placeholder=_('Random order'),
+            tooltip_text=_('An image is only shown again once a quarter of the other images have been shown since.'),
+            data=data, errors=errors
+        ) }}
+    </div>
+{% endif %}

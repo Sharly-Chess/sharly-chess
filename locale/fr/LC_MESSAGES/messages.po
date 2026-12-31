@@ -846,9 +846,6 @@ msgstr "Une couleur de fond unique"
 msgid "A single screen, showing the tournaments one after the other."
 msgstr "Un seul écran, qui affiche les tournois l'un après l'autre."
 
-msgid "A slider screen takes these properties when it is created, and can change them afterwards."
-msgstr "Un écran diaporama reprend ces propriétés à sa création, et peut les modifier ensuite."
-
 msgid "A team that withdrew or was expelled having completed less than half of its matches is not ranked, and its matches are annulled: they no longer count in the other teams' scores and tie-breaks."
 msgstr "Une équipe qui a abandonné ou a été exclue après avoir disputé moins de la moitié de ses matchs n'est pas classée, et ses matchs sont annulés : ils ne comptent plus dans les points et les départages des autres équipes."
 
@@ -2770,6 +2767,9 @@ msgstr "Colonnes"
 msgid "Columns displayed:"
 msgstr "Colonnes affichées :"
 
+msgid "Columns:"
+msgstr "Colonnes :"
+
 msgid "Comma-separated board numbers to show."
 msgstr "Numéros d'échiquier à afficher, séparés par des virgules."
 
@@ -3397,9 +3397,6 @@ msgstr "Messages d'alerte par défaut"
 
 msgid "Default prizes"
 msgstr "Prix par défaut"
-
-msgid "Default properties of the screens"
-msgstr "Propriétés par défaut des écrans"
 
 msgid "Default sets can't be deleted."
 msgstr "Les ensembles par défaut ne peuvent être supprimés."
@@ -5464,6 +5461,9 @@ msgstr "Image"
 
 msgid "Image screens show an image (local or remote)."
 msgstr "Les écrans d'image affichent une image (locale ou distante)."
+
+msgid "Image sequence (default values)"
+msgstr "Enchaînement des images (valeurs par défaut)"
 
 #, python-format
 msgid "Image: %(image)s"
@@ -7701,9 +7701,6 @@ msgstr "Nombre d'échiquiers dans chaque match d'équipe."
 msgid "Number of byes: %(byes)d (maximum: %(max_byes)d)"
 msgstr "Nombre de byes : %(byes)d (maximum : %(max_byes)d)"
 
-msgid "Number of columns:"
-msgstr "Nombre de colonnes :"
-
 #, python-format
 msgid "Number of final rounds in which byes are prohibited: %(last_rounds_no_byes)d"
 msgstr "Dernières rondes sans bye : %(last_rounds_no_byes)d"
@@ -7773,9 +7770,6 @@ msgstr "Nombre de rondes non renseigné dans le fichier, fixé à {rounds} d'apr
 #, python-brace-format
 msgid "Number of rounds set to {rounds}, the length of the round robin: the file does not give it."
 msgstr "Nombre de rondes non renseigné dans le fichier, fixé à {rounds} d'après la longueur du toutes-rondes."
-
-msgid "Number of rows:"
-msgstr "Nombre de lignes :"
 
 msgid "Number of screens"
 msgstr "Nombre d'écrans"
@@ -9151,6 +9145,9 @@ msgstr "Présentes"
 msgid "Present and to pair"
 msgstr "Présent·e et à apparier"
 
+msgid "Presentation (default values)"
+msgstr "Présentation (valeurs par défaut)"
+
 msgid "Preview"
 msgstr "Aperçu"
 
@@ -10256,6 +10253,9 @@ msgstr "Rondes : {rounds}."
 msgid "Rows per page:"
 msgstr "Lignes par page :"
 
+msgid "Rows:"
+msgstr "Lignes :"
+
 msgid "Rp"
 msgstr "Rp"
 
@@ -10582,9 +10582,6 @@ msgstr "Le score secondaire plus le Buchholz d'équipe sur le score primaire div
 
 msgid "Secondary score, used to allocate colours."
 msgstr "Score secondaire, utilisé pour l'attribution des couleurs."
-
-msgid "Seconds per image:"
-msgstr "Secondes par image :"
 
 msgid "Seconds per page:"
 msgstr "Secondes par page :"
@@ -13666,8 +13663,8 @@ msgstr "Tournois joués"
 msgid "Transfer"
 msgstr "Virement"
 
-msgid "Transition between the images:"
-msgstr "Transition entre les images :"
+msgid "Transition:"
+msgstr "Transition :"
 
 msgid "Trinidad & Tobago"
 msgstr "Trinité-et-Tobago"
