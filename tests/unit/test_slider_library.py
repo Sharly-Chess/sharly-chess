@@ -182,8 +182,8 @@ def test_the_colour_of_each_image(tmp_path: Path) -> None:
     loaded = Slider.load(slider.id)
     assert [image.color for image in loaded.images] == ['#FF0000', '', '#FF0000']
     for background, colors in (
-        (SliderBackground.COLOR, ['#000000'] * 3),
-        (SliderBackground.IMAGES, ['#FF0000', '#000000', '#FF0000']),
+        (SliderBackground.COLOR, ['#FFFFFF'] * 3),
+        (SliderBackground.IMAGES, ['#FF0000', '#FFFFFF', '#FF0000']),
     ):
         settings = SliderSettings(background=background)
         assert [

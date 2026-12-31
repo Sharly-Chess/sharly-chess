@@ -124,7 +124,7 @@ def test_a_screen_shows_the_images_of_its_slider(
     settings = shown(http, screen)
     assert settings['delay'] == 15
     assert settings['transition'] == 'fade'
-    assert settings['colors'] == ['#000000'] * 3 and settings['blurred']
+    assert settings['colors'] == ['#FFFFFF'] * 3 and settings['blurred']
     assert len(settings['images']) == len(Slider.load(slider.id).images)
     for url, media_type in zip(
         settings['images'][:2], ('image/png', 'image/svg+xml'), strict=True
