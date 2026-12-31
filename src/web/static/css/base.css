@@ -2523,6 +2523,15 @@ a.screens-type-filter-chip {
     cursor: default;
 }
 
+/* With no label to read, the current choice among icons is told by its fill
+   alone: it takes the plain accent, as the usual tint is too close to the
+   background of the other choices. */
+[data-sc-interface=admin] .sc-segmented .btn-check[type=radio]:checked + .sc-btn-icon-only {
+    --bs-btn-active-color: var(--pw-contrast-text);
+    --bs-btn-active-bg: var(--bs-primary);
+    --bs-btn-active-border-color: var(--bs-primary);
+}
+
 /* A choice of a segmented control that cannot be made: it looks disabled but
    still shows the tooltip that says why. */
 .sc-segmented .sc-segment-unavailable,
