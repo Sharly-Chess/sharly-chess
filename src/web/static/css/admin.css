@@ -914,11 +914,14 @@
 .slideshow-background-blur .slideshow-slide-preview img.slideshow-slide-preview-blur {
     display: block;
 }
-/* The preview of the editor: a screen of the format chosen, as large as the
-   column and the window allow. */
+/* The preview of a slideshow, in the editor and in the modal of the screens: a
+   screen of the format chosen, as large as the column and the window allow. */
 .slideshow-preview {
     position: sticky;
     top: 5rem;
+}
+.modal .slideshow-preview {
+    top: 0;
 }
 .slideshow-preview-screen,
 .slideshow-preview-countdown {

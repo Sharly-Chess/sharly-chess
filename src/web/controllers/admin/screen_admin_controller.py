@@ -246,6 +246,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
             'slideshow_options': options,
             'slideshow_settings_class': SlideshowSettings,
             'slideshow_transition_options': SlideshowTransition.options(),
+            'slideshow_formats': SlideshowSettings.preview_formats(),
             # Those a new screen takes when its slideshow is chosen.
             'slideshow_settings': {'': SlideshowSettings().fields}
             | {slideshow.id: slideshow.settings.fields for slideshow in slideshows},

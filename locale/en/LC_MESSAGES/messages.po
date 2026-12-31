@@ -5462,6 +5462,9 @@ msgstr ""
 msgid "Image screens show an image (local or remote)."
 msgstr ""
 
+msgid "Image sequence"
+msgstr ""
+
 msgid "Image sequence (default values)"
 msgstr ""
 
@@ -6062,6 +6065,9 @@ msgid "Latvia"
 msgstr ""
 
 msgid "Layout"
+msgstr ""
+
+msgid "Layout (default values)"
 msgstr ""
 
 msgctxt "event tag name"
@@ -9141,9 +9147,6 @@ msgid "Present"
 msgstr ""
 
 msgid "Present and to pair"
-msgstr ""
-
-msgid "Presentation (default values)"
 msgstr ""
 
 msgid "Preview"

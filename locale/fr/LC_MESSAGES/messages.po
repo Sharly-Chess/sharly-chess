@@ -5462,6 +5462,9 @@ msgstr "Image"
 msgid "Image screens show an image (local or remote)."
 msgstr "Les écrans d'image affichent une image (locale ou distante)."
 
+msgid "Image sequence"
+msgstr "Enchaînement des images"
+
 msgid "Image sequence (default values)"
 msgstr "Enchaînement des images (valeurs par défaut)"
 
@@ -6063,6 +6066,9 @@ msgstr "Lettonie"
 
 msgid "Layout"
 msgstr "Mise en page"
+
+msgid "Layout (default values)"
+msgstr "Mise en page (valeurs par défaut)"
 
 msgctxt "event tag name"
 msgid "League"
@@ -9144,9 +9150,6 @@ msgstr "Présentes"
 
 msgid "Present and to pair"
 msgstr "Présent·e et à apparier"
-
-msgid "Presentation (default values)"
-msgstr "Présentation (valeurs par défaut)"
 
 msgid "Preview"
 msgstr "Aperçu"

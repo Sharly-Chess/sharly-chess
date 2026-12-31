@@ -1,0 +1,11 @@
+{#- The format of the screen shown by the preview of a slideshow, which is not
+    stored (see `previewSlideshow`). -#}
+<div class="mb-3">
+    {{ admin_macros.select_input(
+        name='slideshow_format',
+        label=_('Format:'),
+        select_options=slideshow_formats,
+        search_disabled=true,
+        data={}, errors={}
+    ) }}
+</div>

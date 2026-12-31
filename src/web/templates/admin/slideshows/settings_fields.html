@@ -2,9 +2,8 @@
     slideshows and of the window of the slideshow screens. The element around them
     of class `slideshow-background-stage` shows its images on the background
     chosen (see `slideshow_components.slide`). Needs `setting_class`, the class
-    of the column of each field, and may take `random_class`, one more class
-    for the last one, and `settings_section`: only the fields of the 'look' of
-    the images, or those of their 'sequence'. -#}
+    of the column of the fields, and may take `settings_section`: only the
+    fields of the 'look' of the images, or those of their 'sequence'. -#}
 {% set settings_section = settings_section|default('') %}
 {% if settings_section != 'sequence' %}
     <div class="{{ setting_class }}">
@@ -52,7 +51,7 @@
     </div>
 {% endif %}
 {% if settings_section != 'sequence' %}
-    <fieldset class="{{ setting_class }}">
+    <fieldset class="col-12">
         <legend class="form-label fs-6 float-none mb-3">{{ _('Background of the images:') }}</legend>
         {{ admin_macros.radio_input(
             'slideshow_background',
@@ -105,7 +104,7 @@
     </script>
 {% endif %}
 {% if settings_section != 'look' %}
-    <div class="col-12 {{ random_class|default('') }}">
+    <div class="col-12">
         {{ admin_macros.switch_input(
             name='slideshow_random',
             placeholder=_('Random order'),

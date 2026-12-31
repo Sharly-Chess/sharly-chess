@@ -117,12 +117,7 @@ class SlideshowAdminController(BaseEventAdminController):
                 | (data or {}),
                 'slideshow_settings_class': SlideshowSettings,
                 'slideshow_transition_options': SlideshowTransition.options(),
-                'slideshow_formats': {
-                    '16/9': _('Landscape 16:9'),
-                    '4/3': _('Landscape 4:3'),
-                    '9/16': _('Portrait 16:9'),
-                    '3/4': _('Portrait 4:3'),
-                },
+                'slideshow_formats': SlideshowSettings.preview_formats(),
                 'errors': errors or {},
                 'image_notes': image_notes or [],
             },

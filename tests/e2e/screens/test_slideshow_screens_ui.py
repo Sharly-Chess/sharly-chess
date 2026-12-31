@@ -159,3 +159,19 @@ def test_the_editor_previews_the_fields_and_the_images(page: Page):
     page.get_by_test_id('slideshow-image-preview').first.click()
     expect(page.get_by_test_id('slideshow-image-modal')).to_be_visible()
     expect(page.get_by_test_id('slideshow-image')).to_have_count(IMAGES)
+
+
+@pytest.mark.e2e
+def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
+    page.goto(f'/event/{EVENT_ID}/screens')
+    page.locator(
+        f'[hx-get="/screen-modal/update/{EVENT_ID}/{screen.id}"]'
+    ).first.click()
+    preview = page.get_by_test_id('slideshow-preview-screen')
+    cells = preview.locator('.slideshow-layer:last-child .slideshow-cell')
+    expect(cells).to_have_count(1)
+    page.fill('[name="slideshow_columns"]', str(IMAGES))
+    expect(cells).to_have_count(IMAGES)
+    # Without a slideshow, there is nothing to preview.
+    page.evaluate("$('#modal-form [name=slideshow_id]').val('').trigger('change')")
+    expect(preview).to_be_hidden()

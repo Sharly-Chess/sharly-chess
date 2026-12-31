@@ -40,13 +40,23 @@
     </div>
 {% endmacro %}
 
-{# What the preview of the editor shows (see `previewSlideshow`). #}
-{% macro preview(slideshow) %}
+{# The screen of a preview, with the time left before the next images. #}
+{% macro preview_screen() %}
+    <div class="slideshow-preview-screen" data-testid="slideshow-preview-screen"></div>
+    <div class="slideshow-preview-countdown invisible" aria-hidden="true" data-testid="slideshow-preview-countdown"><div></div></div>
+{% endmacro %}
+
+{# What a preview shows (see `previewSlideshow`). #}
+{% macro preview(slideshow) -%}
+    {{ preview_data(slideshow)|trim|forceescape }}
+{%- endmacro %}
+
+{% macro preview_data(slideshow) %}
     {% set images = [] %}
     {% for image in slideshow.shown_images %}
         {% do images.append({'url': image_url(slideshow, image)|trim, 'color': image.color}) %}
     {% endfor %}
-    {{ {'id': slideshow.id, 'images': images}|tojson|string|forceescape }}
+    {{ {'id': slideshow.id, 'images': images}|tojson }}
 {% endmacro %}
 
 {% macro duplicate_button(slideshow) %}

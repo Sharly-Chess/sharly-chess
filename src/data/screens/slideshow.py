@@ -173,6 +173,16 @@ class SlideshowSettings:
     background_color: str = DEFAULT_BACKGROUND_COLOR
     transition: SlideshowTransition = DEFAULT_TRANSITION
 
+    @staticmethod
+    def preview_formats() -> dict[str, str]:
+        """The formats of the screens that a preview can show, by CSS ratio."""
+        return {
+            '16/9': _('Landscape 16:9'),
+            '4/3': _('Landscape 4:3'),
+            '9/16': _('Portrait 16:9'),
+            '3/4': _('Portrait 4:3'),
+        }
+
     @property
     def fields(self) -> dict[str, Any]:
         """The settings by the names of the fields of the stored screens and

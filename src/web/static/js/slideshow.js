@@ -293,13 +293,13 @@ function playSlideshow(element, settings, state) {
     turn();
 }
 
-/* Plays the slideshow being edited, the way the fields of the editor say, before
-   they are saved. */
+/* Plays the slideshow being edited, or the one of the screen being edited, the way
+   the fields of the form say, before they are saved. */
 function previewSlideshow() {
     const stage = document.querySelector('.slideshow-background-stage');
     const screen = stage?.querySelector('.slideshow-preview-screen');
     const format = stage?.querySelector('[name="slideshow_format"]');
-    const form = stage?.querySelector('[data-testid="slideshow-properties"]');
+    const form = stage?.querySelector('[name="slideshow_transition"]')?.form;
     if (!screen || !format || !form) {
         return;
     }

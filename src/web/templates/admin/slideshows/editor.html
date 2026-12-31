@@ -64,7 +64,7 @@
                             ) }}
                         </div>
                     </div>
-                    {{ components.section_heading(_('Presentation (default values)'), class='mt-4') }}
+                    {{ components.section_heading(_('Layout (default values)'), class='mt-4') }}
                     <div class="row g-3">
                         {% with setting_class='col-12', settings_section='look' %}
                             {% include '/admin/slideshows/settings_fields.html' %}
@@ -83,20 +83,11 @@
                     </div>
                     <div class="slideshow-preview mt-4" data-testid="slideshow-preview">
                         {{ components.section_heading(_('Preview')) }}
-                        <div class="mb-3">
-                            {{ admin_macros.select_input(
-                                name='slideshow_format',
-                                label=_('Format:'),
-                                select_options=slideshow_formats,
-                                search_disabled=true,
-                                data=data, errors={}
-                            ) }}
-                        </div>
+                        {% include '/admin/slideshows/format_field.html' %}
                         {# Sent back with the images. #}
                         <div id="slideshow-preview-images" data-slideshow="{{ slideshow_components.preview(slideshow)|trim }}">
                             {% if slideshow.shown_images %}
-                                <div class="slideshow-preview-screen" data-testid="slideshow-preview-screen"></div>
-                                <div class="slideshow-preview-countdown invisible" aria-hidden="true" data-testid="slideshow-preview-countdown"><div></div></div>
+                                {{ slideshow_components.preview_screen() }}
                                 <script>previewSlideshow();</script>
                             {% else %}
                                 {% call components.empty_state(_('This slideshow has no images.')) %}{% endcall %}
