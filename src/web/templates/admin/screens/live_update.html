@@ -1,9 +1,10 @@
 {#- The heading of the layout of the edit modal of a screen or of a
-    multi-screen, with the switch of its live update on its right: while it
-    is on, the devices that show the screen show the layout (with the fields
-    of the slideshow, players, results and ranking screens) and the alert message of the
-    modal at once, without them being stored, and the controls shown on the
-    screens change the fields of the modal (see
+    multi-screen, with the script of its live update, turned on and off in the
+    header of the modal (see live_update_toggle.html): while it is on, the
+    devices that show the screen show the layout (with the fields of the
+    slideshow, players, results and ranking screens) and the alert message of
+    the modal at once, without them being stored, and the controls shown on
+    the screens change the fields of the modal (see
     data.screens.live_layout). Needs `live_update`, given by the controller
     to the modals of an update only. -#}
 <div
@@ -16,12 +17,6 @@
 >
     <div class="sc-section-heading-bar">
         {{ components.section_heading(_('Layout')) }}
-        {{ admin_macros.switch_input(
-            name='live_update',
-            placeholder=_('Live update'),
-            tooltip_text=_('Update the screen in real time on the devices currently showing it.'),
-            data={'live_update': 'on' if live_update.on else ''},
-        ) }}
         {% if slideshow_settings is defined %}
             {% include '/admin/screens/forms/slideshow_defaults_button.html' %}
         {% endif %}
@@ -37,7 +32,7 @@
     (() => {
         const block = document.currentScript.previousElementSibling;
         const form = block.closest('form');
-        const toggle = block.querySelector('input[name="live_update"]');
+        const toggle = block.closest('.modal-content').querySelector('input[name="live_update"]');
         const notes = block.querySelector('.screen-live-update-notes');
         const {url, event, kind, target} = block.dataset;
         // The messages this modal sends come back to it: it knows them by
@@ -136,10 +131,14 @@
                 body,
             });
         };
-        const showNotes = (on) => notes.classList.toggle('d-none', !on);
+        const showState = (on) => {
+            notes.classList.toggle('d-none', !on);
+            toggle.dataset.bsTitle = on ? toggle.dataset.tooltipOn : toggle.dataset.tooltipOff;
+            bootstrap.Tooltip.getInstance(toggle)?.hide();
+        };
 
         toggle.addEventListener('change', () => {
-            showNotes(toggle.checked);
+            showState(toggle.checked);
             if (toggle.checked) {
                 send('start', layoutValues());
             } else {
@@ -255,7 +254,7 @@
             applying = true;
             try {
                 toggle.checked = detail.active;
-                showNotes(detail.active);
+                showState(detail.active);
                 // Tells the scripts of the fields that the values are all given.
                 form.applyingLiveUpdate = true;
                 apply(detail.values || {});

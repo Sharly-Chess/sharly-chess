@@ -2684,6 +2684,9 @@ msgstr ""
 msgid "Click to toggle check-in."
 msgstr ""
 
+msgid "Click to update the open screens in real time"
+msgstr ""
+
 msgid "Close"
 msgstr ""
 
@@ -12327,6 +12330,9 @@ msgstr ""
 msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one."
 msgstr ""
 
+msgid "The open screens are updated in real time, click to stop."
+msgstr ""
+
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
 msgstr ""
 
@@ -14129,9 +14135,6 @@ msgid "Update the players' information from an external data source."
 msgstr ""
 
 msgid "Update the ratings"
-msgstr ""
-
-msgid "Update the screen in real time on the devices currently showing it."
 msgstr ""
 
 msgid "Update tournaments"

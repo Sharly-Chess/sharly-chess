@@ -57,10 +57,14 @@ class TestScreenLiveUpdate:
         toggle = modal.locator('[name="live_update"]')
         notes = modal.locator('.screen-live-update-notes')
         expect(notes).to_be_hidden()
+        expect(toggle).to_have_css('animation-name', 'none')
+        off_tooltip = toggle.get_attribute('data-bs-title')
 
-        # Turned on, the screen shows its controls.
+        # Turned on, the light blinks and the screen shows its controls.
         toggle.check()
         expect(notes).to_be_visible()
+        expect(toggle).to_have_css('animation-name', 'screen-live-blink')
+        expect(toggle).not_to_have_attribute('data-bs-title', off_tooltip)
         panel = lan_page.locator('#screen-control-panel')
         expect(panel).to_be_visible()
 
@@ -85,6 +89,7 @@ class TestScreenLiveUpdate:
         lan_page.locator('#screen-live-save').click()
         expect(toggle).not_to_be_checked()
         expect(notes).to_be_hidden()
+        expect(toggle).to_have_attribute('data-bs-title', off_tooltip)
         expect(lan_page.locator('#screen-control-panel')).to_have_count(0)
         with EventDatabase(EVENT_ID) as database:
             stored = next(

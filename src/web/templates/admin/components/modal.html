@@ -9,7 +9,8 @@
 
     The subtitle block holds the lines shown under the title (the event, the
     tournament...), and toolbar the buttons acting on the modal's contents
-    (Add, Edit...), set on the right at the top of the body.
+    (Add, Edit...), set on the right at the top of the body. The
+    header_actions block holds the controls set on the right of the title.
     A modal without a title has no header, and one without a body (a bare
     question with its answers) no body.
 
@@ -43,6 +44,7 @@
         {% block before_header %}{% endblock %}
         {% set _title %}{% block title %}{% endblock %}{% endset %}
         {% set _subtitle %}{% block subtitle %}{% endblock %}{% endset %}
+        {% set _header_actions %}{% block header_actions %}{% endblock %}{% endset %}
         {% if _title | trim or modal_close | default(false) %}
             <div class="modal-header">
                 <div class="sc-modal-heading">
@@ -58,6 +60,9 @@
                         <div class="sc-modal-subtitle">{{ _subtitle }}</div>
                     {% endif %}
                 </div>
+                {% if _header_actions | trim %}
+                    <div class="sc-modal-title-line h2">{{ _header_actions }}</div>
+                {% endif %}
                 {% if modal_close | default(false) %}
                     <div class="sc-modal-title-line h2">
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>

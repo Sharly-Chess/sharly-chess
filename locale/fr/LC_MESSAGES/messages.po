@@ -2684,6 +2684,9 @@ msgstr "Cliquez pour définir une couleur de remplissage"
 msgid "Click to toggle check-in."
 msgstr "Cliquez pour pointer/dépointer."
 
+msgid "Click to update the open screens in real time"
+msgstr "Cliquer pour mettre à jour les écrans ouverts en temps réel"
+
 msgid "Close"
 msgstr "Fermer"
 
@@ -12329,6 +12332,9 @@ msgstr "Le numéro de la dernière équipe à sélectionner."
 msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one."
 msgstr "Les numéros des pages, dans l'ordre d'affichage. Ex. : -3, 5, 8- pour les trois premières pages, la page 5 et de la page 8 à la dernière."
 
+msgid "The open screens are updated in real time, click to stop."
+msgstr "Les écrans ouverts sont mis à jour en temps réel, cliquez pour arrêter."
+
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
 msgstr "L'organisation à laquelle l'équipe appartient (par exemple un club, une ligue ou une école). Les affiliations peuvent être utilisées par les règles d'appariement pour éviter d'apparier des équipes liées."
 
@@ -14132,9 +14138,6 @@ msgstr "Mettre à jour les informations des joueur·euses à partir d'une source
 
 msgid "Update the ratings"
 msgstr "Mettre à jour les classements"
-
-msgid "Update the screen in real time on the devices currently showing it."
-msgstr "Mettre à jour en temps réel l'écran sur les appareils qui le projettent actuellement."
 
 msgid "Update tournaments"
 msgstr "Modifier les tournois"
