@@ -915,11 +915,16 @@
     position: sticky;
     top: 5rem;
 }
+/* The label of a list stays beside it, whatever the length of its choices. */
+.modal .slideshow-background-stage .pw-input-group:has(select) {
+    width: 0;
+    min-width: 10rem;
+}
 .modal .slideshow-preview {
     top: 0;
 }
 .slideshow-preview-screen,
-.slideshow-preview-countdown {
+.slideshow-preview-navigation {
     width: min(100%, 65vh * (var(--slideshow-format)));
     margin-inline: auto;
 }
@@ -929,10 +934,16 @@
     border: 1px solid var(--bs-border-color);
     overflow: hidden;
 }
+.slideshow-preview-navigation {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .5rem;
+}
 /* The time left before the next images. */
 .slideshow-preview-countdown {
+    flex: 1;
     height: 6px;
-    margin-top: .25rem;
     border-radius: 3px;
     background-color: var(--bs-border-color);
     overflow: hidden;

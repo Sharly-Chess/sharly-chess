@@ -26,6 +26,7 @@ from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from data.screens.screen import Screen
@@ -52,6 +53,7 @@ SETTINGS = SlideshowSettings(
     background=SlideshowBackground.IMAGES,
     background_color='#102030',
     transition=SlideshowTransition.WIPE,
+    columns_transition=SlideshowColumnsTransition.SHIFT,
 )
 SETTINGS_FORM = {
     'slideshow_delay': '7',
@@ -60,6 +62,7 @@ SETTINGS_FORM = {
     'slideshow_columns': '3',
     'slideshow_background': 'images',
     'slideshow_transition': 'wipe',
+    'slideshow_columns_transition': 'shift',
     'background_color': '#102030',
 }
 
@@ -126,6 +129,7 @@ def test_a_screen_shows_the_images_of_its_slideshow(
     settings = shown(http, screen)
     assert settings['delay'] == 15
     assert settings['transition'] == 'fade'
+    assert settings['columnsTransition'] == 'replace'
     assert settings['colors'] == ['#FFFFFF'] * 3 and settings['blurred']
     assert len(settings['images']) == len(Slideshow.load(slideshow.id).images)
     for url, media_type in zip(
@@ -178,17 +182,19 @@ def test_each_screen_shows_the_images_its_own_way(
     assert Slideshow.load(slideshow.id).settings == SlideshowSettings()
     settings = shown(http, screen)
     assert (settings['delay'], settings['transition']) == (7, 'wipe')
+    assert settings['columnsTransition'] == 'shift'
     assert settings['random']
     assert (settings['rows'], settings['columns']) == (2, 3)
     # The drawing has no colour of its own.
     assert settings['colors'] == ['#FF0000', '#E6E6E6']
     url = f'/screen-update/{PUBLIC_EVENT_ID}/{screen.id}'
     for refused in (
-        {'slideshow_delay': '0'},
+        {'slideshow_delay': '-1'},
         {'slideshow_rows': '0'},
         {'slideshow_columns': '11'},
         {'slideshow_background': 'nope'},
         {'slideshow_transition': 'nope'},
+        {'slideshow_columns_transition': 'nope'},
         {'background_color': 'red'},
     ):
         http.patch(url, data={'name': 'x', 'slideshow_id': slideshow.id} | refused)
@@ -248,20 +254,32 @@ def test_the_live_update_shows_the_settings(
         'slideshow_columns': '2',
         'slideshow_background': 'color',
         'slideshow_transition': 'zoom',
+        'slideshow_columns_transition': 'shift',
+        'slideshow_navigation': '',
         'background_color': '#ffffff',
     }
+    page = f'/view/screen/{PUBLIC_EVENT_ID}/{screen.uniq_id}'
+    assert 'id="slideshow-navigation"' in http.get(page).text
     try:
         assert http.post(f'{url}/start', data=values).is_success
         settings = shown(http, screen)
         assert (settings['delay'], settings['transition']) == (3, 'zoom')
+        assert settings['columnsTransition'] == 'shift'
+        assert 'id="slideshow-navigation"' not in http.get(page).text
         assert (settings['rows'], settings['columns']) == (1, 2)
         assert settings['random'] and settings['colors'] == ['#FFFFFF'] * 2
         modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
         assert re.search(r'value="zoom"\s+selected', modal)
+        assert re.search(r'value="shift"\s+selected', modal)
         refused = http.post(
-            f'{url}/update', data={'slideshow_delay': '0'}, follow_redirects=False
+            f'{url}/update', data={'slideshow_delay': '-1'}, follow_redirects=False
         )
         assert refused.status_code == 302
+        # Without a delay, the images only change when asked to.
+        assert http.post(f'{url}/update', data={'slideshow_delay': '0'}).is_success
+        assert shown(http, screen)['delay'] == 0
+        modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
+        assert re.search(r'name="slideshow_delay"[^>]*value="0"', modal)
         # Nothing is stored before it is saved.
         http.post(f'{url}/stop')
         assert shown(http, screen)['delay'] == 15
@@ -271,6 +289,8 @@ def test_the_live_update_shows_the_settings(
         (saved,) = EVENT.load().basic_screens_by_id.values()
         assert saved.stored_screen is not None
         assert saved.stored_screen.slideshow_delay == 3
+        assert saved.stored_screen.slideshow_columns_transition == 'shift'
+        assert not saved.stored_screen.slideshow_navigation
         assert saved.stored_screen.background_color == '#FFFFFF'
     finally:
         stop_live_layout(PUBLIC_EVENT_ID, live_key('screen', screen.uniq_id))
@@ -341,7 +361,7 @@ def test_the_editor(http: TestClient) -> None:
     assert 'invalid-feedback' in refused.text
     for invalid in (
         {'name': ' '},
-        {'slideshow_delay': '0'},
+        {'slideshow_delay': '-1'},
         {'slideshow_background': 'x'},
     ):
         text = http.patch(
@@ -351,6 +371,11 @@ def test_the_editor(http: TestClient) -> None:
         assert 'invalid-feedback' in text
         club = Slideshow.load('Club')
         assert (club.name, club.settings) == ('Club', SlideshowSettings())
+    still = http.patch(
+        f'/slideshow-update/{base}/Club', data={'name': 'Club', 'slideshow_delay': '0'}
+    )
+    assert re.search(r'name="slideshow_delay"[^>]*value="0"', still.text)
+    assert Slideshow.load('Club').settings == SlideshowSettings(delay=0)
     texts = {'name': 'New', 'description': 'One <b>\r\ntwo', 'creator': 'Zoé'}
     editor = http.patch(f'/slideshow-update/{base}/Club', data=texts | SETTINGS_FORM)
     club = Slideshow.load('Club')
@@ -487,3 +512,20 @@ def test_only_an_organiser_edits_the_slideshows(
     form = lan.get(f'/screen-modal/create/{PUBLIC_EVENT_ID}/slideshow')
     assert 'name="slideshow_id"' in form.text
     assert ('id="slideshows-button"' in form.text) == manages
+
+
+def test_a_file_being_read_is_written_all_the_same(
+    slideshow: Slideshow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write, refusals = Path.replace, [PermissionError(), PermissionError()]
+
+    def refuse_twice(path: Path, target: Path) -> Path:
+        if refusals:
+            raise refusals.pop()
+        return write(path, target)
+
+    monkeypatch.setattr(Path, 'replace', refuse_twice)
+    images = [image.id for image in slideshow.images]
+    SlideshowLibrary.reorder_images(slideshow.id, images[::-1])
+    assert not refusals
+    assert [image.id for image in Slideshow.load(slideshow.id).images] == images[::-1]

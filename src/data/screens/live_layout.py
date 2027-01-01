@@ -27,6 +27,8 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'slideshow_columns',
     'slideshow_background',
     'slideshow_transition',
+    'slideshow_columns_transition',
+    'slideshow_navigation',
     'message_default',
     'message_text',
     'players_show_unpaired',

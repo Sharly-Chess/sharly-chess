@@ -21,6 +21,7 @@ from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from plugins.manager import plugin_manager
@@ -3922,8 +3923,16 @@ class SlideshowScreenType(ScreenType):
             errors[field] = _('Slideshow [{id}] not found.').format(id=slideshow_id)
         if slideshow and not data.keys() & slideshow.settings.fields.keys():
             # No settings are given: those of the slideshow.
-            return {field: slideshow_id} | slideshow.settings.fields
-        return {field: slideshow_id} | self.read_settings(data, errors)
+            return {
+                field: slideshow_id,
+                'slideshow_navigation': True,
+            } | slideshow.settings.fields
+        return {
+            field: slideshow_id,
+            'slideshow_navigation': WebContext.form_data_to_bool(
+                data, 'slideshow_navigation'
+            ),
+        } | self.read_settings(data, errors)
 
     @staticmethod
     def read_settings(data: dict[str, str], errors: dict[str, str]) -> dict[str, Any]:
@@ -3966,6 +3975,11 @@ class SlideshowScreenType(ScreenType):
         if transition not in SlideshowTransition:
             errors[field] = _('Please choose a transition.')
         values[field] = str(transition)
+        field = 'slideshow_columns_transition'
+        transition = data.get(field) or SlideshowSettings.DEFAULT_COLUMNS_TRANSITION
+        if transition not in SlideshowColumnsTransition:
+            errors[field] = _('Please choose a transition.')
+        values[field] = str(transition)
         field = 'background_color'
         try:
             values[field] = WebContext.form_data_to_rgb(
@@ -3981,12 +3995,13 @@ class SlideshowScreenType(ScreenType):
     def default_form_data(self, screen: Screen) -> dict:
         assert screen.stored_screen is not None
         return {
-            'slideshow_id': screen.stored_screen.slideshow_id
+            'slideshow_id': screen.stored_screen.slideshow_id,
+            'slideshow_navigation': screen.slideshow_navigation,
         } | screen.slideshow_settings.fields
 
     @override
     def create_form_data(self, event: Event) -> dict:
-        return SlideshowSettings().fields
+        return {'slideshow_navigation': True} | SlideshowSettings().fields
 
     @override
     def default_screen_name(self, screen: Screen) -> str:

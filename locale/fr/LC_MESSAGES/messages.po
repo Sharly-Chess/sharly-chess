@@ -6788,6 +6788,9 @@ msgstr "Passage à la ronde n°%(round)d"
 msgid "Mozambique"
 msgstr "Mozambique"
 
+msgid "Multi-column transition:"
+msgstr "Transition multi-colonnes :"
+
 msgid "My category"
 msgstr "Ma catégorie"
 
@@ -6902,6 +6905,9 @@ msgstr "Naturel (ordre d'appariement)"
 msgid "Nauru"
 msgstr "Nauru"
 
+msgid "Navigation buttons"
+msgstr "Boutons de navigation"
+
 msgid "Need a plugin of your own?"
 msgstr "Besoin d’un plugin sur mesure ?"
 
@@ -6993,6 +6999,9 @@ msgstr "Des versions plus récentes de ces listes sont disponibles : %(lists)s.
 
 msgid "Next"
 msgstr "Suivant"
+
+msgid "Next images"
+msgstr "Images suivantes"
 
 msgid "Next page"
 msgstr "Page suivante"
@@ -9172,6 +9181,9 @@ msgstr "Prévisualisez le chevalet avec différentes données d’exemple."
 msgid "Preview view"
 msgstr "Affichage en aperçus"
 
+msgid "Previous images"
+msgstr "Images précédentes"
+
 msgid "Previous page"
 msgstr "Page précédente"
 
@@ -9763,6 +9775,9 @@ msgstr "Remplacer"
 #, python-brace-format
 msgid "Replace <b>{old}</b> by <b>{new}</b>"
 msgstr "Remplacer <b>{old}</b> par <b>{new}</b>"
+
+msgid "Replace all the images"
+msgstr "Remplacer toutes les images"
 
 #, python-format
 msgid "Replace player [%(player)s]"
@@ -10933,6 +10948,9 @@ msgstr "Sharly Chess {latest} est disponible, vous avez la version {current}."
 msgid "Sharly Chess {version}"
 msgstr "Sharly Chess {version}"
 
+msgid "Shift one column to the left"
+msgstr "Décaler d'une colonne vers la gauche"
+
 msgid "Should only be used when the wrong player has been added by mistake."
 msgstr "Ne doit être utilisé que lorsque un·e mauvais·e joueur·euse a été ajouté·e par erreur."
 
@@ -11729,6 +11747,9 @@ msgstr "Modèle :"
 
 msgid "Templates"
 msgstr "Modèles"
+
+msgid "Templates and certificates"
+msgstr "Modèles et diplômes"
 
 msgid "Text"
 msgstr "Texte"
@@ -13751,6 +13772,9 @@ msgstr "Turkménistan"
 msgid "Turn off"
 msgstr "Désactiver"
 
+msgid "Two buttons on the screen show the previous and the next images."
+msgstr "Deux boutons sur l'écran affichent les images précédentes et suivantes."
+
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr "Deux nulles ne peuvent pas valoir plus qu'une victoire et une défaite."
 
@@ -14566,6 +14590,9 @@ msgstr "Vainqueur"
 msgid "Wipe from the right"
 msgstr "Balayage depuis la droite"
 
+msgid "With 0, the images do not change automatically."
+msgstr "Avec 0, les images ne défilent pas automatiquement."
+
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr "Avec un canal, l'arbitre décide de ce qu'affichent les appareils. Un appareil suit le canal et affiche ce que l'arbitre y met depuis l'ordinateur de l'arbitre : un écran, un écran rotatif ou un menu. Autant d'appareils que voulu peuvent suivre le même canal."
 
@@ -15255,6 +15282,9 @@ msgstr "nouveau groupe non cumulable"
 
 msgid "no"
 msgstr "non"
+
+msgid "no automatic change"
+msgstr "sans défilement automatique"
 
 msgid "no longer found in the data source"
 msgstr "introuvable désormais dans la source de données"

@@ -1110,6 +1110,31 @@ body:has(#screen-control-panel) .alert-message {
     padding: 3vmin;
     background-origin: content-box;
 }
+/* The buttons over the images, seen on any of them without hiding much. */
+.slideshow-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
+    pointer-events: none;
+}
+.slideshow-navigation button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(2.5rem, 7vmin, 5rem);
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 50%;
+    background-color: rgb(0 0 0 / 50%);
+    color: #fff;
+    font-size: clamp(1.25rem, 3.5vmin, 2.5rem);
+    opacity: .6;
+    pointer-events: auto;
+}
+.slideshow-navigation button:is(:hover, :focus-visible) {
+    opacity: 1;
+}
 .slideshow-screen-empty {
     display: flex;
     align-items: center;

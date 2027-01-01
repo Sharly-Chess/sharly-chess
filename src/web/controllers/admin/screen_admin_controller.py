@@ -62,6 +62,7 @@ from data.screens.screen_types import (
 from data.screens.slideshow import (
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from utils import Utils
@@ -199,6 +200,8 @@ SLIDESHOW_LIVE_FIELDS: tuple[str, ...] = (
     'slideshow_columns',
     'slideshow_background',
     'slideshow_transition',
+    'slideshow_columns_transition',
+    'slideshow_navigation',
 )
 """The fields of the slideshow screens that their live update shows, with the
 background colour."""
@@ -272,6 +275,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
             'slideshow_options': options,
             'slideshow_settings_class': SlideshowSettings,
             'slideshow_transition_options': SlideshowTransition.options(),
+            'slideshow_columns_transition_options': SlideshowColumnsTransition.options(),
             'slideshow_formats': SlideshowSettings.preview_formats(),
             # Those a new screen takes when its slideshow is chosen.
             'slideshow_settings': {'': SlideshowSettings().fields}
@@ -1740,6 +1744,10 @@ class ScreenAdminController(ScreenAdminRenderer):
                 ).items()
                 if field in data
             }
+            if 'slideshow_navigation' in data:
+                values['slideshow_navigation'] = WebContext.form_data_to_bool(
+                    data, 'slideshow_navigation'
+                )
         if isinstance(screen_type, PlayersScreenType):
             if 'players_show_unpaired' in data:
                 values['players_show_unpaired'] = WebContext.form_data_to_bool(
@@ -1804,7 +1812,12 @@ class ScreenAdminController(ScreenAdminRenderer):
             match field:
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
-                case 'players_show_unpaired' | 'slideshow_random':
+                case (
+                    'background_blurred'
+                    | 'players_show_unpaired'
+                    | 'slideshow_random'
+                    | 'slideshow_navigation'
+                ):
                     form_values[field] = bool(value)
                 case (
                     'players_player_format'
@@ -1817,6 +1830,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                     | 'slideshow_columns'
                     | 'slideshow_background'
                     | 'slideshow_transition'
+                    | 'slideshow_columns_transition'
                 ):
                     form_values[field] = '' if value is None else str(value)
                 case 'ranking_min_points' | 'ranking_max_points':

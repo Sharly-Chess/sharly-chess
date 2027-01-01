@@ -523,6 +523,8 @@ class StoredScreen:
     slideshow_columns: int = 1
     slideshow_background: str = 'blur'
     slideshow_transition: str = 'fade'
+    slideshow_columns_transition: str = 'replace'
+    slideshow_navigation: bool = True
     results_tournament_ids: list[int] = field(default_factory=list[int])
     ranking_crosstable: bool = False
     ranking_round: int | None = None

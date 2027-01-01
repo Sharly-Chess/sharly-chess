@@ -15,6 +15,7 @@ import logging
 import re
 import shutil
 import threading
+import time
 import tomllib
 import zipfile
 from collections.abc import Collection, Iterable
@@ -108,6 +109,25 @@ class SlideshowTransition(StrEnum):
                 return _('Fade and zoom')
 
 
+class SlideshowColumnsTransition(StrEnum):
+    """What changes each time on a screen showing several columns of images."""
+
+    REPLACE = 'replace'
+    SHIFT = 'shift'
+
+    @classmethod
+    def options(cls) -> dict[str, str]:
+        return {transition.value: transition.label for transition in cls}
+
+    @property
+    def label(self) -> str:
+        match self:
+            case SlideshowColumnsTransition.REPLACE:
+                return _('Replace all the images')
+            case SlideshowColumnsTransition.SHIFT:
+                return _('Shift one column to the left')
+
+
 @dataclass(frozen=True)
 class SlideshowImage:
     """An image of a slideshow: a file of its folder."""
@@ -156,13 +176,17 @@ class SlideshowSettings:
     """How the images of a slideshow are shown."""
 
     DEFAULT_DELAY: ClassVar[int] = 15
-    MIN_DELAY: ClassVar[int] = 1
+    #: The images do not change by themselves without a delay.
+    MIN_DELAY: ClassVar[int] = 0
     MAX_DELAY: ClassVar[int] = 3600
     #: The most rows, and columns, of images shown at a time.
     MAX_CELLS: ClassVar[int] = 10
     DEFAULT_BACKGROUND: ClassVar[SlideshowBackground] = SlideshowBackground.BLUR
     DEFAULT_BACKGROUND_COLOR: ClassVar[str] = '#FFFFFF'
     DEFAULT_TRANSITION: ClassVar[SlideshowTransition] = SlideshowTransition.FADE
+    DEFAULT_COLUMNS_TRANSITION: ClassVar[SlideshowColumnsTransition] = (
+        SlideshowColumnsTransition.REPLACE
+    )
 
     delay: int = DEFAULT_DELAY
     random: bool = False
@@ -172,6 +196,7 @@ class SlideshowSettings:
     background: SlideshowBackground = DEFAULT_BACKGROUND
     background_color: str = DEFAULT_BACKGROUND_COLOR
     transition: SlideshowTransition = DEFAULT_TRANSITION
+    columns_transition: SlideshowColumnsTransition = DEFAULT_COLUMNS_TRANSITION
 
     @staticmethod
     def preview_formats() -> dict[str, str]:
@@ -195,6 +220,7 @@ class SlideshowSettings:
             'slideshow_background': self.background.value,
             'background_color': self.background_color,
             'slideshow_transition': self.transition.value,
+            'slideshow_columns_transition': self.columns_transition.value,
         }
 
     @classmethod
@@ -207,6 +233,9 @@ class SlideshowSettings:
             background=SlideshowBackground(fields['slideshow_background']),
             background_color=fields['background_color'],
             transition=SlideshowTransition(fields['slideshow_transition']),
+            columns_transition=SlideshowColumnsTransition(
+                fields['slideshow_columns_transition']
+            ),
         )
 
     @classmethod
@@ -223,6 +252,7 @@ class SlideshowSettings:
         color = data.get('background_color')
         background = data.get('background')
         transition = data.get('transition')
+        columns_transition = data.get('columns_transition')
         return cls(
             delay=number('delay', cls.MIN_DELAY, cls.MAX_DELAY, cls.DEFAULT_DELAY),
             random=data.get('random') is True,
@@ -237,6 +267,10 @@ class SlideshowSettings:
             transition=SlideshowTransition(transition)
             if isinstance(transition, str) and transition in SlideshowTransition
             else cls.DEFAULT_TRANSITION,
+            columns_transition=SlideshowColumnsTransition(columns_transition)
+            if isinstance(columns_transition, str)
+            and columns_transition in SlideshowColumnsTransition
+            else cls.DEFAULT_COLUMNS_TRANSITION,
         )
 
     @property
@@ -249,6 +283,7 @@ class SlideshowSettings:
             'background': self.background.value,
             'background_color': self.background_color,
             'transition': self.transition.value,
+            'columns_transition': self.columns_transition.value,
         }
 
     def image_background_color(self, image: SlideshowImage) -> str:
@@ -500,6 +535,14 @@ class SlideshowLibrary:
         slideshow.images_folder.mkdir(parents=True, exist_ok=True)
         temporary = slideshow.file.with_suffix('.tmp')
         temporary.write_text(slideshow.to_toml(), encoding='utf-8')
+        for _attempt in range(40):
+            try:
+                temporary.replace(slideshow.file)
+                return
+            except PermissionError:
+                # Windows refuses it while a screen, an antivirus or a
+                # synchronisation software reads the file.
+                time.sleep(0.05)
         temporary.replace(slideshow.file)
 
     @classmethod

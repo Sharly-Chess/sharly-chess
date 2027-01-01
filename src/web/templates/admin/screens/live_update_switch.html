@@ -50,7 +50,7 @@
             'players_opponent_format', 'results_limit', 'results_max_age',
             'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
             'slideshow_delay', 'slideshow_random', 'slideshow_rows', 'slideshow_columns', 'slideshow_background',
-            'slideshow_transition', 'pdf_pages',
+            'slideshow_transition', 'slideshow_columns_transition', 'slideshow_navigation', 'pdf_pages',
         ];
         // The fields typed in, sent after a pause.
         const TYPED_FIELDS = [
@@ -80,7 +80,8 @@
             for (const name of [
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
                 'ranking_min_points', 'ranking_max_points', 'slideshow_delay',
-                'slideshow_rows', 'slideshow_columns', 'slideshow_transition', 'pdf_pages',
+                'slideshow_rows', 'slideshow_columns', 'slideshow_transition',
+                'slideshow_columns_transition', 'pdf_pages',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
@@ -96,8 +97,10 @@
             if (field('players_show_unpaired')) {
                 values.players_show_unpaired = field('players_show_unpaired').checked ? 'on' : '';
             }
-            if (field('slideshow_random')) {
-                values.slideshow_random = field('slideshow_random').checked ? 'on' : '';
+            for (const name of ['slideshow_random', 'slideshow_navigation']) {
+                if (field(name)) {
+                    values[name] = field(name).checked ? 'on' : '';
+                }
             }
             if (field('slideshow_background')) {
                 values.slideshow_background = form.querySelector('[name="slideshow_background"]:checked')?.value || '';
@@ -208,9 +211,11 @@
                 field('players_show_unpaired').checked = values.players_show_unpaired;
                 fire(field('players_show_unpaired'), 'change');
             }
-            if ('slideshow_random' in values && field('slideshow_random')) {
-                field('slideshow_random').checked = values.slideshow_random;
-                fire(field('slideshow_random'), 'change');
+            for (const name of ['slideshow_random', 'slideshow_navigation']) {
+                if (name in values && field(name)) {
+                    field(name).checked = values[name];
+                    fire(field(name), 'change');
+                }
             }
             if ('slideshow_background' in values && field('slideshow_background')) {
                 form.querySelectorAll('[name="slideshow_background"]').forEach((choice) => {
@@ -218,7 +223,10 @@
                     fire(choice, 'change');
                 });
             }
-            for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank', 'slideshow_transition']) {
+            for (const name of [
+                ...PLAYERS_FORMATS, 'round_robin_grid_by_rank', 'slideshow_transition',
+                'slideshow_columns_transition',
+            ]) {
                 if (name in values && field(name)) {
                     $(field(name)).val(values[name]).trigger('change');
                 }

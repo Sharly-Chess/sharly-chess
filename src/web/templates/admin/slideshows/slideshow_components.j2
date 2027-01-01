@@ -12,7 +12,7 @@
 {% macro summary(slideshow, settings) %}
     <div class="text-secondary">
         {{ ngettext('%(num)d image', '%(num)d images', slideshow.images|length) }}
-        · {{ _('%(delay)d s per image', delay=settings.delay) }}
+        · {{ _('%(delay)d s per image', delay=settings.delay) if settings.delay else _('no automatic change') }}
         {% if settings.random %}· {{ _('in random order') }}{% endif %}
         {% if settings.rows * settings.columns > 1 %}· {{ _('grid of %(rows)d × %(columns)d', rows=settings.rows, columns=settings.columns) }}{% endif %}
         {% if settings.background.value == 'blur' %}· {{ _('blurred background') }}{% elif settings.background.value == 'images' %}· {{ _('background set from the images') }}{% endif %}
@@ -40,10 +40,27 @@
     </div>
 {% endmacro %}
 
-{# The screen of a preview, with the time left before the next images. #}
+{# The screen of a preview, with the buttons changing its images around the time
+   left before the next ones. #}
 {% macro preview_screen() %}
     <div class="slideshow-preview-screen" data-testid="slideshow-preview-screen"></div>
-    <div class="slideshow-preview-countdown invisible" aria-hidden="true" data-testid="slideshow-preview-countdown"><div></div></div>
+    <div class="slideshow-preview-navigation">
+        {{ components.button(
+            _('Previous images'),
+            icon='bi-chevron-left',
+            icon_only=true,
+            size='sm',
+            attrs={'data-step': '-1', 'data-testid': 'slideshow-preview-previous'},
+        ) }}
+        <div class="slideshow-preview-countdown invisible" aria-hidden="true" data-testid="slideshow-preview-countdown"><div></div></div>
+        {{ components.button(
+            _('Next images'),
+            icon='bi-chevron-right',
+            icon_only=true,
+            size='sm',
+            attrs={'data-step': '1', 'data-testid': 'slideshow-preview-next'},
+        ) }}
+    </div>
 {% endmacro %}
 
 {# What a preview shows (see `previewSlideshow`). #}

@@ -2,11 +2,12 @@
 
 import re
 from io import BytesIO
+from itertools import pairwise
 from urllib.parse import urlsplit
 
 import pytest
 from PIL import Image
-from playwright.sync_api import APIRequestContext, Page, Route, expect
+from playwright.sync_api import APIRequestContext, Locator, Page, Route, expect
 
 from tests.test_config import ScreenType, TestUtils
 
@@ -202,3 +203,148 @@ def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
     # Without a slideshow, there is nothing to preview.
     page.evaluate("$('#modal-form [name=slideshow_id]').val('').trigger('change')")
     expect(preview).to_be_hidden()
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize('random', [False, True])
+@pytest.mark.usefixtures('screen')
+def test_the_buttons_of_the_preview_change_its_images(page: Page, random: bool):
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    page.set_checked('[name="slideshow_random"]', random)
+    page.fill('[name="slideshow_delay"]', '0')
+    page.fill('[name="slideshow_rows"]', '2')
+    images = page.evaluate("""() => JSON.parse(
+        document.getElementById('slideshow-preview-images').dataset.slideshow
+    ).images.map(({url}) => url)""")
+    previous = page.get_by_test_id('slideshow-preview-previous')
+    following = page.get_by_test_id('slideshow-preview-next')
+    layer = page.get_by_test_id('slideshow-preview-screen').locator(
+        '.slideshow-layer:last-child'
+    )
+    expect(layer.locator('.slideshow-cell')).to_have_count(2)
+
+    def shown() -> list[int]:
+        cells = layer.evaluate(
+            '(layer) => Array.from(layer.children, (cell) => cell.dataset.image)'
+        )
+        return [images.index(image) for image in cells]
+
+    def click(button: Locator) -> list[int]:
+        layer.evaluate("(layer) => layer.classList.add('left')")
+        button.click()
+        expect(layer).not_to_have_class(re.compile('left'))
+        return shown()
+
+    pages = [shown()]
+    # Without a delay, nothing changes by itself and no time is left.
+    expect(page.get_by_test_id('slideshow-preview-countdown')).to_be_hidden()
+    pages += [click(following) for _ in range(3)]
+    if not random:
+        first = pages[0][0]
+        assert pages == [
+            [(first + 2 * turn + cell) % IMAGES for cell in range(2)]
+            for turn in range(4)
+        ]
+    assert [click(previous) for _ in range(3)] == pages[-2::-1]
+    assert [click(following) for _ in range(3)] == pages[1:]
+    # All the images are shown: there are no others to go to.
+    page.fill('[name="slideshow_rows"]', str(IMAGES))
+    expect(following).to_be_disabled()
+    expect(previous).to_be_disabled()
+
+
+@pytest.mark.e2e
+@pytest.mark.usefixtures('screen')
+def test_the_images_of_a_screen_without_a_delay_do_not_change(
+    api_request_context: APIRequestContext, lan_page: Page
+):
+    still = TestUtils.create_screen(
+        api_request_context,
+        EVENT_ID,
+        'Still',
+        ScreenType.SLIDESHOW,
+        SETTINGS | {'slideshow_delay': '0'},
+    )
+    lan_page.goto(f'/view/screen/{EVENT_ID}/{still.uniq_id}')
+    cell = lan_page.locator('.slideshow-cell')
+    expect(cell).to_have_count(1)
+    image = cell.get_attribute('data-image')
+    lan_page.wait_for_timeout(2500)
+    expect(cell).to_have_count(1)
+    assert cell.get_attribute('data-image') == image
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize('random', [False, True])
+@pytest.mark.usefixtures('screen')
+def test_the_columns_of_the_preview_shift(page: Page, random: bool):
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    page.set_checked('[name="slideshow_random"]', random)
+    page.fill('[name="slideshow_delay"]', '0')
+    page.fill('[name="slideshow_rows"]', '2')
+    page.fill('[name="slideshow_columns"]', '2')
+    stage = page.get_by_test_id('slideshow-preview-screen')
+    layer = stage.locator('.slideshow-layer:last-child')
+    expect(layer.locator('.slideshow-cell')).to_have_count(4)
+    page.evaluate(
+        "$('[name=slideshow_columns_transition]').val('shift').trigger('change')"
+    )
+
+    def images() -> list[str]:
+        return layer.evaluate(
+            '(layer) => Array.from(layer.children, (cell) => cell.dataset.image)'
+        )
+
+    def click(name: str) -> list[str]:
+        # Once the previous transition is over.
+        expect(stage.locator('.slideshow-layer')).to_have_count(1)
+        before = images()
+        page.get_by_test_id(f'slideshow-preview-{name}').click()
+        # The same images are drawn again before the other ones are loaded.
+        expect(layer.locator('.slideshow-cell').first).not_to_have_attribute(
+            'data-image', before[0]
+        )
+        return images()
+
+    pages = [click('next') for _ in range(4)]
+    for left, right in pairwise(pages):
+        # The second column becomes the first one.
+        assert right[:2] == left[2:]
+        assert len(set(right)) == 4
+    assert [click('previous') for _ in range(3)] == pages[-2::-1]
+
+
+@pytest.mark.e2e
+def test_the_buttons_of_a_screen_change_its_images(page: Page, screen):
+    page.goto(f'/event/{EVENT_ID}/screens')
+    edit = page.locator(f'[hx-get="/screen-modal/update/{EVENT_ID}/{screen.id}"]').first
+    url = f'/view/screen/{EVENT_ID}/{screen.uniq_id}'
+
+    def save(navigation: bool) -> None:
+        edit.click()
+        # The images still change with the buttons.
+        page.fill('#modal-form [name="slideshow_delay"]', '0')
+        expect(
+            page.locator('#modal-form [name="slideshow_transition"]')
+        ).to_be_enabled()
+        page.set_checked('#modal-form [name="slideshow_navigation"]', navigation)
+        with page.expect_response(f'**/screen-update/{EVENT_ID}/{screen.id}'):
+            page.locator('[type="submit"][form="modal-form"]').click()
+        expect(page.locator('#modal-form')).to_be_hidden()
+
+    save(True)
+    page.goto(url)
+    image = page.locator(
+        '#slideshow-screen .slideshow-layer:last-child .slideshow-cell'
+    )
+    first = image.get_attribute('data-image')
+    assert first is not None
+    page.locator('#slideshow-navigation [data-step="1"]').click()
+    expect(image).not_to_have_attribute('data-image', first)
+    page.locator('#slideshow-navigation [data-step="-1"]').click()
+    expect(image).to_have_attribute('data-image', first)
+    page.goto(f'/event/{EVENT_ID}/screens')
+    save(False)
+    page.goto(url)
+    expect(image).to_have_count(1)
+    expect(page.locator('#slideshow-navigation')).to_have_count(0)

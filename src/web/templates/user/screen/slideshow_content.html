@@ -26,9 +26,17 @@
             'rows': settings.rows,
             'columns': settings.columns,
             'transition': settings.transition.value,
+            'columnsTransition': settings.columns_transition.value,
         } | tojson | string | forceescape }}"
         data-testid="slideshow-screen"
     ></div>
+    {% if screen.slideshow_navigation %}
+        <div id="slideshow-navigation" class="screen slideshow-screen slideshow-navigation position-absolute bottom-0 start-0 end-0">
+            {% for step, icon, title in [(-1, 'bi-chevron-left', _('Previous images')), (1, 'bi-chevron-right', _('Next images'))] %}
+                <button type="button" title="{{ title }}" aria-label="{{ title }}" data-step="{{ step }}"><i class="{{ icon }}"></i></button>
+            {% endfor %}
+        </div>
+    {% endif %}
     <script>startSlideshow(document.getElementById('slideshow-screen'));</script>
 {% else %}
     <div class="screen slideshow-screen slideshow-screen-empty position-absolute bottom-0 start-0 end-0" data-testid="slideshow-screen-empty">

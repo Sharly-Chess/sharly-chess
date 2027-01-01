@@ -16,6 +16,7 @@ from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from data.screens.timer import Timer
@@ -397,6 +398,13 @@ class Screen:
         )
 
     @property
+    def slideshow_navigation(self) -> bool:
+        """Whether a slideshow screen has buttons to change its images."""
+        stored = self.stored_screen
+        assert stored is not None
+        return self._live('slideshow_navigation', stored.slideshow_navigation)
+
+    @property
     def slideshow_settings(self) -> SlideshowSettings:
         """How a slideshow screen shows the images of its slideshow, or an image
         screen its image or the pages of its document."""
@@ -413,6 +421,11 @@ class Screen:
             background_color=self.background_color,
             transition=SlideshowTransition(
                 self._live('slideshow_transition', stored.slideshow_transition)
+            ),
+            columns_transition=SlideshowColumnsTransition(
+                self._live(
+                    'slideshow_columns_transition', stored.slideshow_columns_transition
+                )
             ),
         )
 

@@ -6788,6 +6788,9 @@ msgstr ""
 msgid "Mozambique"
 msgstr ""
 
+msgid "Multi-column transition:"
+msgstr ""
+
 msgid "My category"
 msgstr ""
 
@@ -6902,6 +6905,9 @@ msgstr ""
 msgid "Nauru"
 msgstr ""
 
+msgid "Navigation buttons"
+msgstr ""
+
 msgid "Need a plugin of your own?"
 msgstr ""
 
@@ -6992,6 +6998,9 @@ msgid "Newer versions of these lists are available: %(lists)s. Update them befor
 msgstr ""
 
 msgid "Next"
+msgstr ""
+
+msgid "Next images"
 msgstr ""
 
 msgid "Next page"
@@ -9173,6 +9182,9 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
+msgid "Previous images"
+msgstr ""
+
 msgid "Previous round"
 msgstr ""
 
@@ -9760,6 +9772,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Replace <b>{old}</b> by <b>{new}</b>"
+msgstr ""
+
+msgid "Replace all the images"
 msgstr ""
 
 #, python-format
@@ -10931,6 +10946,9 @@ msgstr ""
 msgid "Sharly Chess {version}"
 msgstr ""
 
+msgid "Shift one column to the left"
+msgstr ""
+
 msgid "Should only be used when the wrong player has been added by mistake."
 msgstr ""
 
@@ -11726,6 +11744,9 @@ msgid "Template:"
 msgstr ""
 
 msgid "Templates"
+msgstr ""
+
+msgid "Templates and certificates"
 msgstr ""
 
 msgid "Text"
@@ -13749,6 +13770,9 @@ msgstr ""
 msgid "Turn off"
 msgstr ""
 
+msgid "Two buttons on the screen show the previous and the next images."
+msgstr ""
+
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr ""
 
@@ -14564,6 +14588,9 @@ msgstr ""
 msgid "Wipe from the right"
 msgstr ""
 
+msgid "With 0, the images do not change automatically."
+msgstr ""
+
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr ""
 
@@ -15252,6 +15279,9 @@ msgid "new prize bracket"
 msgstr ""
 
 msgid "no"
+msgstr ""
+
+msgid "no automatic change"
 msgstr ""
 
 msgid "no longer found in the data source"

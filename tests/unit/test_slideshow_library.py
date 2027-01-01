@@ -16,6 +16,7 @@ from data.screens.slideshow import (
     SlideshowLibrary,
     SlideshowNotFoundError,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
     natural_key,
     prepared_image,
@@ -68,6 +69,7 @@ def test_a_slideshow_is_a_folder_with_its_properties(folder: Path) -> None:
         background=SlideshowBackground.IMAGES,
         background_color='#102030',
         transition=SlideshowTransition.SLIDE,
+        columns_transition=SlideshowColumnsTransition.SHIFT,
     )
     assert SlideshowSettings.from_fields(settings.fields) == settings
     SlideshowLibrary.update(
@@ -105,7 +107,7 @@ def test_an_unknown_slideshow(slideshow_id: str) -> None:
 def test_the_values_written_by_hand_are_checked() -> None:
     slideshow = Slideshow.from_toml(
         'x',
-        'name = 3\ndescription = 4\ncreator = []\ndelay = 0\nrows = true\ncolumns = 11\nrandom = "yes"\nbackground_color = "red"\n'
+        'name = 3\ndescription = 4\ncreator = []\ndelay = -1\nrows = true\ncolumns = 11\nrandom = "yes"\nbackground_color = "red"\n'
         'transition = "nope"\nbackground = 3\n'
         '[[images]]\nurl = "https://example.com/a.png"\n'
         '[[images]]\nfile = "a.png"\n[[images]]\nfile = "a.png"\n',
