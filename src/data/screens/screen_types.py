@@ -20,6 +20,7 @@ from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from plugins.manager import plugin_manager
@@ -3945,6 +3946,11 @@ class SlideshowScreenType(ScreenType):
         field = 'slideshow_transition'
         transition = data.get(field) or SlideshowSettings.DEFAULT_TRANSITION
         if transition not in SlideshowTransition:
+            errors[field] = _('Please choose a transition.')
+        values[field] = str(transition)
+        field = 'slideshow_columns_transition'
+        transition = data.get(field) or SlideshowSettings.DEFAULT_COLUMNS_TRANSITION
+        if transition not in SlideshowColumnsTransition:
             errors[field] = _('Please choose a transition.')
         values[field] = str(transition)
         field = 'background_color'

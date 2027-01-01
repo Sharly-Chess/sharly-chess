@@ -26,6 +26,7 @@ from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from data.screens.screen import Screen
@@ -52,6 +53,7 @@ SETTINGS = SlideshowSettings(
     background=SlideshowBackground.IMAGES,
     background_color='#102030',
     transition=SlideshowTransition.WIPE,
+    columns_transition=SlideshowColumnsTransition.SHIFT,
 )
 SETTINGS_FORM = {
     'slideshow_delay': '7',
@@ -60,6 +62,7 @@ SETTINGS_FORM = {
     'slideshow_columns': '3',
     'slideshow_background': 'images',
     'slideshow_transition': 'wipe',
+    'slideshow_columns_transition': 'shift',
     'background_color': '#102030',
 }
 
@@ -126,6 +129,7 @@ def test_a_screen_shows_the_images_of_its_slideshow(
     settings = shown(http, screen)
     assert settings['delay'] == 15
     assert settings['transition'] == 'fade'
+    assert settings['columnsTransition'] == 'replace'
     assert settings['colors'] == ['#FFFFFF'] * 3 and settings['blurred']
     assert len(settings['images']) == len(Slideshow.load(slideshow.id).images)
     for url, media_type in zip(
@@ -178,6 +182,7 @@ def test_each_screen_shows_the_images_its_own_way(
     assert Slideshow.load(slideshow.id).settings == SlideshowSettings()
     settings = shown(http, screen)
     assert (settings['delay'], settings['transition']) == (7, 'wipe')
+    assert settings['columnsTransition'] == 'shift'
     assert settings['random']
     assert (settings['rows'], settings['columns']) == (2, 3)
     # The drawing has no colour of its own.
@@ -189,6 +194,7 @@ def test_each_screen_shows_the_images_its_own_way(
         {'slideshow_columns': '11'},
         {'slideshow_background': 'nope'},
         {'slideshow_transition': 'nope'},
+        {'slideshow_columns_transition': 'nope'},
         {'background_color': 'red'},
     ):
         http.patch(url, data={'name': 'x', 'slideshow_id': slideshow.id} | refused)
@@ -248,16 +254,19 @@ def test_the_live_update_shows_the_settings(
         'slideshow_columns': '2',
         'slideshow_background': 'color',
         'slideshow_transition': 'zoom',
+        'slideshow_columns_transition': 'shift',
         'background_color': '#ffffff',
     }
     try:
         assert http.post(f'{url}/start', data=values).is_success
         settings = shown(http, screen)
         assert (settings['delay'], settings['transition']) == (3, 'zoom')
+        assert settings['columnsTransition'] == 'shift'
         assert (settings['rows'], settings['columns']) == (1, 2)
         assert settings['random'] and settings['colors'] == ['#FFFFFF'] * 2
         modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
         assert re.search(r'value="zoom"\s+selected', modal)
+        assert re.search(r'value="shift"\s+selected', modal)
         refused = http.post(
             f'{url}/update', data={'slideshow_delay': '-1'}, follow_redirects=False
         )
@@ -276,6 +285,7 @@ def test_the_live_update_shows_the_settings(
         (saved,) = EVENT.load().basic_screens_by_id.values()
         assert saved.stored_screen is not None
         assert saved.stored_screen.slideshow_delay == 3
+        assert saved.stored_screen.slideshow_columns_transition == 'shift'
         assert saved.stored_screen.background_color == '#FFFFFF'
     finally:
         stop_live_layout(PUBLIC_EVENT_ID, live_key('screen', screen.uniq_id))

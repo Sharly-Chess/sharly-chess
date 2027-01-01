@@ -27,6 +27,7 @@ from data.screens.slideshow import (
     SlideshowError,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from web.channels import notify_changes
@@ -117,6 +118,7 @@ class SlideshowAdminController(BaseEventAdminController):
                 | (data or {}),
                 'slideshow_settings_class': SlideshowSettings,
                 'slideshow_transition_options': SlideshowTransition.options(),
+                'slideshow_columns_transition_options': SlideshowColumnsTransition.options(),
                 'slideshow_formats': SlideshowSettings.preview_formats(),
                 'errors': errors or {},
                 'image_notes': image_notes or [],

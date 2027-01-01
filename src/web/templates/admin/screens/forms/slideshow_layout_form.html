@@ -58,6 +58,20 @@
         // The searchable lists only tell jQuery that they changed.
         $(slideshow).on('change', preview);
         preview();
+        // Without a delay, the images of the screen do not change: their
+        // transition is of no use, and sent all the same to be kept.
+        const delay = stage.querySelector('[name="slideshow_delay"]');
+        const transition = stage.querySelector('[name="slideshow_transition"]');
+        const allowTransition = () => {
+            transition.disabled = delay.value !== '' && Number(delay.value) === 0;
+        };
+        $(delay.form).on('input change', allowTransition);
+        delay.form.addEventListener('htmx:configRequest', ({detail}) => {
+            if (transition.disabled && detail.elt === delay.form) {
+                detail.parameters.slideshow_transition = transition.value;
+            }
+        });
+        allowTransition();
         // Gives the screen the settings of the slideshow chosen.
         const settings = {{ slideshow_settings|tojson }};
         const takeSettings = () => {

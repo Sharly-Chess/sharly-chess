@@ -15,6 +15,7 @@ from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from data.screens.timer import Timer
@@ -409,6 +410,11 @@ class Screen:
             background_color=self.background_color,
             transition=SlideshowTransition(
                 self._live('slideshow_transition', stored.slideshow_transition)
+            ),
+            columns_transition=SlideshowColumnsTransition(
+                self._live(
+                    'slideshow_columns_transition', stored.slideshow_columns_transition
+                )
             ),
         )
 

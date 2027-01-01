@@ -6788,6 +6788,9 @@ msgstr "Passage à la ronde n°%(round)d"
 msgid "Mozambique"
 msgstr "Mozambique"
 
+msgid "Multi-column transition:"
+msgstr "Transition multi-colonnes :"
+
 msgid "My category"
 msgstr "Ma catégorie"
 
@@ -9752,6 +9755,9 @@ msgstr "Remplacer"
 msgid "Replace <b>{old}</b> by <b>{new}</b>"
 msgstr "Remplacer <b>{old}</b> par <b>{new}</b>"
 
+msgid "Replace all the images"
+msgstr "Remplacer toutes les images"
+
 #, python-format
 msgid "Replace player [%(player)s]"
 msgstr "Remplacer le·la joueur·euse [%(player)s]"
@@ -10914,6 +10920,9 @@ msgstr "Sharly Chess {latest} est disponible, vous avez la version {current}."
 #, python-brace-format
 msgid "Sharly Chess {version}"
 msgstr "Sharly Chess {version}"
+
+msgid "Shift one column to the left"
+msgstr "Décaler d'une colonne vers la gauche"
 
 msgid "Should only be used when the wrong player has been added by mistake."
 msgstr "Ne doit être utilisé que lorsque un·e mauvais·e joueur·euse a été ajouté·e par erreur."

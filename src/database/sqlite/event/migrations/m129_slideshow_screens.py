@@ -9,6 +9,7 @@ COLUMNS: dict[str, str] = {
     'slideshow_columns': 'INTEGER NOT NULL DEFAULT 1',
     'slideshow_background': "TEXT NOT NULL DEFAULT 'blur'",
     'slideshow_transition': "TEXT NOT NULL DEFAULT 'fade'",
+    'slideshow_columns_transition': "TEXT NOT NULL DEFAULT 'replace'",
 }
 
 

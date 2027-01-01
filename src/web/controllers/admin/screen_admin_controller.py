@@ -54,6 +54,7 @@ from data.screens.screen_types import (
 from data.screens.slideshow import (
     SlideshowLibrary,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
 )
 from utils import Utils
@@ -191,6 +192,7 @@ SLIDESHOW_LIVE_FIELDS: tuple[str, ...] = (
     'slideshow_columns',
     'slideshow_background',
     'slideshow_transition',
+    'slideshow_columns_transition',
 )
 """The fields of the slideshow screens that their live update shows, with the
 background colour."""
@@ -246,6 +248,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
             'slideshow_options': options,
             'slideshow_settings_class': SlideshowSettings,
             'slideshow_transition_options': SlideshowTransition.options(),
+            'slideshow_columns_transition_options': SlideshowColumnsTransition.options(),
             'slideshow_formats': SlideshowSettings.preview_formats(),
             # Those a new screen takes when its slideshow is chosen.
             'slideshow_settings': {'': SlideshowSettings().fields}
@@ -1702,6 +1705,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                     | 'slideshow_columns'
                     | 'slideshow_background'
                     | 'slideshow_transition'
+                    | 'slideshow_columns_transition'
                 ):
                     form_values[field] = '' if value is None else str(value)
                 case 'ranking_min_points' | 'ranking_max_points':

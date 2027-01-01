@@ -44,9 +44,10 @@ class SlideshowSequence {
             ? this.draw(candidates, history) : this.following(candidates, history);
     }
 
-    /* Tells the images shown, after the previous ones or before them. */
-    show(images, backwards = false) {
-        this.history = [...this.history, ...images].slice(-Math.max(1, this.images.length));
+    /* Tells the images shown, after the previous ones or before them, and those of
+       them that were not shown yet. */
+    show(images, backwards, added) {
+        this.history = [...this.history, ...added].slice(-Math.max(1, this.images.length));
         const page = this.page + (backwards ? -1 : 1);
         if (page < 0) {
             this.pages.unshift(images);
@@ -58,9 +59,10 @@ class SlideshowSequence {
         this.page = Math.max(0, page - forgotten);
     }
 
-    /* The `count` images shown before those of `shown`, or after them when the
-       slideshow went back, null when they are to be chosen. */
-    neighbours(shown, count, backwards) {
+    /* The `count` images shown before those of `shown`, `step` of them being
+       others, or after them when the slideshow went back, null when they are to be
+       chosen. */
+    neighbours(shown, count, step, backwards) {
         if (this.random) {
             const page = this.pages[this.page + (backwards ? -1 : 1)];
             return page?.length === count && page.every((image) => this.images.includes(image))
@@ -72,7 +74,7 @@ class SlideshowSequence {
         }
         const length = this.images.length;
         return Array.from({length: count}, (_, index) => (
-            this.images[(first - count + index + length) % length]
+            this.images[(first - step + index + length) % length]
         ));
     }
 
@@ -132,11 +134,14 @@ function loadSlideshowImage(url) {
     ));
 }
 
-/* The next images to show after those of `shown`, or the previous ones, loaded: an
-   image that does not load is skipped, and tried again when its turn comes back. */
-async function loadNextSlideshowImages(sequence, count, shown, backwards) {
+/* The next images to show after those of `shown`, or the previous ones, loaded:
+   `step` of them are others, and the rest stays. An image that does not load is
+   skipped, and tried again when its turn comes back. */
+async function loadNextSlideshowImages(sequence, count, step, shown, backwards) {
     sequence.failed.clear();
-    const neighbours = sequence.neighbours(shown, count, backwards);
+    const neighbours = sequence.neighbours(
+        shown.map(({url}) => url), count, step, backwards,
+    );
     if (neighbours) {
         const elements = await Promise.all(neighbours.map(loadSlideshowImage));
         if (elements.every(Boolean)) {
@@ -144,8 +149,12 @@ async function loadNextSlideshowImages(sequence, count, shown, backwards) {
         }
     }
     const next = [];
-    while (next.length < count) {
-        const url = sequence.next(next.map((image) => image.url));
+    let kept = [];
+    if (shown.length === count) {
+        kept = backwards ? shown.slice(0, count - step) : shown.slice(step);
+    }
+    while (kept.length + next.length < count) {
+        const url = sequence.next([...kept, ...next].map((image) => image.url));
         if (url === null) {
             break;
         }
@@ -157,7 +166,10 @@ async function loadNextSlideshowImages(sequence, count, shown, backwards) {
             sequence.failed.add(url);
         }
     }
-    return next;
+    if (!next.length) {
+        return [];
+    }
+    return backwards ? [...next, ...kept] : [...kept, ...next];
 }
 
 /* How the new images come in, and the previous ones leave, by transition. */
@@ -181,8 +193,9 @@ const SLIDESHOW_TRANSITION_DURATION = 1000;
 const SLIDESHOW_RETRY_DELAY = 5000;
 
 /* Shows images of the slideshow `settings` in place of the previous ones, if any,
-   with a transition when one is given. */
-function drawSlideshowImages(element, images, settings, transition = null) {
+   with a transition when one is given. The images shifted by a column, to the left
+   (1) or to the right (-1), move there, and only the others come in with it. */
+function drawSlideshowImages(element, images, settings, transition = null, shift = 0) {
     const cells = images.map(({url}) => {
         const cell = document.createElement('div');
         cell.className = 'slideshow-cell';
@@ -214,15 +227,27 @@ function drawSlideshowImages(element, images, settings, transition = null) {
         fill: 'both',
     };
     element.replaceChildren(previous, layer);
-    if (frames.leave) {
-        previous.animate(frames.leave, options);
+    let {enter, leave} = frames;
+    const animations = [];
+    if (shift) {
+        if (transition !== 'slide') {
+            const others = shift > 0 ? cells.slice(-settings.rows) : cells.slice(0, settings.rows);
+            animations.push(...others.map((cell) => cell.animate(enter, options)));
+        }
+        const column = 100 * shift / settings.columns;
+        enter = [{transform: `translateX(${column}%)`}, {transform: 'none'}];
+        leave = [{transform: 'none'}, {transform: `translateX(${-column}%)`}];
     }
-    const animation = layer.animate(frames.enter, options);
+    if (leave) {
+        previous.animate(leave, options);
+    }
+    const animation = layer.animate(enter, options);
+    animations.push(animation);
     animation.onfinish = () => {
         previous.remove();
         // An animation kept by its images would keep all the previous ones.
         animation.onfinish = null;
-        animation.cancel();
+        animations.forEach((ended) => ended.cancel());
     };
 }
 
@@ -273,7 +298,7 @@ function startSlideshow(element) {
 /* Shows a slideshow in `element`, or carries on with it when it is the one `state`
    is at. Without a delay, the images only change when asked to. */
 function playSlideshow(element, settings, state) {
-    const {id, images, delay, random, rows, columns, transition} = settings;
+    const {id, images, delay, random, rows, columns, transition, columnsTransition} = settings;
     const run = ++state.run;
     clearTimeout(state.timeout);
     if (state.id === id && state.sequence) {
@@ -289,6 +314,9 @@ function playSlideshow(element, settings, state) {
     if (!count) {
         return;
     }
+    // Only the images of a column change, or all of them.
+    const shifting = columnsTransition === 'shift' && columns > 1 && images.length > count;
+    const step = shifting ? rows : count;
     const running = () => state.run === run && state.element.isConnected;
     if (state.shown.length === count && state.shown.every(({url}) => images.includes(url))) {
         drawSlideshowImages(element, state.shown, settings);
@@ -304,7 +332,7 @@ function playSlideshow(element, settings, state) {
     const turn = async () => {
         const backwards = state.step < 0;
         const next = await loadNextSlideshowImages(
-            state.sequence, count, state.shown.map(({url}) => url), backwards,
+            state.sequence, count, step, state.shown, backwards,
         );
         if (!running()) {
             return;
@@ -316,8 +344,17 @@ function playSlideshow(element, settings, state) {
                 return;
             }
             if (next.length && !(incomplete() && next.length <= state.shown.length)) {
-                drawSlideshowImages(element, next, settings, transition);
-                state.sequence.show(next.map(({url}) => url), backwards);
+                const urls = next.map(({url}) => url);
+                const shown = state.shown.map(({url}) => url);
+                const [left, right] = backwards ? [urls, shown] : [shown, urls];
+                const shifted = shifting && shown.length === count && urls.length === count
+                    && left.slice(step).every((url, index) => url === right[index]);
+                drawSlideshowImages(
+                    element, next, settings, transition, shifted ? (backwards ? -1 : 1) : 0,
+                );
+                state.sequence.show(
+                    urls, backwards, shifted ? urls.filter((url) => !shown.includes(url)) : urls,
+                );
                 state.shown = next;
                 state.step = 0;
             }
@@ -363,16 +400,19 @@ function previewSlideshow() {
     };
     slideshowPreview.countdown = stage.querySelector('.slideshow-preview-countdown > div');
     const buttons = stage.querySelectorAll('.slideshow-preview-navigation button');
-    let transition = null;
+    let transitions = null;
     const play = () => {
         const fields = form.elements;
         const background = fields.slideshow_background.value;
         const color = fields.background_color.value;
-        if (transition !== null && transition !== fields.slideshow_transition.value) {
+        const transition = fields.slideshow_transition.value;
+        const columnsTransition = fields.slideshow_columns_transition.value;
+        const chosen = `${transition} ${columnsTransition}`;
+        if (transitions !== null && transitions !== chosen) {
             // Shows the transition chosen at once.
             slideshowPreview.step = 1;
         }
-        transition = fields.slideshow_transition.value;
+        transitions = chosen;
         screen.style.backgroundColor = color;
         const rows = number(fields.slideshow_rows, 1);
         const columns = number(fields.slideshow_columns, 1);
@@ -382,6 +422,7 @@ function previewSlideshow() {
         playSlideshow(screen, {
             id,
             transition,
+            columnsTransition,
             images: images.map((image) => image.url),
             colors: images.map((image) => (background === 'images' && image.color) || color),
             blurred: background === 'blur',

@@ -2,6 +2,7 @@
 
 import re
 from io import BytesIO
+from itertools import pairwise
 from urllib.parse import urlsplit
 
 import pytest
@@ -271,3 +272,58 @@ def test_the_images_of_a_screen_without_a_delay_do_not_change(
     lan_page.wait_for_timeout(2500)
     expect(cell).to_have_count(1)
     assert cell.get_attribute('data-image') == image
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize('random', [False, True])
+@pytest.mark.usefixtures('screen')
+def test_the_columns_of_the_preview_shift(page: Page, random: bool):
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    page.set_checked('[name="slideshow_random"]', random)
+    page.fill('[name="slideshow_delay"]', '0')
+    page.fill('[name="slideshow_rows"]', '2')
+    page.fill('[name="slideshow_columns"]', '2')
+    stage = page.get_by_test_id('slideshow-preview-screen')
+    layer = stage.locator('.slideshow-layer:last-child')
+    expect(layer.locator('.slideshow-cell')).to_have_count(4)
+    page.evaluate(
+        "$('[name=slideshow_columns_transition]').val('shift').trigger('change')"
+    )
+
+    def click(name: str) -> list[str]:
+        # Once the previous transition is over.
+        expect(stage.locator('.slideshow-layer')).to_have_count(1)
+        layer.evaluate("(layer) => layer.classList.add('left')")
+        page.get_by_test_id(f'slideshow-preview-{name}').click()
+        expect(layer).not_to_have_class(re.compile('left'))
+        return layer.evaluate(
+            '(layer) => Array.from(layer.children, (cell) => cell.dataset.image)'
+        )
+
+    pages = [click('next') for _ in range(4)]
+    for left, right in pairwise(pages):
+        # The second column becomes the first one.
+        assert right[:2] == left[2:]
+        assert len(set(right)) == 4
+    assert [click('previous') for _ in range(3)] == pages[-2::-1]
+
+
+@pytest.mark.e2e
+def test_the_transition_of_a_screen_needs_a_delay(page: Page, screen):
+    page.goto(f'/event/{EVENT_ID}/screens')
+    edit = page.locator(f'[hx-get="/screen-modal/update/{EVENT_ID}/{screen.id}"]').first
+    edit.click()
+    transition = page.locator('#modal-form [name="slideshow_transition"]')
+    expect(transition).to_be_enabled()
+    transition.evaluate("(field) => $(field).val('zoom').trigger('change')")
+    page.fill('#modal-form [name="slideshow_delay"]', '0')
+    expect(transition).to_be_disabled()
+    with page.expect_response(f'**/screen-update/{EVENT_ID}/{screen.id}'):
+        page.locator('[type="submit"][form="modal-form"]').click()
+    # The transition is kept for the day there is a delay again.
+    expect(page.locator('#modal-form')).to_be_hidden()
+    edit.click()
+    expect(transition).to_be_disabled()
+    expect(transition).to_have_value('zoom')
+    page.fill('#modal-form [name="slideshow_delay"]', '5')
+    expect(transition).to_be_enabled()

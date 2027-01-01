@@ -16,6 +16,7 @@ from data.screens.slideshow import (
     SlideshowLibrary,
     SlideshowNotFoundError,
     SlideshowSettings,
+    SlideshowColumnsTransition,
     SlideshowTransition,
     natural_key,
     prepared_image,
@@ -68,6 +69,7 @@ def test_a_slideshow_is_a_folder_with_its_properties(folder: Path) -> None:
         background=SlideshowBackground.IMAGES,
         background_color='#102030',
         transition=SlideshowTransition.SLIDE,
+        columns_transition=SlideshowColumnsTransition.SHIFT,
     )
     assert SlideshowSettings.from_fields(settings.fields) == settings
     SlideshowLibrary.update(

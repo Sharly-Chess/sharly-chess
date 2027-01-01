@@ -51,7 +51,7 @@
             'players_opponent_format', 'results_limit', 'results_max_age',
             'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
             'slideshow_delay', 'slideshow_random', 'slideshow_rows', 'slideshow_columns', 'slideshow_background',
-            'slideshow_transition',
+            'slideshow_transition', 'slideshow_columns_transition',
         ];
         // The fields typed in, sent after a pause.
         const TYPED_FIELDS = [
@@ -82,6 +82,7 @@
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
                 'ranking_min_points', 'ranking_max_points', 'slideshow_delay',
                 'slideshow_rows', 'slideshow_columns', 'slideshow_transition',
+                'slideshow_columns_transition',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
@@ -233,7 +234,10 @@
                     fire(choice, 'change');
                 });
             }
-            for (const name of [...PLAYERS_FORMATS, 'round_robin_grid_by_rank', 'slideshow_transition']) {
+            for (const name of [
+                ...PLAYERS_FORMATS, 'round_robin_grid_by_rank', 'slideshow_transition',
+                'slideshow_columns_transition',
+            ]) {
                 if (name in values && field(name)) {
                     $(field(name)).val(values[name]).trigger('change');
                 }

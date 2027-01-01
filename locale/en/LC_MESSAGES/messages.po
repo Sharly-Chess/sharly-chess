@@ -6788,6 +6788,9 @@ msgstr ""
 msgid "Mozambique"
 msgstr ""
 
+msgid "Multi-column transition:"
+msgstr ""
+
 msgid "My category"
 msgstr ""
 
@@ -9750,6 +9753,9 @@ msgstr ""
 msgid "Replace <b>{old}</b> by <b>{new}</b>"
 msgstr ""
 
+msgid "Replace all the images"
+msgstr ""
+
 #, python-format
 msgid "Replace player [%(player)s]"
 msgstr ""
@@ -10911,6 +10917,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Sharly Chess {version}"
+msgstr ""
+
+msgid "Shift one column to the left"
 msgstr ""
 
 msgid "Should only be used when the wrong player has been added by mistake."
