@@ -1,0 +1,11 @@
+<div class="col-12">
+    {{ admin_macros.select_input(
+        name=option.id,
+        label=_('%(string)s:', string=_('Also count')),
+        tooltip_text=_('By default, only the points scored over the board count. Choose the other points to count as well.'),
+        select_options=option.select_options,
+        multiple_select=true,
+        placeholder=_('Played games only'),
+        data=data, errors=errors
+    ) }}
+</div>

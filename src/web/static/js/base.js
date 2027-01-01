@@ -187,7 +187,11 @@ function getOrCreateTooltip(element) {
     return bootstrap.Tooltip.getOrCreateInstance(element, {
         html: true,
         customClass: `sharly-chess-tooltip-${kind === 'warning' || kind === 'error' ? kind : 'info'}`,
-        title: () => `<i class='${TOOLTIP_ICONS[kind] || ''}'></i> ${element.getAttribute('data-bs-title') || ''}`,
+        title: () => {
+            const text = element.getAttribute('data-bs-title') || '';
+            const icon = TOOLTIP_ICONS[kind];
+            return icon ? `<i class='${icon}'></i> ${text}` : text;
+        },
     });
 }
 

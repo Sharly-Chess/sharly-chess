@@ -99,6 +99,7 @@
 ## Prizes
 
 - Clicking "Create a Prize Bracket" in the prizes tab creates the bracket again, instead of reloading the page without creating anything (5.3.7)
+- A prize category can require a minimum number of points, so that for example only the players who scored at least half a point win its prizes. By default only the points scored over the board count; the forfeit wins, the full-point, half-point and pairing-allocated byes and the bonus or penalty points can be chosen to count as well (5.3.10)
 
 ## Documents
 

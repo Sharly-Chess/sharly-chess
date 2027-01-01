@@ -4,6 +4,7 @@ from unittest.mock import patch, PropertyMock
 import pytest
 from unittest import TestCase
 
+from common.exception import OptionError
 from data.loader import EventLoader
 from data.player_categories import JuniorCategory, SeniorCategory
 from data.prize.prize_type import MonetaryPrizeType
@@ -18,6 +19,8 @@ from data.criteria.player_filter_options import (
     RatingTypesFilterOption,
     MaxAgeCategoryOption,
     MinAgeCategoryOption,
+    MinPointsOption,
+    CountedUnplayedPointsOption,
 )
 from data.criteria.player_filters import (
     GenderPlayerFilter,
@@ -27,6 +30,7 @@ from data.criteria.player_filters import (
     ClubPlayerFilter,
     FederationPlayerFilter,
     RatingTypePlayerFilter,
+    PointsPlayerFilter,
 )
 from data.prize.prize import Prize
 from data.prize.prize_sharing import (
@@ -1303,6 +1307,86 @@ class PrizesTestCase(TestCase):
         self.assert_has_prize(p2, first, prizes)
         self.assert_has_no_prize(p3, prizes)
         self.assert_has_no_prize(p4, prizes)
+
+    def _assign_points_prizes(self, player_filter: PointsPlayerFilter):
+        prizes = [
+            self.stored_prize(300),
+            self.stored_prize(200),
+            self.stored_prize(100),
+        ]
+        category = self.stored_category(
+            stored_prizes=prizes,
+            stored_prize_criteria=[self.stored_criterion(player_filter)],
+        )
+        p1 = self.player(1000, 3)
+        p2 = self.player(1100, 2)
+        p3 = self.player(1200, 0)
+        p3[1].stored_pairings[0].result = Result.FORFEIT_WIN.value
+        p4 = self.player(1300, 0)
+        players = [p1, p2, p3, p4]
+        return players, self.assign_prizes([category], players)
+
+    def test_points_criterion_counts_played_games_by_default(self):
+        (p1, p2, p3, p4), prizes = self._assign_points_prizes(
+            PointsPlayerFilter([MinPointsOption(0.5)])
+        )
+
+        first, second, _third = self.get_prizes()
+        self.assert_has_prize(p1, first, prizes)
+        self.assert_has_prize(p2, second, prizes)
+        self.assert_has_no_prize(p3, prizes)
+        self.assert_has_no_prize(p4, prizes)
+
+    def test_points_criterion_counting_forfeit_wins(self):
+        (p1, p2, p3, p4), prizes = self._assign_points_prizes(
+            PointsPlayerFilter(
+                [
+                    MinPointsOption(0.5),
+                    CountedUnplayedPointsOption([Result.FORFEIT_WIN.name]),
+                ]
+            )
+        )
+
+        first, second, third = self.get_prizes()
+        self.assert_has_prize(p1, first, prizes)
+        self.assert_has_prize(p2, second, prizes)
+        self.assert_has_prize(p3, third, prizes)
+        self.assert_has_no_prize(p4, prizes)
+
+    def test_points_criterion_counting_other_unplayed_points(self):
+        (p1, p2, p3, p4), prizes = self._assign_points_prizes(
+            PointsPlayerFilter(
+                [
+                    MinPointsOption(0.5),
+                    CountedUnplayedPointsOption(
+                        [
+                            Result.FULL_POINT_BYE.name,
+                            Result.HALF_POINT_BYE.name,
+                            Result.PAIRING_ALLOCATED_BYE.name,
+                            CountedUnplayedPointsOption.ADJUSTMENTS,
+                        ]
+                    ),
+                ]
+            )
+        )
+
+        first, second, _third = self.get_prizes()
+        self.assert_has_prize(p1, first, prizes)
+        self.assert_has_prize(p2, second, prizes)
+        self.assert_has_no_prize(p3, prizes)
+        self.assert_has_no_prize(p4, prizes)
+
+    def test_points_criterion_rejects_unknown_kind_of_points(self):
+        with pytest.raises(OptionError):
+            PointsPlayerFilter(
+                [MinPointsOption(0.5), CountedUnplayedPointsOption(['DRAW'])]
+            ).validate_options()
+
+    def test_points_criterion_requires_positive_minimum(self):
+        for min_points in (None, 0.0, -1.0):
+            with self.subTest(min_points=min_points), pytest.raises(OptionError):
+                PointsPlayerFilter([MinPointsOption(min_points)]).validate_options()
+        PointsPlayerFilter([MinPointsOption(0.5)]).validate_options()
 
 
 @pytest.mark.unit

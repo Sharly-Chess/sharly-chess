@@ -9,7 +9,7 @@ from common.i18n.utils import normalized_key, by
 from common.sharly_chess_config import SharlyChessConfig
 from data.player import TournamentPlayer
 from data.player_categories import PlayerCategory, NoCategory
-from utils.enum import PlayerGender, PlayerRatingType
+from utils.enum import PlayerGender, PlayerRatingType, Result
 from utils.option import Option
 
 if TYPE_CHECKING:
@@ -436,3 +436,81 @@ class PlayersFilterOption(SelectPlayerFilterOption[list[int], TournamentPlayer])
         self._validate_list_type(int)
         if not self.value:
             raise OptionError(_('At least one player is expected.'), self)
+
+
+class MinPointsOption(PlayerFilterOption[float | None]):
+    @staticmethod
+    def static_id() -> str:
+        return 'MIN_POINTS'
+
+    @property
+    def type(self) -> type | UnionType:
+        return float | None
+
+    @property
+    def default_value(self) -> float | None:
+        return None
+
+    def validate(self) -> None:
+        super().validate()
+        if self.value is not None and self.value <= 0:
+            raise OptionError(_('A positive number is expected.'), self)
+
+
+class CountedUnplayedPointsOption(PlayerFilterOption[list[str]]):
+    """The points, other than those scored over the board, that count towards
+    a minimum number of points."""
+
+    ADJUSTMENTS = 'ADJUSTMENTS'
+
+    @staticmethod
+    def static_id() -> str:
+        return 'COUNTED_UNPLAYED_POINTS'
+
+    @staticmethod
+    def countable_results() -> list[Result]:
+        return [
+            Result.FORFEIT_WIN,
+            Result.FULL_POINT_BYE,
+            Result.HALF_POINT_BYE,
+            Result.PAIRING_ALLOCATED_BYE,
+        ]
+
+    @classmethod
+    def names_by_key(cls) -> dict[str, str]:
+        return {
+            Result.FORFEIT_WIN.name: _('Forfeit Win'),
+            Result.FULL_POINT_BYE.name: _('Full-Point Bye'),
+            Result.HALF_POINT_BYE.name: _('Half-Point Bye'),
+            Result.PAIRING_ALLOCATED_BYE.name: _('Pairing Allocated Bye'),
+            cls.ADJUSTMENTS: _('Bonus / penalty points'),
+        }
+
+    @property
+    def type(self) -> type | UnionType:
+        return list[str]
+
+    @property
+    def default_value(self) -> list[str]:
+        return []
+
+    @property
+    def counted_results(self) -> set[Result]:
+        return {
+            result for result in self.countable_results() if result.name in self.value
+        }
+
+    @property
+    def counts_adjustments(self) -> bool:
+        return self.ADJUSTMENTS in self.value
+
+    @property
+    def select_options(self) -> dict[str, str]:
+        return self.names_by_key()
+
+    def validate(self) -> None:
+        self._validate_list_type(str)
+        names_by_key = self.names_by_key()
+        for key in self.value:
+            if key not in names_by_key:
+                raise OptionError(f'Unknown kind of points [{key}]', self)
