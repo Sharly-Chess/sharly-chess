@@ -497,3 +497,20 @@ def test_only_an_organiser_edits_the_slideshows(
     form = lan.get(f'/screen-modal/create/{PUBLIC_EVENT_ID}/slideshow')
     assert 'name="slideshow_id"' in form.text
     assert ('id="slideshows-button"' in form.text) == manages
+
+
+def test_a_file_being_read_is_written_all_the_same(
+    slideshow: Slideshow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write, refusals = Path.replace, [PermissionError(), PermissionError()]
+
+    def refuse_twice(path: Path, target: Path) -> Path:
+        if refusals:
+            raise refusals.pop()
+        return write(path, target)
+
+    monkeypatch.setattr(Path, 'replace', refuse_twice)
+    images = [image.id for image in slideshow.images]
+    SlideshowLibrary.reorder_images(slideshow.id, images[::-1])
+    assert not refusals
+    assert [image.id for image in Slideshow.load(slideshow.id).images] == images[::-1]

@@ -15,6 +15,7 @@ import logging
 import re
 import shutil
 import threading
+import time
 import tomllib
 import zipfile
 from collections.abc import Collection, Iterable
@@ -501,6 +502,14 @@ class SlideshowLibrary:
         slideshow.images_folder.mkdir(parents=True, exist_ok=True)
         temporary = slideshow.file.with_suffix('.tmp')
         temporary.write_text(slideshow.to_toml(), encoding='utf-8')
+        for _attempt in range(40):
+            try:
+                temporary.replace(slideshow.file)
+                return
+            except PermissionError:
+                # Windows refuses it while a screen, an antivirus or a
+                # synchronisation software reads the file.
+                time.sleep(0.05)
         temporary.replace(slideshow.file)
 
     @classmethod
