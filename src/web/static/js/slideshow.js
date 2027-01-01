@@ -441,8 +441,8 @@ function previewSlideshow() {
         }
         transitions = chosen;
         screen.style.backgroundColor = color;
-        const rows = number(fields.slideshow_rows, 1);
-        const columns = number(fields.slideshow_columns, 1);
+        const rows = slideshowNumber(fields.slideshow_rows, 1);
+        const columns = slideshowNumber(fields.slideshow_columns, 1);
         buttons.forEach((button) => {
             button.disabled = images.length <= rows * columns;
         });
@@ -455,8 +455,8 @@ function previewSlideshow() {
             blurred: background === 'blur',
             delay: slideshowNumber(fields.slideshow_delay, 15),
             random: fields.slideshow_random.checked,
-            rows: slideshowNumber(fields.slideshow_rows, 1),
-            columns: slideshowNumber(fields.slideshow_columns, 1),
+            rows,
+            columns,
         }, slideshowPreview);
     };
     buttons.forEach((button) => {
@@ -465,18 +465,9 @@ function previewSlideshow() {
             play();
         };
     });
-    const show = () => {
-        sessionStorage.setItem('slideshow-format', format.value);
-        stage.querySelector('.slideshow-preview').style.setProperty('--slideshow-format', format.value);
-    };
-    const chosen = sessionStorage.getItem('slideshow-format');
-    if (Array.from(format.options).some((option) => option.value === chosen)) {
-        $(format).val(chosen).trigger('change.select2');
-    }
     // The images are sent back without the fields, which are listened to once.
     // The selects only tell their changes to jQuery.
     $(form).off('.slideshow').on('input.slideshow change.slideshow', play);
     followSlideshowFormat(stage);
-    show();
     play();
 }
