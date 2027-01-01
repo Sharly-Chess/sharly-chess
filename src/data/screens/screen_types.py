@@ -16,6 +16,7 @@ from data.wizard import (
 )
 from common.sharly_chess_config import SharlyChessConfig
 from data.screens.live_layout import live_key, live_value
+from data.screens.pdf import is_uploaded_pdf
 from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
@@ -3741,7 +3742,9 @@ class ImageScreenType(ScreenType):
 
     @property
     def tooltip_text(self) -> str:
-        return _('Image screens show an image (local or remote).')
+        return _(
+            'Image screens show an image (local or remote) or the pages of a PDF document.'
+        )
 
     @override
     def read_form_data(
@@ -3755,23 +3758,20 @@ class ImageScreenType(ScreenType):
         # which is also where the colour of an image is read for the form.
         uploaded = WebContext.form_data_to_str(data, 'background_image_upload', '')
         url = WebContext.form_data_to_str(data, 'background_image', '')
-        values: dict = {
+        # It is laid on the same backgrounds as the images of a slideshow.
+        fields = ['slideshow_background', 'background_color']
+        is_pdf = is_uploaded_pdf(uploaded)
+        if is_pdf:
+            fields += ['slideshow_rows', 'slideshow_columns']
+        settings = SlideshowScreenType.read_settings(
+            {field: data[field] for field in fields if field in data}, errors
+        )
+        return {
             'background_image': uploaded or url,
-            'background_blurred': WebContext.form_data_to_bool(
-                data, 'background_blurred'
-            ),
-        }
-        # A blurred background makes no use of a colour, and the form disables
-        # the fields of the colour, which are then not submitted at all.
-        if not WebContext.form_data_to_bool(data, 'background_color_checkbox'):
-            field = 'background_color'
-            try:
-                values['background_color'] = WebContext.form_data_to_rgb(data, field)
-            except ValueError:
-                errors[field] = _(
-                    'Invalid colour [{color}] ([#RRGGBB] expected).'
-                ).format(color={data[field]})
-        return values
+            'pdf_pages': WebContext.form_data_to_str(data, 'pdf_pages')
+            if is_pdf
+            else None,
+        } | {field: settings[field] for field in fields if field in settings}
 
     @override
     def default_form_data(self, screen: Screen) -> dict:
@@ -3784,12 +3784,21 @@ class ImageScreenType(ScreenType):
             'background_image': '' if is_upload else stored_image,
             'background_image_upload': stored_image if is_upload else '',
             'background_color': screen.background_color,
-            'background_blurred': screen.stored_screen.background_blurred,
+            'pdf_pages': screen.stored_screen.pdf_pages,
+            'slideshow_background': screen.slideshow_settings.background.value,
+            'slideshow_rows': screen.stored_screen.slideshow_rows,
+            'slideshow_columns': screen.stored_screen.slideshow_columns,
         }
 
     @override
     def create_form_data(self, event: Event) -> dict:
-        return {'background_blurred': False}
+        settings = SlideshowSettings()
+        return {
+            'background_color': settings.background_color,
+            'slideshow_background': settings.background.value,
+            'slideshow_rows': settings.rows,
+            'slideshow_columns': settings.columns,
+        }
 
     @override
     def default_screen_name(self, screen: Screen) -> str:
@@ -3804,6 +3813,15 @@ class ImageScreenType(ScreenType):
     @override
     def content_template(self) -> str | None:
         return '/user/screen/image_content.html'
+
+    @override
+    def content_context(self, screen: Screen) -> dict:
+        return {
+            'pdf_document': screen.pdf_document,
+            'pdf_pages': screen.pdf_pages,
+            'pdf_page_color': screen.pdf_page_color,
+            'settings': screen.slideshow_settings,
+        }
 
     @property
     @override
@@ -3847,9 +3865,10 @@ class ImageScreenType(ScreenType):
         return {
             'image': screen.stored_screen.background_image,
             'css_image': screen.background_css_image,
+            'pdf_document': screen.pdf_document,
+            'pdf_pages': screen.pdf_pages,
             'background_color': screen.background_color,
-            'background_color_default': not screen.stored_screen.background_color,
-            'background_blurred': screen.stored_screen.background_blurred,
+            'background': screen.slideshow_settings.background.value,
         }
 
     @override

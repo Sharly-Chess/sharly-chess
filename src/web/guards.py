@@ -299,24 +299,30 @@ class ViewDisplayControllerGuard(ViewScreenEntityGuard[DisplayController]):
         return RequestUtils.get_optional_display_controller(request)
 
 
-class ViewSlideshowImageGuard(ViewScreenGuard):
-    """Guard validating if a client can view the images of a slideshow screen: on
-    the screen itself, or on a channel that shows it to them, private as the
-    screen may be.
+class ViewScreenImageGuard(ViewScreenGuard):
+    """Guard validating if a client can view the images of a slideshow screen or
+    the pages of the document of an image screen: on the screen itself, or on a
+    channel or a rotator that shows it to them, private as the screen may be.
     requires: event_uniq_id, screen_uniq_id."""
 
     def authorize_client(self, client: Client, request: HTMXRequest) -> None:
         screen = RequestUtils.get_screen(request)
         include_private = AuthAction.VIEW_PRIVATE_SCREENS in client.allowed_actions
-        if AuthAction.VIEW_PUBLIC_SCREENS in client.allowed_actions and any(
-            shown.uniq_id == screen.uniq_id
-            for display_controller in RequestUtils.get_event(
-                request
-            ).display_controllers_by_id.values()
-            if display_controller.public or include_private
-            for shown in display_controller.screens_for(include_private)
-        ):
-            return
+        if AuthAction.VIEW_PUBLIC_SCREENS in client.allowed_actions:
+            event = RequestUtils.get_event(request)
+            shown = [
+                shown_screen
+                for display_controller in event.display_controllers_by_id.values()
+                if display_controller.public or include_private
+                for shown_screen in display_controller.screens_for(include_private)
+            ] + [
+                shown_screen
+                for rotator in event.rotators_by_id.values()
+                if rotator.public or include_private
+                for shown_screen in rotator.rotating_screens
+            ]
+            if any(shown_screen.uniq_id == screen.uniq_id for shown_screen in shown):
+                return
         super().authorize_client(client, request)
 
 

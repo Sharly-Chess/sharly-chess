@@ -1,6 +1,6 @@
 import asyncio
+import base64
 import math
-import re
 from typing import Annotated, Any
 
 import requests
@@ -20,7 +20,7 @@ from litestar.status_codes import HTTP_200_OK, HTTP_204_NO_CONTENT
 from litestar_htmx import HTMXTemplate
 
 from common.background import (
-    image_background_color,
+    color_behind_image,
     inline_image_data,
     uploaded_image_is_an_image,
 )
@@ -36,6 +36,14 @@ from data.screens.live_layout import (
     start_live_layout,
     stop_live_layout,
     update_live_layout,
+)
+from data.screens.pdf import (
+    PdfError,
+    check_pages,
+    is_uploaded_pdf,
+    parse_pages,
+    shown_pages,
+    uploaded_pdf,
 )
 from data.screens.screen import Screen
 from data.screens.screen_set import ScreenSet
@@ -195,6 +203,19 @@ SLIDESHOW_LIVE_FIELDS: tuple[str, ...] = (
 """The fields of the slideshow screens that their live update shows, with the
 background colour."""
 
+PREVIEW_SIDE: int = 1280
+"""The largest side of the preview of a PDF document in the form of its screen,
+in pixels, shared by the pages shown."""
+MIN_PREVIEW_PAGE_SIDE: int = 320
+
+IMAGE_SETTINGS_FIELDS: tuple[str, ...] = (
+    'slideshow_rows',
+    'slideshow_columns',
+    'slideshow_background',
+    'background_color',
+)
+"""The fields that the image screens share with the slideshow screens."""
+
 RESULTS_LIVE_FIELDS: tuple[str, ...] = ('results_limit', 'results_max_age')
 """The fields of the results screens that their live update shows."""
 
@@ -225,6 +246,11 @@ class ScreenAdminRenderer(BaseEventAdminController):
         """The slideshows to choose from for a slideshow screen, with the one it
         shows if it does not exist (any more) on this computer, and the ways
         to show their images."""
+        if isinstance(screen_type, ImageScreenType):
+            return {
+                'slideshow_settings_class': SlideshowSettings,
+                'slideshow_formats': SlideshowSettings.preview_formats(),
+            }
         if not isinstance(screen_type, SlideshowScreenType):
             return {}
         slideshows = SlideshowLibrary.slideshows()
@@ -266,14 +292,13 @@ class ScreenAdminRenderer(BaseEventAdminController):
                 'columns',
                 'font_size',
                 'timer_id',
-                'background_blurred',
+                'pdf_pages',
                 *SLIDESHOW_LIVE_FIELDS,
             )
             if field in values
         }
         if 'background_color' in values:
             overrides['background_color'] = values['background_color']
-            overrides['background_color_checkbox'] = values['background_color'] is None
         if 'background_image' in values:
             image = values['background_image'] or ''
             uploaded = image.startswith('data:')
@@ -346,9 +371,6 @@ class ScreenAdminRenderer(BaseEventAdminController):
             'message_text_checkbox': stored_screen.message_default,
             'message_text': stored_screen.message_text,
         } | screen.screen_type.default_form_data(screen)
-        form_values['background_color_checkbox'] = (
-            form_values.get('background_color') is None
-        )
         form_values['display_controller_ids'] = [
             display_controller.id for display_controller in screen.display_controllers
         ]
@@ -513,9 +535,6 @@ class ScreenAdminRenderer(BaseEventAdminController):
                                 if create_type.has_screen_sets
                                 else [],
                             } | type_values
-                            form_values['background_color_checkbox'] = (
-                                form_values.get('background_color') is None
-                            )
                         case 'convert':
                             form_values = cls.family_to_screen_form_values(
                                 web_context.get_source_family()
@@ -863,8 +882,25 @@ class ScreenAdminController(ScreenAdminRenderer):
                 if 'background_image' in type_values:
                     field = 'background_image'
                     background_image = type_values[field]
+                    # The colour that the image is laid on, when it is its own.
+                    image_color: str | None = None
+                    own_color = type_values['slideshow_background'] == 'images'
                     if not background_image:
                         errors[field] = _('Please enter an image URL or upload a file.')
+                    elif is_uploaded_pdf(background_image):
+                        try:
+                            page_count = uploaded_pdf(background_image).page_count
+                        except PdfError as error:
+                            errors[field] = str(error)
+                        else:
+                            if message := check_pages(
+                                type_values['pdf_pages'], page_count
+                            ):
+                                errors['pdf_pages'] = message
+                            elif own_color:
+                                image_color = cls._image_background_color(
+                                    background_image, type_values['pdf_pages']
+                                )
                     elif background_image.startswith('data:'):
                         # An uploaded image, stored inline in the event database.
                         if len(background_image) > MAX_UPLOADED_IMAGE_CHARS:
@@ -876,8 +912,10 @@ class ScreenAdminController(ScreenAdminRenderer):
                             # being uploaded at all; a form sent all the same
                             # is answered with the same message.
                             errors[field] = _(
-                                'This file is not an image: choose a JPEG, PNG, GIF, WebP or SVG file.'
+                                'This file is not an image or a PDF document: choose a JPEG, PNG, GIF, WebP, SVG or PDF file.'
                             )
+                        elif own_color:
+                            image_color = cls._image_background_color(background_image)
                     elif not validators.url(background_image):
                         errors[field] = _('Invalid URL [{background_image}].').format(
                             background_image=background_image
@@ -891,23 +929,18 @@ class ScreenAdminController(ScreenAdminRenderer):
                                 ).format(
                                     url=background_image, code=response.status_code
                                 )
+                            elif response.content.startswith(b'%PDF-'):
+                                errors[field] = _(
+                                    'This URL is that of a PDF document: download it, then upload it here.'
+                                )
+                            elif own_color:
+                                image_color = color_behind_image(response.content)
                         except requests.RequestException as ce:
                             errors[field] = _(
                                 'URL [{url}] did not respond (error: [{error}]).'
                             ).format(url=background_image, error=str(ce))
-                    previous_screen = (
-                        web_context.admin_screen.stored_screen
-                        if web_context.admin_screen
-                        else None
-                    )
-                    if type_values.get('background_blurred') and previous_screen:
-                        # The colour the blur hides is kept, so that unticking
-                        # the blur gives the screen its colour back: the form
-                        # disables the colour fields, which are then not
-                        # submitted at all.
-                        type_values['background_color'] = (
-                            previous_screen.background_color
-                        )
+                    if image_color:
+                        type_values['background_color'] = image_color
                 field = 'message_text'
                 message_default = WebContext.form_data_to_bool(
                     data, field + '_checkbox'
@@ -1122,13 +1155,20 @@ class ScreenAdminController(ScreenAdminRenderer):
         )
 
     @staticmethod
-    def _image_background_color(image: str) -> str | None:
+    def _image_background_color(image: str, pages: str | None = None) -> str | None:
         """The colour the image given by the form is laid on, read from an
         upload's bytes or from what its URL answers. ``None`` when there is
-        no image to read: none given, a URL that does not answer, or an image
-        the imaging library does not open."""
+        no image to read: none given, or a URL that does not answer. A PDF
+        document gives the colour of the first of its *pages* that is shown."""
         if not image:
             return None
+        if is_uploaded_pdf(image):
+            try:
+                document = uploaded_pdf(image)
+                page, *_others = shown_pages(pages, document.page_count) or [1]
+                return document.page_color(page)
+            except PdfError, ValueError:
+                return None
         if image.startswith('data:'):
             image_data = inline_image_data(image)
         elif not validators.url(image):
@@ -1141,7 +1181,7 @@ class ScreenAdminController(ScreenAdminRenderer):
             if response.status_code != 200:
                 return None
             image_data = response.content
-        return image_background_color(image_data) if image_data else None
+        return color_behind_image(image_data) if image_data else None
 
     @post(
         path='/screen-image-color/{event_uniq_id:str}',
@@ -1164,7 +1204,75 @@ class ScreenAdminController(ScreenAdminRenderer):
         image = form_data.get('background_image_upload') or form_data.get(
             'background_image', ''
         )
-        return await asyncio.to_thread(self._image_background_color, image) or ''
+        return (
+            await asyncio.to_thread(
+                self._image_background_color, image, form_data.get('pdf_pages')
+            )
+            or ''
+        )
+
+    @post(
+        path='/screen-pdf-preview/{event_uniq_id:str}',
+        name='admin-screen-pdf-preview',
+        guards=[ActionGuard(AuthAction.MANAGE_SCREENS)],
+        status_code=HTTP_200_OK,
+    )
+    async def htmx_admin_screen_pdf_preview(
+        self,
+        request: HTMXRequest,
+        data: Annotated[
+            dict[str, str | list[str]],
+            Body(media_type=RequestEncodingType.URL_ENCODED),
+        ],
+    ) -> dict[str, Any]:
+        """What the form of the image screens shows of the PDF document it
+        holds: the first pages shown, as data: URIs with the colours they are
+        laid on, and its number of pages, or the error of a document that
+        cannot be shown."""
+        form_data = WebContext.flatten_list_data(data)
+        locale = get_locale()
+
+        def cells(field: str) -> int:
+            value = form_data.get(field, '')
+            number = int(value) if value.isdecimal() else 1
+            return min(max(number, 1), SlideshowSettings.MAX_CELLS)
+
+        rows, columns = cells('slideshow_rows'), cells('slideshow_columns')
+        largest_side = max(MIN_PREVIEW_PAGE_SIDE, PREVIEW_SIDE // max(rows, columns))
+
+        def preview() -> dict[str, Any]:
+            with locale_set_to(locale):
+                try:
+                    document = uploaded_pdf(
+                        form_data.get('background_image_upload', '')
+                    )
+                    count = document.page_count
+                    try:
+                        pages = shown_pages(form_data.get('pdf_pages'), count)
+                    except ValueError:
+                        pages = [1]
+                    images = [
+                        {
+                            'url': 'data:image/jpeg;base64,'
+                            + base64.b64encode(
+                                document.page_image(page, largest_side)
+                            ).decode(),
+                            'color': document.page_color(page),
+                        }
+                        for page in pages[: rows * columns]
+                    ]
+                except PdfError as error:
+                    return {'error': str(error)}
+                return {
+                    'images': images,
+                    'pages': ngettext(
+                        'The document has {count} page.',
+                        'The document has {count} pages.',
+                        count,
+                    ).format(count=count),
+                }
+
+        return await asyncio.to_thread(preview)
 
     # The form of the slideshow screens shows the images of the slideshows to those
     # who choose among them, whether they manage them or not.
@@ -1596,7 +1704,12 @@ class ScreenAdminController(ScreenAdminRenderer):
         if isinstance(screen_type, ImageScreenType):
             if 'background_image' in data:
                 image = (data.get('background_image') or '').strip()
-                if image.startswith('data:'):
+                if is_uploaded_pdf(image):
+                    try:
+                        uploaded_pdf(image)
+                    except PdfError:
+                        errors['background_image'] = 'invalid document'
+                elif image.startswith('data:'):
                     if len(
                         image
                     ) > MAX_UPLOADED_IMAGE_CHARS or not uploaded_image_is_an_image(
@@ -1606,15 +1719,19 @@ class ScreenAdminController(ScreenAdminRenderer):
                 elif image and not validators.url(image):
                     errors['background_image'] = 'invalid URL'
                 values['background_image'] = image
-            if 'background_blurred' in data:
-                values['background_blurred'] = WebContext.form_data_to_bool(
-                    data, 'background_blurred'
-                )
-            if 'background_color' in data:
-                color = (data.get('background_color') or '').strip()
-                if color and not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
-                    errors['background_color'] = 'invalid colour'
-                values['background_color'] = color or None
+            if 'pdf_pages' in data:
+                values['pdf_pages'] = WebContext.form_data_to_str(data, 'pdf_pages')
+                try:
+                    parse_pages(values['pdf_pages'])
+                except ValueError:
+                    errors['pdf_pages'] = 'invalid pages'
+            values |= {
+                field: value
+                for field, value in SlideshowScreenType.read_settings(
+                    dict(data), errors
+                ).items()
+                if field in data and field in IMAGE_SETTINGS_FIELDS
+            }
         if isinstance(screen_type, SlideshowScreenType):
             values |= {
                 field: value
@@ -1687,9 +1804,7 @@ class ScreenAdminController(ScreenAdminRenderer):
             match field:
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
-                case (
-                    'background_blurred' | 'players_show_unpaired' | 'slideshow_random'
-                ):
+                case 'players_show_unpaired' | 'slideshow_random':
                     form_values[field] = bool(value)
                 case (
                     'players_player_format'
@@ -1714,7 +1829,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                     form_values['message_text_checkbox'] = bool(value)
                 case 'message_text':
                     form_values[field] = value or ''
-                case 'background_color':
+                case 'background_color' | 'pdf_pages':
                     form_values[field] = value or ''
                 case 'background_image':
                     if value and value.startswith('data:'):

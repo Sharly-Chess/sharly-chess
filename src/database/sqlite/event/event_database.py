@@ -3279,9 +3279,7 @@ class EventDatabase(MigrationDatabase):
             championship_category_id=row['championship_category_id'],
             background_image=row['background_image'],
             background_color=row['background_color'],
-            background_blurred=cls.load_bool_from_database_field(
-                row['background_blurred']
-            ),
+            pdf_pages=row['pdf_pages'],
             slideshow_id=row['slideshow_id'],
             slideshow_delay=row['slideshow_delay'],
             slideshow_random=cls.load_bool_from_database_field(row['slideshow_random']),
@@ -3393,7 +3391,7 @@ class EventDatabase(MigrationDatabase):
             'championship_category_id',
             'background_image',
             'background_color',
-            'background_blurred',
+            'pdf_pages',
             'slideshow_id',
             'slideshow_delay',
             'slideshow_random',
@@ -3469,9 +3467,7 @@ class EventDatabase(MigrationDatabase):
             stored_screen.background_color
             if stored_screen.type in ('image', 'slideshow')
             else None,
-            stored_screen.background_blurred
-            if stored_screen.type == 'image'
-            else False,
+            stored_screen.pdf_pages if stored_screen.type == 'image' else None,
             stored_screen.slideshow_id if stored_screen.type == 'slideshow' else None,
             stored_screen.slideshow_delay,
             stored_screen.slideshow_random,

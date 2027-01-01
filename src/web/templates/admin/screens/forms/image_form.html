@@ -1,4 +1,4 @@
-{{ components.section_heading(_('Content')) }}
+{{ components.section_heading(_('Content (image or PDF document)')) }}
 <div class="row gy-2 gx-3">
     {# The banner the scripts below show their errors in; its cross hides it
        rather than removing it, another file having its own error to show. #}
@@ -14,19 +14,19 @@
         {% set _uploaded = data.get('background_image_upload') %}
         {{ admin_macros.text_input(
             name='background_image',
-            label=_('Background image URL:'),
+            label=_('URL:'),
             placeholder=_('E.g.: https://my.club.us/tournament.jpg'),
             tooltip_text=_('The URL of the image to display.'),
             data=data, errors={} if _uploaded else errors
         ) }}
         <label class="form-label mt-2" for="background-image-file">
-            {{ _('Or upload an image (stored with the event, max 2 MB):') }}
+            {{ _('Or upload an image or a PDF document (stored with the event, max 2 MB):') }}
         </label>
         <input
             type="file"
             class="form-control"
             id="background-image-file"
-            accept="image/*"
+            accept="image/*,application/pdf,.pdf"
         />
         <input
             type="hidden"
@@ -40,25 +40,46 @@
             class="form-text{% if not data.get('background_image_upload') %} d-none{% endif %}"
             id="background-image-uploaded"
         >
-            {{ _('The image shown was uploaded; a URL typed above replaces it.') }}
+            {{ _('The image or document shown was uploaded; a URL typed above replaces it.') }}
         </div>
         {% set _current = data.get('background_image_upload') or data.get('background_image') %}
         <div
-            class="mt-2 d-flex align-items-end gap-2{% if not _current %} d-none{% endif %}"
+            class="mt-2{% if not _current or _current.startswith('data:application/pdf') %} d-none{% endif %}"
             id="background-image-current"
         >
-            <div
-                id="background-image-preview"
-                class="screen-image-thumbnail screen-image-thumbnail-lg{% if data.get('background_blurred') == 'on' %} blurred-image-background{% endif %}"
-                {% if _current %}style="--screen-image: url('{{ _current }}');"{% endif %}
-            ></div>
             {{ components.button(
                 _('Remove the image'),
                 kind='outline-danger',
                 icon='delete',
                 size='sm',
-                attrs={'id': 'background-image-remove'}
+                attrs={'id': 'background-image-remove', 'data-remove-image': ''}
             ) }}
+        </div>
+        {# The pages of an uploaded PDF document, shown with it. #}
+        <div
+            class="mt-2{% if not (_uploaded or '').startswith('data:application/pdf') %} d-none{% endif %}"
+            id="pdf-pages-block"
+            data-url="{{ url_for('admin-screen-pdf-preview', event_uniq_id=admin_event.uniq_id) }}"
+        >
+            <div class="d-flex gap-2 align-items-end">
+                <div class="flex-grow-1">
+                    {{ admin_macros.text_input(
+                        name='pdf_pages',
+                        label=_('Pages to show:'),
+                        placeholder=_('All the pages'),
+                        tooltip_text=_('The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one. In a rotator, only the first of these pages is shown.'),
+                        data=data, errors=errors
+                    ) }}
+                </div>
+                {{ components.button(
+                    _('Remove the PDF'),
+                    kind='outline-danger',
+                    icon='delete',
+                    class='flex-shrink-0',
+                    attrs={'id': 'pdf-remove', 'data-remove-image': ''}
+                ) }}
+            </div>
+            <div class="form-text" id="pdf-page-count"></div>
         </div>
         {% if _uploaded and errors.get('background_image') %}
             {# The id the URL field gives its own error, which is not shown. #}
@@ -70,7 +91,6 @@
     (function () {
         const fileInput = document.getElementById('background-image-file');
         const hidden = document.getElementById('background-image-upload');
-        const preview = document.getElementById('background-image-preview');
         const urlInput = document.getElementsByName('background_image')[0];
         if (!fileInput) {
             return;
@@ -79,9 +99,11 @@
         const alertText = document.getElementById('background-image-alert-text');
         const MESSAGES = {
             notAnImage: {{ _(
-                'This file is not an image: choose a JPEG, PNG, GIF, WebP or SVG file.'
+                'This file is not an image or a PDF document: choose a JPEG, PNG, GIF, WebP, SVG or PDF file.'
             ) | tojson }},
             tooLarge: {{ _('The image is too large (max 2 MB).') | tojson }},
+            pdfTooLarge: {{ _('The PDF document is too large (max 2 MB).') | tojson }},
+            notAPdf: {{ _('This file is not a PDF document.') | tojson }},
         };
         // The errors of the image are shown on the modal, as the errors of
         // the fields are; no message means no banner.
@@ -97,18 +119,33 @@
         });
         const current = document.getElementById('background-image-current');
         const uploadedNote = document.getElementById('background-image-uploaded');
-        const removeButton = document.getElementById('background-image-remove');
         // The image comes from one source only, a file or a URL, the file
         // being the one the server keeps when both are given: setting one
-        // empties the other. The preview shows the image and the note says
-        // whether it was uploaded, the URL box being empty then.
-        function showImage(image) {
-            if (image) {
-                preview.style.setProperty('--screen-image', `url(${JSON.stringify(image)})`);
-            } else {
-                preview.style.removeProperty('--screen-image');
+        // empties the other. The note says whether the image was uploaded,
+        // the URL box being empty then.
+        const PDF_PREFIX = 'data:application/pdf';
+        const pdfBlock = document.getElementById('pdf-pages-block');
+        const pdfPages = pdfBlock.querySelector('[name="pdf_pages"]');
+        // The server reads the PDF documents, and gives the error of one that
+        // cannot be shown.
+        async function readPdf(document) {
+            try {
+                const response = await fetch(pdfBlock.dataset.url, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: new URLSearchParams({
+                        background_image_upload: document,
+                    }),
+                });
+                return response.ok ? await response.json() : {error: MESSAGES.notAPdf};
+            } catch (e) {
+                return {error: MESSAGES.notAPdf};
             }
-            current.classList.toggle('d-none', !image);
+        }
+        function showImage(image) {
+            const isPdf = image.startsWith(PDF_PREFIX);
+            pdfBlock.classList.toggle('d-none', !isPdf);
+            current.classList.toggle('d-none', !image || isPdf);
             uploadedNote.classList.toggle('d-none', !hidden.value);
         }
         function setUpload(image) {
@@ -117,8 +154,8 @@
             // make the same file chosen again change nothing.
             fileInput.value = '';
             showImage(image);
-            // A hidden field fires nothing of its own: the colour fields and
-            // the live update are told that the image changed.
+            // A hidden field fires nothing of its own: the colour, the
+            // preview and the live update are told that the image changed.
             hidden.dispatchEvent(new Event('change', {bubbles: true}));
         }
         if (urlInput) {
@@ -140,19 +177,23 @@
                 showImage(url);
             });
         }
-        removeButton.addEventListener('click', () => {
+        const remove = () => {
             show('');
             if (urlInput) {
                 urlInput.value = '';
             }
             setUpload('');
-        });
+        };
+        fileInput.form.querySelectorAll('[data-remove-image]').forEach(
+            (button) => button.addEventListener('click', remove)
+        );
         // The image is stored in the event and read with it on every request,
         // so a photo is brought down to what a screen can show.
         const MAX_SIDE = 1920;
         const JPEG_QUALITY = 0.85;
         const SMALL_FILE_SIZE = 500 * 1024;
         const MAX_DATA_URL_LENGTH = 2800000;
+        const MAX_PDF_SIZE = 2 * 1024 * 1024;
 
         function readAsDataURL(blob) {
             return new Promise(function (resolve, reject) {
@@ -221,9 +262,38 @@
             return shrunk.length < original.length ? shrunk : original;
         }
 
+        async function uploadPdf(file) {
+            if (file.size > MAX_PDF_SIZE) {
+                show(MESSAGES.pdfTooLarge);
+                fileInput.value = '';
+                return;
+            }
+            // The media type given by the browser depends on the computer.
+            const content = (await readAsDataURL(file)).replace(
+                /^data:[^,]*/, `${PDF_PREFIX};base64`
+            );
+            // The pages chosen were those of another document.
+            pdfPages.value = '';
+            const {error} = await readPdf(content);
+            if (error) {
+                show(error);
+                fileInput.value = '';
+                return;
+            }
+            show('');
+            if (urlInput) {
+                urlInput.value = '';
+            }
+            setUpload(content);
+        }
+
         fileInput.addEventListener('change', async function () {
             const file = fileInput.files && fileInput.files[0];
             if (!file) {
+                return;
+            }
+            if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+                await uploadPdf(file);
                 return;
             }
             // A file that is no image is not kept at all: the screen would

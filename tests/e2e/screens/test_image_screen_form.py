@@ -1,12 +1,8 @@
-"""The background fields of the form of an image screen.
-
-The background of an image screen is what its image is laid on: a colour,
-or a blurred copy of the image itself. Neither can be chosen before an
-image is given, and the colour is of no use under a blur, so the form turns
-off the fields that have nothing to describe yet.
-"""
+"""The form of an image screen: the background of the image, chosen as that of
+the slideshows, and where the image comes from."""
 
 import base64
+import re
 
 import pytest
 from playwright.sync_api import APIRequestContext, Page, expect
@@ -46,76 +42,39 @@ class TestImageScreenFormBackground:
         TestUtils.wait_for_htmx_idle(page)
         return modal
 
-    def test_the_background_fields_wait_for_an_image(self, page: Page):
-        """With no image given, there is nothing to blur and nothing to lay
-        the image on: the blur box, the colour and the colour read from the
-        image are all turned off until an image is given, and again once it
-        is taken away."""
-        modal = self._open_creation_form(page)
-        url = modal.locator('[name="background_image"]')
-        blurred = modal.locator('[name="background_blurred"]')
-        use_default = modal.locator('[name="background_color_checkbox"]')
-        color = modal.locator('[name="background_color"]')
-        from_image = modal.locator('#background-color-from-image')
-        expect(blurred).to_be_disabled()
-        expect(use_default).to_be_disabled()
-        expect(color).to_be_disabled()
-        expect(from_image).to_be_disabled()
-        url.fill(IMAGE_URL)
-        expect(blurred).to_be_enabled()
-        expect(use_default).to_be_enabled()
-        expect(from_image).to_be_enabled()
-        # The colour of the event is used until the box is unchecked.
-        expect(color).to_be_disabled()
-        use_default.uncheck()
-        expect(color).to_be_enabled()
-        url.fill('')
-        expect(blurred).to_be_disabled()
-        expect(use_default).to_be_disabled()
-        expect(color).to_be_disabled()
-        expect(from_image).to_be_disabled()
-
-    def test_a_blurred_background_makes_no_use_of_a_colour(self, page: Page):
-        """A blur carries the image itself, so no colour is chosen and none
-        is read from the image."""
+    def test_the_background_is_chosen(self, page: Page):
+        """The colour field is that of the single colour: the colour read from
+        the image takes its place, and gives it back."""
+        page.route(
+            '**/screen-image-color/**', lambda route: route.fulfill(body='#102030')
+        )
         modal = self._open_creation_form(page)
         modal.locator('[name="background_image"]').fill(IMAGE_URL)
-        use_default = modal.locator('[name="background_color_checkbox"]')
         color = modal.locator('[name="background_color"]')
-        from_image = modal.locator('#background-color-from-image')
-        use_default.uncheck()
-        expect(color).to_be_enabled()
-        blurred = modal.locator('[name="background_blurred"]')
-        blurred.check()
-        expect(use_default).to_be_disabled()
-        expect(color).to_be_disabled()
-        expect(from_image).to_be_disabled()
-        blurred.uncheck()
-        expect(use_default).to_be_enabled()
-        expect(color).to_be_enabled()
-        expect(from_image).to_be_enabled()
-
-    def test_an_uploaded_image_turns_the_background_fields_on(self, page: Page):
-        """An upload is written into a hidden field, which fires nothing of
-        its own: the fields are told about it all the same."""
-        modal = self._open_creation_form(page)
-        modal.locator('#background-image-file').set_input_files(
-            files=[
-                {
-                    'name': 'poster.png',
-                    'mimeType': 'image/png',
-                    'buffer': ONE_PIXEL_PNG,
-                }
-            ]
-        )
-        expect(modal.locator('[name="background_blurred"]')).to_be_enabled()
-        expect(modal.locator('[name="background_color_checkbox"]')).to_be_enabled()
-        expect(modal.locator('#background-color-from-image')).to_be_enabled()
+        preview = modal.locator('#background-image-preview')
+        expect(
+            modal.locator('[name="slideshow_background"][value="blur"]')
+        ).to_be_checked()
+        expect(color).to_be_hidden()
+        image = preview.locator('.slideshow-cell')
+        expect(image).to_have_attribute('data-image', IMAGE_URL)
+        expect(image).to_have_class(re.compile('blurred-image-background'))
+        modal.locator('[name="slideshow_background"][value="color"]').check(force=True)
+        expect(color).to_be_visible()
+        expect(image).not_to_have_class(re.compile('blurred-image-background'))
+        # Only a PDF document has several pages to lay out.
+        expect(modal.locator('[name="slideshow_columns"]')).to_be_hidden()
+        color.fill('#abcdef')
+        modal.locator('[name="slideshow_background"][value="images"]').check(force=True)
+        expect(color).to_be_hidden()
+        expect(color).to_have_value('#102030')
+        expect(image).to_have_css('background-color', 'rgb(16, 32, 48)')
+        modal.locator('[name="slideshow_background"][value="color"]').check(force=True)
+        expect(color).to_have_value('#abcdef')
 
     def test_a_file_that_is_no_image_is_refused(self, page: Page):
         """A file renamed with the extension of an image is handed over as an
-        image by the browser: the form says so on the modal and keeps the
-        background fields off, there being no image to describe."""
+        image by the browser: the form says so on the modal."""
         modal = self._open_creation_form(page)
         modal.locator('#background-image-file').set_input_files(
             files=[
@@ -129,10 +88,6 @@ class TestImageScreenFormBackground:
         alert = modal.locator('#background-image-alert')
         expect(alert).to_be_visible()
         expect(alert).to_contain_text('not an image')
-        expect(modal.locator('[name="background_blurred"]')).to_be_disabled()
-        expect(modal.locator('[name="background_color_checkbox"]')).to_be_disabled()
-        expect(modal.locator('[name="background_color"]')).to_be_disabled()
-        expect(modal.locator('#background-color-from-image')).to_be_disabled()
         expect(modal.locator('#background-image-preview')).to_be_hidden()
         # An image chosen afterwards leaves nothing of the error.
         modal.locator('#background-image-file').set_input_files(
@@ -145,7 +100,6 @@ class TestImageScreenFormBackground:
             ]
         )
         expect(alert).to_be_hidden()
-        expect(modal.locator('[name="background_blurred"]')).to_be_enabled()
 
     def test_the_error_is_closed_by_its_cross_and_shown_again(self, page: Page):
         """The cross of the banner hides it; the next file that is no image
@@ -165,19 +119,6 @@ class TestImageScreenFormBackground:
             expect(alert).to_be_visible()
             alert.locator('.btn-close').click()
             expect(alert).to_be_hidden()
-
-    def test_a_colour_that_cannot_be_read_is_said_under_the_field(self, page: Page):
-        """The error is shown under the colour, and goes once another image
-        is given."""
-        page.route('**/screen-image-color/**', lambda route: route.fulfill(body=''))
-        modal = self._open_creation_form(page)
-        modal.locator('[name="background_image"]').fill(IMAGE_URL)
-        error = modal.locator('.background-color-from-image-error')
-        expect(error).to_be_hidden()
-        modal.locator('#background-color-from-image').click()
-        expect(error).to_be_visible()
-        modal.locator('[name="background_image"]').fill(f'{IMAGE_URL}?other')
-        expect(error).to_be_hidden()
 
     def test_a_url_error_is_said_once_in_the_language_of_the_user(self, page: Page):
         """The URL is checked in a worker thread, which is given the
@@ -216,7 +157,6 @@ class TestImageScreenFormSource:
         expect(upload).to_have_value('')
         expect(note).to_be_hidden()
         expect(modal.locator('#background-image-preview')).to_be_visible()
-        expect(modal.locator('[name="background_blurred"]')).to_be_enabled()
 
     def test_the_image_is_removed(self, page: Page):
         modal = TestImageScreenFormBackground._open_creation_form(page)
@@ -228,7 +168,6 @@ class TestImageScreenFormSource:
         expect(modal.locator('[name="background_image"]')).to_have_value('')
         expect(modal.locator('#background-image-preview')).to_be_hidden()
         expect(modal.locator('#background-image-uploaded')).to_be_hidden()
-        expect(modal.locator('[name="background_blurred"]')).to_be_disabled()
 
     def test_the_same_file_is_uploaded_again(self, page: Page):
         """The file input forgets the file once read: choosing the same file

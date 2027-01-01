@@ -293,6 +293,27 @@ function playSlideshow(element, settings, state) {
     turn();
 }
 
+/* The number in a field being typed, which may not be one yet. */
+function slideshowNumber({value, min, max}, otherwise) {
+    return value && value >= Number(min) && value <= Number(max) ? Math.floor(value) : otherwise;
+}
+
+/* Gives the preview of `stage` the format chosen, which the browser remembers. */
+function followSlideshowFormat(stage) {
+    const format = stage.querySelector('[name="slideshow_format"]');
+    const show = () => {
+        sessionStorage.setItem('slideshow-format', format.value);
+        stage.querySelector('.slideshow-preview').style.setProperty('--slideshow-format', format.value);
+    };
+    const chosen = sessionStorage.getItem('slideshow-format');
+    if (Array.from(format.options).some((option) => option.value === chosen)) {
+        $(format).val(chosen).trigger('change.select2');
+    }
+    // The selects only tell their changes to jQuery.
+    $(format).off('.slideshow').on('change.slideshow', show);
+    show();
+}
+
 /* Plays the slideshow being edited, or the one of the screen being edited, the way
    the fields of the form say, before they are saved. */
 function previewSlideshow() {
@@ -304,11 +325,6 @@ function previewSlideshow() {
         return;
     }
     const {id, images} = JSON.parse(document.getElementById('slideshow-preview-images').dataset.slideshow);
-    // A number being typed may not be one yet.
-    const number = (field, otherwise) => {
-        const {value, min, max} = field;
-        return value && value >= Number(min) && value <= Number(max) ? Math.floor(value) : otherwise;
-    };
     slideshowPreview.countdown = stage.querySelector('.slideshow-preview-countdown > div');
     let transition = null;
     const play = () => {
@@ -327,24 +343,15 @@ function previewSlideshow() {
             images: images.map((image) => image.url),
             colors: images.map((image) => (background === 'images' && image.color) || color),
             blurred: background === 'blur',
-            delay: number(fields.slideshow_delay, 15),
+            delay: slideshowNumber(fields.slideshow_delay, 15),
             random: fields.slideshow_random.checked,
-            rows: number(fields.slideshow_rows, 1),
-            columns: number(fields.slideshow_columns, 1),
+            rows: slideshowNumber(fields.slideshow_rows, 1),
+            columns: slideshowNumber(fields.slideshow_columns, 1),
         }, slideshowPreview);
     };
-    const show = () => {
-        sessionStorage.setItem('slideshow-format', format.value);
-        stage.querySelector('.slideshow-preview').style.setProperty('--slideshow-format', format.value);
-    };
-    const chosen = sessionStorage.getItem('slideshow-format');
-    if (Array.from(format.options).some((option) => option.value === chosen)) {
-        $(format).val(chosen).trigger('change.select2');
-    }
     // The images are sent back without the fields, which are listened to once.
     // The selects only tell their changes to jQuery.
     $(form).off('.slideshow').on('input.slideshow change.slideshow', play);
-    $(format).off('.slideshow').on('change.slideshow', show);
-    show();
+    followSlideshowFormat(stage);
     play();
 }

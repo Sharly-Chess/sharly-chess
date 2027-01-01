@@ -254,7 +254,7 @@ def test_the_live_update_of_an_image_screen(
         lan,
         'update',
         screen.uniq_id,
-        background_blurred='on',
+        slideshow_background='blur',
         background_color='#123456',
         font_size=150,
     )
@@ -262,7 +262,7 @@ def test_the_live_update_of_an_image_screen(
     assert 'blurred-image-background' in screen_page(lan, screen.uniq_id)
     assert live(lan, 'save', screen.uniq_id).status_code == 204
     stored = stored_screen(screen.id)
-    assert stored.background_blurred
+    assert stored.slideshow_background == 'blur'
     assert stored.background_color == '#123456'
     assert stored.font_size is None
 
@@ -273,12 +273,12 @@ def test_the_modal_of_an_image_screen_has_a_content_section(
 ):
     screen = event.image_screen
     modal = http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text
-    content = modal.index('>Content<')
+    content = modal.index('>Content (image or PDF document)<')
     layout = modal.index('>Layout<')
     # The image is the content; the background and the alert message are
     # the layout.
     assert content < modal.index('name="background_image"') < layout
-    assert layout < modal.index('name="background_blurred"')
+    assert layout < modal.index('name="slideshow_background"')
     assert layout < modal.index('name="message_text"')
 
 

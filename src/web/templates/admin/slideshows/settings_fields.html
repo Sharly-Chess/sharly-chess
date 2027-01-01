@@ -51,57 +51,7 @@
     </div>
 {% endif %}
 {% if settings_section != 'sequence' %}
-    <fieldset class="col-12">
-        <legend class="form-label fs-6 float-none mb-3">{{ _('Background of the images:') }}</legend>
-        {{ admin_macros.radio_input(
-            'slideshow_background',
-            label_by_value={
-                'blur': _('Blur the background'),
-                'images': _('Set from the images'),
-                'color': _('A single background colour'),
-            },
-            tooltip_by_value={
-                'blur': _('Each image is laid on a blurred copy of itself.'),
-                'images': _('Each image is laid on its own colour, that of its edges.'),
-                'color': _('The colour applies to all the images.'),
-            },
-            selected=data.get('slideshow_background', ''),
-        ) }}
-        {% if errors.get('slideshow_background') %}
-            <div class="invalid-feedback d-block">{{ errors['slideshow_background'] }}</div>
-        {% endif %}
-        <div class="slideshow-screen-color mt-2">
-            {{ admin_macros.color_input(
-                name='background_color',
-                label=_('%(string)s:', string=_('Background colour')),
-                data=data, errors=errors
-            ) }}
-        </div>
-    </fieldset>
-    <script>
-        (() => {
-            // The id of the colour field is shared with the screens settings
-            // modal, which is always on the page of the screens: the fields are
-            // reached through their block.
-            const fields = document.currentScript.previousElementSibling;
-            const stage = fields.closest('.slideshow-background-stage');
-            const choices = Array.from(fields.querySelectorAll('[name="slideshow_background"]'));
-            const color = fields.querySelector('[name="background_color"]');
-            const apply = () => {
-                for (const {value, checked} of choices) {
-                    stage.classList.toggle(`slideshow-background-${value}`, checked);
-                    if (value === 'color') {
-                        // Hidden, the colour is sent all the same, and kept.
-                        fields.querySelector('.slideshow-screen-color').classList.toggle('d-none', !checked);
-                    }
-                }
-                stage.style.setProperty('--slideshow-background-color', color.value);
-            };
-            color.addEventListener('input', apply);
-            choices.forEach((choice) => choice.addEventListener('change', apply));
-            apply();
-        })();
-    </script>
+    {% include '/admin/slideshows/background_fields.html' %}
 {% endif %}
 {% if settings_section != 'look' %}
     <div class="col-12">

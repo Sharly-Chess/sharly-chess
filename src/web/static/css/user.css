@@ -1064,6 +1064,23 @@ body:has(#screen-control-panel) .alert-message {
 .image-screen {
     top: var(--timer-height, 0px);
 }
+/* The pages of a PDF document, on a strip that fills the screen with its first
+   columns and slides to the next ones (see pdf_pages.js). */
+.pdf-screen {
+    overflow: hidden;
+}
+.pdf-strip {
+    display: grid;
+    height: 100%;
+    grid-template-rows: repeat(var(--pdf-rows), minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: calc(100% / var(--pdf-columns));
+}
+/* The arrows between the pages of a PDF document, halfway up its sides. */
+.image-screen-arrow {
+    top: 50%;
+    transform: translateY(-50%);
+}
 /* The timer is centred on a line of the height of a title; there is no such
    line without a timer, whose height is then null. */
 .slideshow-screen {

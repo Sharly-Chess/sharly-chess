@@ -45,18 +45,17 @@
         const origin = 'modal-' + Math.random().toString(36).slice(2);
         const LAYOUT_FIELDS = [
             'columns', 'font_size', 'timer_id', 'background_image',
-            'background_image_upload', 'background_blurred', 'background_color',
-            'background_color_checkbox', 'message_text', 'message_text_checkbox',
+            'background_image_upload', 'background_color', 'message_text', 'message_text_checkbox',
             'players_show_unpaired', 'players_player_format', 'players_board_format',
             'players_opponent_format', 'results_limit', 'results_max_age',
             'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
             'slideshow_delay', 'slideshow_random', 'slideshow_rows', 'slideshow_columns', 'slideshow_background',
-            'slideshow_transition',
+            'slideshow_transition', 'pdf_pages',
         ];
         // The fields typed in, sent after a pause.
         const TYPED_FIELDS = [
             'message_text', 'results_limit', 'results_max_age', 'ranking_min_points',
-            'ranking_max_points', 'slideshow_delay', 'slideshow_rows', 'slideshow_columns',
+            'ranking_max_points', 'slideshow_delay', 'slideshow_rows', 'slideshow_columns', 'pdf_pages',
         ];
         // The checkboxes of the columns of the ranking screens, sent with
         // their marker.
@@ -81,7 +80,7 @@
             for (const name of [
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
                 'ranking_min_points', 'ranking_max_points', 'slideshow_delay',
-                'slideshow_rows', 'slideshow_columns', 'slideshow_transition',
+                'slideshow_rows', 'slideshow_columns', 'slideshow_transition', 'pdf_pages',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
@@ -91,12 +90,8 @@
                 values.background_image = field('background_image_upload')?.value
                     || field('background_image').value.trim();
             }
-            if (field('background_blurred')) {
-                values.background_blurred = field('background_blurred').checked ? 'on' : '';
-            }
             if (field('background_color')) {
-                values.background_color = field('background_color_checkbox')?.checked
-                    ? '' : field('background_color').value;
+                values.background_color = field('background_color').value;
             }
             if (field('players_show_unpaired')) {
                 values.players_show_unpaired = field('players_show_unpaired').checked ? 'on' : '';
@@ -190,23 +185,13 @@
                 }
                 fire(field('background_image'), 'input');
             }
-            if ('background_blurred' in values && field('background_blurred')) {
-                field('background_blurred').checked = values.background_blurred;
-                fire(field('background_blurred'), 'change');
-            }
-            if ('background_color' in values && field('background_color')) {
-                const useDefault = field('background_color_checkbox');
-                if (useDefault && useDefault.checked !== !values.background_color) {
-                    useDefault.click();
-                }
-                if (values.background_color) {
-                    field('background_color').value = values.background_color;
-                    fire(field('background_color'), 'input');
-                }
+            if (values.background_color && field('background_color')) {
+                field('background_color').value = values.background_color;
+                fire(field('background_color'), 'input');
             }
             for (const name of [
                 'results_limit', 'results_max_age', 'ranking_min_points',
-                'ranking_max_points', 'slideshow_delay', 'slideshow_rows', 'slideshow_columns',
+                'ranking_max_points', 'slideshow_delay', 'slideshow_rows', 'slideshow_columns', 'pdf_pages',
             ]) {
                 if (name in values && field(name)) {
                     field(name).value = values[name] ?? '';
@@ -263,8 +248,11 @@
             try {
                 toggle.checked = detail.active;
                 showNotes(detail.active);
+                // Tells the scripts of the fields that the values are all given.
+                form.applyingLiveUpdate = true;
                 apply(detail.values || {});
             } finally {
+                form.applyingLiveUpdate = false;
                 applying = false;
             }
         };

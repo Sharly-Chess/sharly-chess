@@ -20,7 +20,7 @@ LAYOUT_FIELDS: tuple[str, ...] = (
     'timer_id',
     'background_image',
     'background_color',
-    'background_blurred',
+    'pdf_pages',
     'slideshow_delay',
     'slideshow_random',
     'slideshow_rows',
