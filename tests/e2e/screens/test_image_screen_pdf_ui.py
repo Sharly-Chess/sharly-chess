@@ -13,6 +13,10 @@ from tests.unit.pdf_documents import data_uri, protected_pdf
 
 EVENT_ID = 'event-test-image-screen-pdf'
 PAGES = 5
+ONE_PIXEL_PNG = (
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4'
+    '2mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='
+)
 
 
 def document() -> bytes:
@@ -234,6 +238,40 @@ def test_the_pages_follow_one_another_with_a_delay(
     expect(page.locator('#slideshow-navigation')).to_have_count(0)
     for numbers in ([1, 2, 3], [4, 5], [1, 2, 3]):
         expect_pages(page, numbers)
+
+
+@pytest.mark.e2e
+def test_a_rotator_shows_all_the_pages_before_its_next_screen(
+    page: Page, api_request_context: APIRequestContext
+) -> None:
+    rules = create_screen(
+        api_request_context,
+        1,
+        2,
+        slideshow_delay='1',
+        slideshow_transition='none',
+        slideshow_columns_transition='replace',
+    )
+    poster = TestUtils.create_screen(
+        api_request_context,
+        EVENT_ID,
+        'Poster',
+        ScreenType.IMAGE,
+        {'public': True, 'background_image_upload': ONE_PIXEL_PNG},
+    )
+    rotator_id = TestUtils.create_rotator(
+        api_request_context,
+        EVENT_ID,
+        'Hall',
+        {'delay': '2'},
+        screen_ids=[rules.id, poster.id],
+    )
+    page.goto(f'/view/rotator/{EVENT_ID}/{rotator_id}')
+    # The pages start from the first ones each time the screen comes back.
+    for _turn in range(2):
+        for numbers in ([1, 2], [3, 4], [5]):
+            expect_pages(page, numbers)
+        expect(page.locator('.image-screen')).to_be_visible()
 
 
 @pytest.mark.e2e

@@ -10877,14 +10877,14 @@ msgstr "Assistant de création"
 msgid "Several columns suit portrait images on a landscape screen."
 msgstr "Plusieurs colonnes conviennent à des images en mode portrait sur un écran en mode paysage."
 
-msgid "Several columns suit portrait pages on a landscape screen. In a rotator, only one page is shown."
-msgstr "Plusieurs colonnes conviennent à des pages en mode portrait sur un écran en mode paysage. Dans un écran rotatif, une seule page est affichée."
+msgid "Several columns suit portrait pages on a landscape screen."
+msgstr "Plusieurs colonnes conviennent à des pages en mode portrait sur un écran en mode paysage."
 
 msgid "Several rows suit landscape images on a portrait screen."
 msgstr "Plusieurs lignes conviennent à des images en mode paysage sur un écran en mode portrait."
 
-msgid "Several rows suit landscape pages on a portrait screen. In a rotator, only one page is shown."
-msgstr "Plusieurs lignes conviennent à des pages en mode paysage sur un écran en mode portrait. Dans un écran rotatif, une seule page est affichée."
+msgid "Several rows suit landscape pages on a portrait screen."
+msgstr "Plusieurs lignes conviennent à des pages en mode paysage sur un écran en mode portrait."
 
 msgid "Several tournaments, one page each"
 msgstr "Plusieurs tournois, une page chacun"
@@ -12326,8 +12326,8 @@ msgstr "Le numéro du·de la dernier·e joueur·euse."
 msgid "The number of the last team to select."
 msgstr "Le numéro de la dernière équipe à sélectionner."
 
-msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one. In a rotator, only the first of these pages is shown."
-msgstr "Les numéros des pages, dans l'ordre d'affichage. Ex. : -3, 5, 8- pour les trois premières pages, la page 5 et de la page 8 à la dernière. Dans un écran rotatif, seule la première de ces pages est affichée."
+msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one."
+msgstr "Les numéros des pages, dans l'ordre d'affichage. Ex. : -3, 5, 8- pour les trois premières pages, la page 5 et de la page 8 à la dernière."
 
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
 msgstr "L'organisation à laquelle l'équipe appartient (par exemple un club, une ligue ou une école). Les affiliations peuvent être utilisées par les règles d'appariement pour éviter d'apparier des équipes liées."
@@ -13781,8 +13781,8 @@ msgstr "Désactiver"
 msgid "Two buttons on the screen show the previous and the next images."
 msgstr "Deux boutons sur l'écran affichent les images précédentes et suivantes."
 
-msgid "Two buttons on the screen show the previous and the next pages. In a rotator, only the first page is shown."
-msgstr "Deux boutons sur l'écran affichent les pages précédentes et suivantes. Dans un rotatif, seule la première page est affichée."
+msgid "Two buttons on the screen show the previous and the next pages."
+msgstr "Deux boutons sur l'écran affichent les pages précédentes et suivantes."
 
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr "Deux nulles ne peuvent pas valoir plus qu'une victoire et une défaite."
@@ -14602,8 +14602,8 @@ msgstr "Balayage depuis la droite"
 msgid "With 0, the images do not change automatically."
 msgstr "Avec 0, les images ne défilent pas automatiquement."
 
-msgid "With 0, the pages do not change automatically."
-msgstr "Avec 0, les pages ne défilent pas automatiquement."
+msgid "With 0, the pages do not change automatically. A rotator turns to its next screen after the last pages or, with 0, only shows the first ones, for its own delay."
+msgstr "Avec 0, les pages ne défilent pas automatiquement. Un écran rotatif passe à l'écran suivant après les dernières pages ou, avec 0, n'affiche que les premières, pendant son propre délai."
 
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr "Avec un canal, l'arbitre décide de ce qu'affichent les appareils. Un appareil suit le canal et affiche ce que l'arbitre y met depuis l'ordinateur de l'arbitre : un écran, un écran rotatif ou un menu. Autant d'appareils que voulu peuvent suivre le même canal."

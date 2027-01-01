@@ -145,6 +145,11 @@ class PageSequence extends SlideshowSequence {
         return this.images.slice(first, first + count);
     }
 
+    /* Whether `shown` are the last pages. */
+    isEnd(shown, count, step) {
+        return shown.length > 0 && this.first(shown, count, step) >= this.last(count, step);
+    }
+
     /* The pages that do not load are not skipped, but waited for. */
     next() {
         return null;
@@ -355,13 +360,18 @@ function startSlideshow(element) {
             playSlideshow(element, settings, slideshowScreen);
         };
     });
+    if (settings.restart) {
+        stopSlideshow(slideshowScreen);
+    }
     playSlideshow(element, settings, slideshowScreen);
 }
 
 /* Shows a slideshow in `element`, or carries on with it when it is the one `state`
-   is at. Without a delay, the images only change when asked to. */
+   is at. Without a delay, the images only change when asked to. The pages shown
+   `once` do not start again after the last ones: the rotator is told to turn to its
+   next screen. */
 function playSlideshow(element, settings, state) {
-    const {id, images, delay, random, rows, columns, transition, columnsTransition, paged} = settings;
+    const {id, images, delay, random, rows, columns, transition, columnsTransition, paged, once} = settings;
     const run = ++state.run;
     clearTimeout(state.timeout);
     if (state.id === id && state.sequence) {
@@ -393,6 +403,17 @@ function playSlideshow(element, settings, state) {
     // All the images are to be shown at once, but some did not load.
     const incomplete = () => images.length <= count && state.shown.length < images.length;
     const turn = async () => {
+        if (once && delay && !state.step
+                && state.sequence.isEnd(state.shown.map(({url}) => url), count, step)) {
+            state.timeout = setTimeout(() => {
+                if (running()) {
+                    htmx.trigger(document.body, 'slideshow-pages-shown');
+                    // Asked for again as long as the next screen does not come.
+                    state.timeout = setTimeout(turn, SLIDESHOW_RETRY_DELAY);
+                }
+            }, Math.max(0, state.shownAt + delay * 1000 - performance.now()));
+            return;
+        }
         const backwards = state.step < 0;
         const next = await loadNextSlideshowImages(
             state, count, step, state.shown, backwards,

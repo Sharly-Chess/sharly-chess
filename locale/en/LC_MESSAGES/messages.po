@@ -10875,13 +10875,13 @@ msgstr ""
 msgid "Several columns suit portrait images on a landscape screen."
 msgstr ""
 
-msgid "Several columns suit portrait pages on a landscape screen. In a rotator, only one page is shown."
+msgid "Several columns suit portrait pages on a landscape screen."
 msgstr ""
 
 msgid "Several rows suit landscape images on a portrait screen."
 msgstr ""
 
-msgid "Several rows suit landscape pages on a portrait screen. In a rotator, only one page is shown."
+msgid "Several rows suit landscape pages on a portrait screen."
 msgstr ""
 
 msgid "Several tournaments, one page each"
@@ -12324,7 +12324,7 @@ msgstr ""
 msgid "The number of the last team to select."
 msgstr ""
 
-msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one. In a rotator, only the first of these pages is shown."
+msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one."
 msgstr ""
 
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
@@ -13779,7 +13779,7 @@ msgstr ""
 msgid "Two buttons on the screen show the previous and the next images."
 msgstr ""
 
-msgid "Two buttons on the screen show the previous and the next pages. In a rotator, only the first page is shown."
+msgid "Two buttons on the screen show the previous and the next pages."
 msgstr ""
 
 msgid "Two draws cannot be worth more than a win and a loss."
@@ -14600,7 +14600,7 @@ msgstr ""
 msgid "With 0, the images do not change automatically."
 msgstr ""
 
-msgid "With 0, the pages do not change automatically."
+msgid "With 0, the pages do not change automatically. A rotator turns to its next screen after the last pages or, with 0, only shows the first ones, for its own delay."
 msgstr ""
 
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."

@@ -2,6 +2,7 @@ import weakref
 from collections.abc import Collection
 from datetime import datetime
 from functools import cached_property
+from math import ceil
 from typing import TYPE_CHECKING
 from _weakref import ReferenceType
 
@@ -464,6 +465,23 @@ class Screen:
             )
         except PdfError, ValueError:
             return []
+
+    @property
+    def pdf_duration(self) -> int:
+        """The seconds that an image screen takes to show all the pages of its
+        document, 0 when they do not follow one another."""
+        if not (count := len(self.pdf_pages)):
+            return 0
+        settings = self.slideshow_settings
+        places = settings.rows * settings.columns
+        if count <= places:
+            return 0
+        shifting = (
+            settings.columns > 1
+            and settings.columns_transition == SlideshowColumnsTransition.SHIFT
+        )
+        step = settings.rows if shifting else places
+        return settings.delay * (ceil((count - places) / step) + 1)
 
     def pdf_page_color(self, page: int) -> str:
         """The colour that a page of the document of an image screen is laid on

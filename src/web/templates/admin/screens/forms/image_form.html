@@ -69,7 +69,7 @@
                         name='pdf_pages',
                         label=_('Pages to show:'),
                         placeholder=_('All the pages'),
-                        tooltip_text=_('The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one. In a rotator, only the first of these pages is shown.'),
+                        tooltip_text=_('The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one.'),
                         data=data, errors=errors
                     ) }}
                 </div>
@@ -100,7 +100,7 @@
             {{ admin_macros.switch_input(
                 name='slideshow_navigation',
                 placeholder=_('Navigation buttons'),
-                tooltip_text=_('Two buttons on the screen show the previous and the next pages. In a rotator, only the first page is shown.'),
+                tooltip_text=_('Two buttons on the screen show the previous and the next pages.'),
                 data=data, errors=errors
             ) }}
         </div>

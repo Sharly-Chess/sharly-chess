@@ -230,20 +230,62 @@ def test_the_background_of_the_pages(api: ApiClient, http: TestClient) -> None:
         stop_live_layout(PUBLIC_EVENT_ID, live_key('screen', screen.uniq_id))
 
 
-def test_a_rotator_only_shows_the_first_page(
-    api: ApiClient, http: TestClient, lan: TestClient
+@pytest.mark.parametrize(
+    ('rows', 'columns', 'change', 'delay', 'duration'),
+    [
+        (1, 1, 'shift', 5, 20),
+        (1, 2, 'shift', 5, 15),
+        (1, 2, 'replace', 5, 10),
+        (3, 1, 'shift', 5, 10),
+        (1, 3, 'replace', 5, 10),
+        # Nothing follows: the delay of the rotator.
+        (2, 2, 'shift', 5, 0),
+        (1, 2, 'shift', 0, 0),
+    ],
+)
+def test_a_rotator_shows_all_the_pages(
+    api: ApiClient,
+    lan: TestClient,
+    rows: int,
+    columns: int,
+    change: str,
+    delay: int,
+    duration: int,
 ) -> None:
-    screen = create_screen(api, public=False, pages='2-4', slideshow_columns='2')
-    (url, *_others), _arrows = shown(http, screen)
-    assert_reaches(lan, url, False)
+    create_screen(
+        api,
+        slideshow_rows=str(rows),
+        slideshow_columns=str(columns),
+        slideshow_columns_transition=change,
+        slideshow_delay=str(delay),
+    )
+    screen = the_screen()
+    assert screen.pdf_duration == duration
     rotator_id = TestUtils.create_rotator(
-        api, PUBLIC_EVENT_ID, 'Hall', screen_ids=[screen.id]
+        api, PUBLIC_EVENT_ID, 'Hall', {'delay': '7'}, screen_ids=[screen.id]
     )
     EVENT.load()
-    settings = settings_at(lan, f'/view/rotator/{PUBLIC_EVENT_ID}/{rotator_id}/0')
-    assert numbers(settings['images']) == [2]
-    assert (settings['columns'], settings['arrows']) == (1, False)
-    # A public rotator shows a private screen, its page included.
+    url = f'/view/rotator/{PUBLIC_EVENT_ID}/{rotator_id}/0'
+    settings = settings_at(lan, url)
+    assert numbers(settings['images']) == [1, 2, 3, 4]
+    assert (settings['rows'], settings['columns']) == (rows, columns)
+    assert settings['once'] and settings['restart']
+    # The refreshes leave the pages where they are.
+    redrawn = lan.get(url, headers={'X-Sharly-Chess-Redraw': 'true'}).text
+    assert '&#34;restart&#34;: false' in redrawn
+    page = lan.get(url).text
+    assert 'slideshow-pages-shown[' in page
+    assert f'every {2 * duration + 7}s[' in page
+
+
+def test_a_public_rotator_shows_the_pages_of_a_private_screen(
+    api: ApiClient, http: TestClient, lan: TestClient
+) -> None:
+    screen = create_screen(api, public=False, pages='2-4')
+    (url, *_others), _arrows = shown(http, screen)
+    assert_reaches(lan, url, False)
+    TestUtils.create_rotator(api, PUBLIC_EVENT_ID, 'Hall', screen_ids=[screen.id])
+    EVENT.load()
     assert_reaches(lan, url, True)
 
 

@@ -1,13 +1,12 @@
 {#- An image, or the pages of a PDF document, shown as the images of a slideshow:
-    a rotator has its own pace and only shows the first page. -#}
+    a rotator turns to its next screen once they have all been shown, or after
+    its own delay when they do not follow one another. -#}
+{% set in_rotator = is_rotator and not request.query_params.get('preview') %}
 {% set blurred = data.settings.background.value == 'blur' %}
 {% if data.pdf_document %}
-    {% set pages = data.pdf_pages[:1] if is_rotator else data.pdf_pages %}
-    {% set rows = 1 if is_rotator else data.settings.rows %}
-    {% set columns = 1 if is_rotator else data.settings.columns %}
     {% set images = [] %}
     {% set colors = [] %}
-    {% for page in pages %}
+    {% for page in data.pdf_pages %}
         {% do images.append(
             url_for('user-pdf-page', event_uniq_id=user_event.uniq_id, screen_uniq_id=screen.uniq_id, page=page)
             ~ '?v=' ~ data.pdf_document.version
@@ -15,17 +14,19 @@
         {% do colors.append(data.pdf_page_color(page)) %}
     {% endfor %}
     {% if images %}
-        {% set has_buttons = screen.slideshow_navigation and images|length > rows * columns and not request.query_params.get('preview') %}
+        {% set has_buttons = screen.slideshow_navigation and images|length > data.settings.rows * data.settings.columns and not request.query_params.get('preview') %}
         {% with player={
             'id': 'pdf ' ~ screen.uniq_id ~ ' ' ~ data.pdf_document.version,
             'paged': true,
+            'once': in_rotator,
+            'restart': in_rotator and not request.headers.get('X-Sharly-Chess-Redraw'),
             'images': images,
             'colors': colors,
             'blurred': blurred,
             'delay': data.settings.delay,
             'random': false,
-            'rows': rows,
-            'columns': columns,
+            'rows': data.settings.rows,
+            'columns': data.settings.columns,
             'transition': data.settings.transition.value,
             'columnsTransition': data.settings.columns_transition.value,
         }, player_color=screen.background_color,

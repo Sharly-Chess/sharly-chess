@@ -110,7 +110,11 @@ class Rotator:
 
     def delay_for(self, screen: Screen) -> int:
         """How long *screen* is shown: the pace of its multi-screen when it
-        sets one, otherwise the rotator's delay."""
+        sets one, otherwise the rotator's delay. An image screen whose pages
+        follow one another tells when it has shown them all: this is how long
+        it is given to do so, slow networks included."""
+        if duration := screen.pdf_duration:
+            return 2 * duration + self.delay
         if screen.family is not None and screen.family.page_delay:
             return screen.family.page_delay
         return self.delay
