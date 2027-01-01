@@ -230,10 +230,14 @@ def test_the_buttons_of_the_preview_change_its_images(page: Page, random: bool):
         return [images.index(image) for image in cells]
 
     def click(button: Locator) -> list[int]:
-        layer.evaluate("(layer) => layer.classList.add('left')")
+        before = shown()
         button.click()
-        expect(layer).not_to_have_class(re.compile('left'))
-        return shown()
+        # The same images are drawn again before the other ones are loaded.
+        for _attempt in range(100):
+            if (after := shown()) != before:
+                return after
+            page.wait_for_timeout(100)
+        raise AssertionError(f'The images {before} did not change')
 
     pages = [shown()]
     # Without a delay, nothing changes by itself and no time is left.
