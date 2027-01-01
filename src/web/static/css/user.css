@@ -1079,13 +1079,14 @@ body:has(#screen-control-panel) .alert-message {
 .slideshow-screen {
     overflow: hidden;
 }
-/* The images shown at a time. Each layer hides the one it takes the place
-   of. */
+/* The images shown at a time, which fill the columns one after the other, from
+   top to bottom. Each layer hides the one it takes the place of. */
 .slideshow-layer {
     position: absolute;
     inset: 0;
     display: grid;
     grid-template: repeat(var(--slideshow-rows), minmax(0, 1fr)) / repeat(var(--slideshow-columns), minmax(0, 1fr));
+    grid-auto-flow: column;
     background-color: inherit;
 }
 .slideshow-cell {

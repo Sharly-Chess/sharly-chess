@@ -184,6 +184,21 @@ def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
             expect(layer).to_have_css(
                 f'grid-template-{tracks}', re.compile(rf'^\S+( \S+){{{count - 1}}}$')
             )
+    # The images fill the columns one after the other, from top to bottom.
+    page.fill('[name="slideshow_rows"]', '2')
+    page.fill('[name="slideshow_columns"]', '4')
+    expect(layer).to_have_css('grid-template-rows', re.compile(r'^\S+ \S+$'))
+    places = layer.evaluate("""(layer) => {
+        const grid = layer.getBoundingClientRect();
+        return Array.from(layer.children, (cell) => {
+            const {left, top, width, height} = cell.getBoundingClientRect();
+            return [
+                Math.round((top - grid.top) / height),
+                Math.round((left - grid.left) / width),
+            ];
+        });
+    }""")
+    assert places == [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]]
     # Without a slideshow, there is nothing to preview.
     page.evaluate("$('#modal-form [name=slideshow_id]').val('').trigger('change')")
     expect(preview).to_be_hidden()
