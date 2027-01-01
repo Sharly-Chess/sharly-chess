@@ -21,6 +21,8 @@ from data.criteria.player_filter_options import (
     CommentsFilterOption,
     MinAgeCategoryOption,
     MaxAgeCategoryOption,
+    MinPointsOption,
+    CountedUnplayedPointsOption,
 )
 from data.player_categories import NoCategory, PlayerCategory
 from utils import Utils
@@ -184,6 +186,68 @@ class AgePlayerFilter(PlayerFilter):
                     'The maximum category must be at most equal to the minimum category.'
                 ),
                 self._get_option(MaxAgeCategoryOption),
+            )
+
+
+class PointsPlayerFilter(PlayerFilter):
+    @staticmethod
+    def static_id() -> str:
+        return 'POINTS'
+
+    @staticmethod
+    def static_name() -> str:
+        return _('Points')
+
+    @staticmethod
+    def available_options() -> list[type[PlayerFilterOption]]:
+        return [MinPointsOption, CountedUnplayedPointsOption]
+
+    @cached_property
+    def is_player_included_function(self) -> Callable[[TournamentPlayer], bool]:
+        min_points = self._get_option(MinPointsOption).value
+        assert min_points is not None
+        counted = self._get_option(CountedUnplayedPointsOption)
+        counted_results = counted.counted_results
+        counts_adjustments = counted.counts_adjustments
+
+        def points(player: TournamentPlayer) -> float:
+            last_round = player.tournament.max_ranking_round
+            value = sum(
+                pairing.result.points(player.point_values)
+                for round_, pairing in player.pairings.items()
+                if round_ <= last_round
+                and (pairing.played or pairing.result in counted_results)
+            )
+            if counts_adjustments:
+                value += player.tournament.point_adjustments.player_total(
+                    player.id, last_round
+                )
+                value = max(0.0, value)
+            return value
+
+        return lambda player: points(player) >= min_points
+
+    def full_name(self, tournament: Tournament) -> str:
+        min_points = self._get_option(MinPointsOption).value
+        full_name = f'{self.name} ≥ {Utils.points_str(min_points)}'
+        counted = self._get_option(CountedUnplayedPointsOption)
+        if counted.value:
+            names_by_key = counted.names_by_key()
+            full_name += ' ' + _('(including: {values})').format(
+                values=', '.join(
+                    names_by_key[key] for key in names_by_key if key in counted.value
+                )
+            )
+        else:
+            full_name += ' ' + _('(played games only)')
+        return full_name
+
+    def validate_options(self) -> None:
+        super().validate_options()
+        if self._get_option(MinPointsOption).value is None:
+            raise OptionError(
+                _('A minimum number of points must be defined.'),
+                self._get_option(MinPointsOption),
             )
 
 
