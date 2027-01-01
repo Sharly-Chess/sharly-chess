@@ -6,7 +6,7 @@
 {% set libraries = [] %}
 {% if client.can_manage_application_settings %}
     {% do libraries.append(
-        ('place_card_templates', _('Templates'), 'bi-person-vcard', url_for('place-card-templates'))
+        ('place_card_templates', _('Templates and certificates'), 'bi-person-vcard', url_for('place-card-templates'))
     ) %}
 {% endif %}
 {% if client.can_manage_slideshows %}

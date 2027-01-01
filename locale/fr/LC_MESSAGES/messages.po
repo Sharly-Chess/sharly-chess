@@ -11721,6 +11721,9 @@ msgstr "Modèle :"
 msgid "Templates"
 msgstr "Modèles"
 
+msgid "Templates and certificates"
+msgstr "Modèles et diplômes"
+
 msgid "Text"
 msgstr "Texte"
 
