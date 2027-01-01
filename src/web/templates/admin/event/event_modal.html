@@ -268,11 +268,26 @@
                                 {% set _ = category_names.append(name) %}
                             {% endfor %}
                         {% endfor %}
-                        <span class="collapse-button-summary">
+                        <span id="age-categories-summary" class="collapse-button-summary">
                             {{ category_names|join(', ') if category_names else sharly_chess_config.default_player_category_set.name }}
                         </span>
                     </h4>
                 </button>
+                <script>
+                    (function () {
+                        const $summary = $('#age-categories-summary');
+                        $summary.closest('form').on('change', '#age-categories', function () {
+                            const names = $(this).find('option:selected').map(function () {
+                                return $(this).text().trim();
+                            }).get();
+                            $summary.text(
+                                names.length
+                                    ? names.join(', ')
+                                    : {{ sharly_chess_config.default_player_category_set.name|tojson }}
+                            );
+                        });
+                    })();
+                </script>
                 <div id="categories-section" class="{% if not force_categories_open %}collapse{% endif %}">
                     {% include 'event_age_categories_form.html' %}
                     <div class="row gy-2 gx-3 mt-2">

@@ -23,6 +23,8 @@
 - Exporting an event is reserved to those who manage the events (5.3.8)
 - An event exported without its connection data no longer holds the passwords of the accounts nor those of the rating periods, and nothing left out of the file can be read in it any more (5.3.8)
 - The event form can be saved again by an account that may update the event but not rename it, such as a chief arbiter: it failed with an internal error, the event being looked for under an address made from its name (5.3.8)
+- The U6 age category can be chosen for an event, and in the minimum and maximum age categories of the championship filters (5.3.10)
+- The heading of the age categories section of the event form shows the categories as they are chosen, where it kept those the form was opened with (5.3.10)
 
 ## Tournaments
 
