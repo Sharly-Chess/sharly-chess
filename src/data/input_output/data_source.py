@@ -88,11 +88,13 @@ class PlayerComparator:
         player: Player,
         match_stored_player: StoredPlayer | None = None,
         not_found: bool = False,
+        warnings: dict[str, str] | None = None,
     ):
         self.target_player = player
         self.period = self._recorded_period(player)
         self.player = self._player_in_period(player, self.period)
         self.not_found = not_found
+        self.warnings = warnings or {}
         self.match_player: Player | None = None
         if match_stored_player:
             match_stored_player.id = 0
@@ -308,6 +310,13 @@ class DataSource(IdentifiableEntity, ABC):
         should therefore be found in it."""
         return False
 
+    def player_warnings(
+        self, player: Player, match_stored_player: StoredPlayer | None
+    ) -> dict[str, str]:
+        """What is wrong with the player that the data source does not
+        correct, by the id of the updater field concerned."""
+        return {}
+
     async def get_player_comparators(
         self,
         players: list[Player],
@@ -337,6 +346,7 @@ class DataSource(IdentifiableEntity, ABC):
                 player,
                 match_player,
                 match_player is None and self.expects_match(player.stored_player),
+                warnings=self.player_warnings(player, match_player),
             )
             if not diff_only or player_comparator.diff_field_ids:
                 player_comparators.append(player_comparator)

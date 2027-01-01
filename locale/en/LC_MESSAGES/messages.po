@@ -431,10 +431,17 @@ msgid "(by default)"
 msgstr ""
 
 #, python-brace-format
+msgid "(including: {values})"
+msgstr ""
+
+#, python-brace-format
 msgid "(inheritance: {inheritance})"
 msgstr ""
 
 msgid "(inherited)"
+msgstr ""
+
+msgid "(played games only)"
 msgstr ""
 
 #, python-format
@@ -730,6 +737,9 @@ msgstr ""
 msgid "A minimum and a maximum rating are expected."
 msgstr ""
 
+msgid "A minimum number of points must be defined."
+msgstr ""
+
 msgid "A new channel"
 msgstr ""
 
@@ -787,6 +797,9 @@ msgid "A positive float is expected."
 msgstr ""
 
 msgid "A positive integer is expected."
+msgstr ""
+
+msgid "A positive number is expected."
 msgstr ""
 
 msgid "A positive number of groups is expected."
@@ -1367,6 +1380,9 @@ msgid "Already entered"
 msgstr ""
 
 msgid "Already in the timer"
+msgstr ""
+
+msgid "Also count"
 msgstr ""
 
 #, python-format
@@ -2157,6 +2173,12 @@ msgid "By average performance"
 msgstr ""
 
 msgid "By best single-round performance"
+msgstr ""
+
+msgid "By board"
+msgstr ""
+
+msgid "By default, only the points scored over the board count. Choose the other points to count as well."
 msgstr ""
 
 msgid "By default, other devices can only interact with public screens. This tab allows you to configure this behavior."
@@ -2982,6 +3004,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Could not connect to data source [{data_source}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Could not connect to data source [{data_source}]: the players are compared with [{fallback}]."
 msgstr ""
 
 msgid "Count"
@@ -4805,6 +4831,9 @@ msgid "Filter out players with a greater rating."
 msgstr ""
 
 msgid "Filter out players with a lower rating."
+msgstr ""
+
+msgid "Filter out players with fewer points."
 msgstr ""
 
 msgid "Final"
@@ -6672,6 +6701,9 @@ msgid "Minimum number of points (included):"
 msgstr ""
 
 msgid "Minimum participation:"
+msgstr ""
+
+msgid "Minimum points"
 msgstr ""
 
 msgid "Minimum rating"
@@ -8625,6 +8657,9 @@ msgid "Played"
 msgstr ""
 
 msgid "Played games"
+msgstr ""
+
+msgid "Played games only"
 msgstr ""
 
 msgid "Player"
