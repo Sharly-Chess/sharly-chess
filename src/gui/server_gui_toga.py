@@ -1428,18 +1428,13 @@ class SharlyChessServerToga(toga.App):
     def _show_host_name(self, url: str) -> None:
         assert self.host_name_row is not None
         self.host_name_row.clear()
-        link_button = self.make_link_button(url)
-        link_button.style.update(font_weight='bold')
         self.host_name_row.add(
             toga.Box(
-                style=Pack(direction=ROW, align_items='center', gap=5),
+                style=Pack(direction=ROW, align_items='center', gap=5, margin_top=5),
                 children=[
-                    link_button,
-                    toga.Button(
-                        _('Change'),
-                        on_press=self._edit_host_name,
-                        style=Pack(margin_top=5),
-                    ),
+                    toga.Label(url, style=Pack(font_weight='bold')),
+                    toga.Button(_('Change'), on_press=self._edit_host_name),
+                    *self._address_buttons(url),
                 ],
             )
         )
@@ -1993,9 +1988,9 @@ class SharlyChessServerToga(toga.App):
         button.on_press = lambda widget, **kwargs: webbrowser.open(url)
         return button
 
-    def _network_row(self, iface: dict[str, str], url: str) -> toga.Box:
-        """The name of the network of *iface* and *url*, with buttons to copy
-        and to open *url*."""
+    @staticmethod
+    def _address_buttons(url: str) -> list[toga.Widget]:
+        """The buttons to copy and to open *url*."""
         copy_button = toga.Button(_('Copy'))
 
         def copy(widget: Any, **kwargs: Any) -> None:
@@ -2006,15 +2001,22 @@ class SharlyChessServerToga(toga.App):
             )
 
         copy_button.on_press = copy
+        return [
+            copy_button,
+            toga.Button(
+                _('Open'), on_press=lambda widget, **kwargs: webbrowser.open(url)
+            ),
+        ]
+
+    def _network_row(self, iface: dict[str, str], url: str) -> toga.Box:
+        """The name of the network of *iface* and *url*, with buttons to copy
+        and to open *url*."""
         return toga.Box(
             style=Pack(direction=ROW, align_items='center', gap=5, margin_top=5),
             children=[
                 toga.Label(network_label(iface), style=Pack(flex=1)),
                 toga.Label(url, style=Pack(font_weight='bold')),
-                copy_button,
-                toga.Button(
-                    _('Open'), on_press=lambda widget, **kwargs: webbrowser.open(url)
-                ),
+                *self._address_buttons(url),
             ],
         )
 
