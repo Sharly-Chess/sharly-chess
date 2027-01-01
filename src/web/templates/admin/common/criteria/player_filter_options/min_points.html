@@ -1,0 +1,9 @@
+<div class="col-12">
+    {{ admin_macros.number_input(
+        name=option.id,
+        label=_('%(string)s:', string=_('Minimum points')),
+        tooltip_text=_('Filter out players with fewer points.'),
+        min='0', step='0.5',
+        data=data, errors=errors
+    ) }}
+</div>
