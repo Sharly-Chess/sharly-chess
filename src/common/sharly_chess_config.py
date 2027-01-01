@@ -433,14 +433,14 @@ class SharlyChessConfig(metaclass=Singleton):
 
     version = SHARLY_CHESS_VERSION
 
-    en_copyright: str = '© Sharly Chess project 2013-2026'
+    en_copyright: str = '© Sharly Chess project 2013-2027'
 
     def localized_copyright(
         self,
         locale: str | None = None,
     ) -> str:
         """The localized copyright of the application."""
-        return _(f'© {self.project} 2013-2026', locale=locale)
+        return _(f'© {self.project} 2013-2027', locale=locale)
 
     @property
     def copyright(self) -> str:

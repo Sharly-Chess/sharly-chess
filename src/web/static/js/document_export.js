@@ -1109,9 +1109,15 @@
         }
         toolbar.querySelector('.document-export-title').textContent = document.title;
         // The page starts below the toolbar, whatever its notes make its height.
-        const reserveRoom = () => document.documentElement.style.setProperty(
-            '--document-export-toolbar-height', `${toolbar.offsetHeight}px`,
-        );
+        // Printing hides the toolbar: changing the page then would blank the
+        // browser's print preview when it lays the page out again.
+        const reserveRoom = () => {
+            if (toolbar.offsetHeight) {
+                document.documentElement.style.setProperty(
+                    '--document-export-toolbar-height', `${toolbar.offsetHeight}px`,
+                );
+            }
+        };
         reserveRoom();
         new ResizeObserver(reserveRoom).observe(toolbar);
         toolbar.querySelector('[data-export="print"]').addEventListener('click', () => window.print());

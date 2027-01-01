@@ -431,11 +431,18 @@ msgid "(by default)"
 msgstr "(par défaut)"
 
 #, python-brace-format
+msgid "(including: {values})"
+msgstr "(y compris : {values})"
+
+#, python-brace-format
 msgid "(inheritance: {inheritance})"
 msgstr "(héritage : {inheritance})"
 
 msgid "(inherited)"
 msgstr "(hérité)"
+
+msgid "(played games only)"
+msgstr "(parties jouées uniquement)"
 
 #, python-format
 msgid "(replace [%(object_uniq_id)s])"
@@ -730,6 +737,9 @@ msgstr "Un menu place une barre de boutons en haut d'un appareil, comme une tabl
 msgid "A minimum and a maximum rating are expected."
 msgstr "Un Elo minimum et maximum sont attendus."
 
+msgid "A minimum number of points must be defined."
+msgstr "Un nombre minimum de points doit être défini."
+
 msgid "A new channel"
 msgstr "Un nouveau canal"
 
@@ -788,6 +798,9 @@ msgstr "Un nombre décimal positif est attendu."
 
 msgid "A positive integer is expected."
 msgstr "Un entier positif est attendu."
+
+msgid "A positive number is expected."
+msgstr "Un nombre positif est attendu."
 
 msgid "A positive number of groups is expected."
 msgstr "Un nombre positif de groupes est attendu."
@@ -1365,6 +1378,9 @@ msgstr "Déjà inscrit·e"
 
 msgid "Already in the timer"
 msgstr "Déjà dans le chronomètre"
+
+msgid "Also count"
+msgstr "Compter aussi"
 
 #, python-format
 msgid "Also postpone the later hour of the same day (%(hours)s)"
@@ -2161,6 +2177,12 @@ msgstr "Par performance moyenne"
 
 msgid "By best single-round performance"
 msgstr "Par meilleure performance sur une ronde"
+
+msgid "By board"
+msgstr "Par échiquier"
+
+msgid "By default, only the points scored over the board count. Choose the other points to count as well."
+msgstr "Par défaut, seuls les points marqués sur l'échiquier sont comptés. Choisissez les autres points à compter aussi."
 
 msgid "By default, other devices can only interact with public screens. This tab allows you to configure this behavior."
 msgstr "Par défaut, les autres appareils ne peuvent qu'interagir avec les écrans publics. Cet onglet vous permet de configurer ce comportement."
@@ -2983,6 +3005,10 @@ msgstr "Impossible d'ajouter l'appariement."
 #, python-brace-format
 msgid "Could not connect to data source [{data_source}]."
 msgstr "Impossible de se connecter à la source de données [{data_source}]."
+
+#, python-brace-format
+msgid "Could not connect to data source [{data_source}]: the players are compared with [{fallback}]."
+msgstr "Impossible de se connecter à la source de données [{data_source}] : les joueur·euses sont comparé·es avec [{fallback}]."
 
 msgid "Count"
 msgstr "Nombre"
@@ -4806,6 +4832,9 @@ msgstr "Exclure les joueur·euses ayant un Elo plus élevé."
 
 msgid "Filter out players with a lower rating."
 msgstr "Exclure les joueur·euses ayant un Elo moins élevé."
+
+msgid "Filter out players with fewer points."
+msgstr "Exclure les joueur·euses ayant moins de points."
 
 msgid "Final"
 msgstr "Finale"
@@ -6673,6 +6702,9 @@ msgstr "Nombre minimum de points (inclus) :"
 
 msgid "Minimum participation:"
 msgstr "Participation minimale :"
+
+msgid "Minimum points"
+msgstr "Points minimum"
 
 msgid "Minimum rating"
 msgstr "Elo minimum"
@@ -8613,6 +8645,9 @@ msgstr "J"
 
 msgid "Played games"
 msgstr "Parties jouées"
+
+msgid "Played games only"
+msgstr "Parties jouées uniquement"
 
 msgid "Player"
 msgstr "Joueur·euse"
