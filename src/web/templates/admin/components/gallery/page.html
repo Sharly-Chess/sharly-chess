@@ -188,6 +188,11 @@
                     {{ components.segment_button('List view', icon='bi-list-ul', icon_only=true, active=true) }}
                     {{ components.segment_button('Card view', icon='bi-grid', icon_only=true) }}
                 {% endcall %}
+                {% call components.segmented('Absent player') %}
+                    {{ components.segment_radio('gallery-absent', 'zpb', 'Do not pair at round 3', 'gallery-absent-zpb', icon='bi-0-circle-fill', icon_only=true, checked=true) }}
+                    {{ components.segment_radio('gallery-absent', 'withdraw', 'Definitive withdrawal', 'gallery-absent-withdraw', icon='bi-sign-stop', icon_only=true) }}
+                    {{ components.segment_radio('gallery-absent', 'present', 'Pair at round 3', 'gallery-absent-present', icon='bi-check-circle-fill', icon_only=true) }}
+                {% endcall %}
             </div>
         </section>
 

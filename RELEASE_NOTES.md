@@ -55,6 +55,7 @@
 - The "Not in FIDE mode" badge is shown only in the title of the pairings tab, for the selected tournament, and next to the tournaments in the tournaments tab: the other tabs and the screens switcher no longer show it (5.3.3)
 - In a team Swiss, a round unpaired after absent teams were given a zero-point bye can be paired again: it still read as paired, offering the complementary pairing and an unpairing that did nothing. The byes are kept, as for the absent players of an individual tournament, and can be cancelled from the Byes list. The team pairings document no longer lists the absent teams as matches against a bye, scored as an allocated bye such as 2 – F (5.3.6)
 - The Pair button of a tournament pairs and publishes the round by default, so that the round just paired is shown on the screens at once: those who want to check the pairings before publishing them choose "Pair" in its menu, and the button keeps that choice for the event (5.3.8)
+- The action selected for each absent player or team stands out from the others in the windows shown before pairing: it is filled with the accent colour, where its background could hardly be told from theirs, above all in the dark theme (5.3.10)
 
 ## Staff
 
