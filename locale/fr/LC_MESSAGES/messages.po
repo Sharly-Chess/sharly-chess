@@ -418,7 +418,7 @@ msgstr "(par défaut)"
 
 #, python-brace-format
 msgid "(including: {values})"
-msgstr "(y compris : {values})"
+msgstr "(y compris : {values})"
 
 #, python-brace-format
 msgid "(inheritance: {inheritance})"
