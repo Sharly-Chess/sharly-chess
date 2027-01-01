@@ -36,7 +36,10 @@
     <div class="slideshow-preview mt-4" data-testid="image-preview">
         {{ components.section_heading(_('Preview')) }}
         {% include '/admin/slideshows/format_field.html' %}
-        <div id="background-image-preview" class="slideshow-preview-screen"></div>
+        {# No id: htmx gives the elements that have one the attributes they
+           arrived with once the form is swapped, which would show again the
+           preview hidden by the script below. #}
+        <div class="slideshow-preview-screen"></div>
         <div class="image-preview-empty d-none">
             {% call components.empty_state(_('Please enter an image URL or upload a file.')) %}{% endcall %}
         </div>
@@ -49,7 +52,7 @@
         const field = (name) => form.querySelector(`[name="${name}"]`);
         const choices = Array.from(stage.querySelectorAll('[name="slideshow_background"]'));
         const color = stage.querySelector('[name="background_color"]');
-        const screen = stage.querySelector('#background-image-preview');
+        const screen = stage.querySelector('.slideshow-preview-screen');
         const url = field('background_image');
         const upload = field('background_image_upload');
         const pages = field('pdf_pages');

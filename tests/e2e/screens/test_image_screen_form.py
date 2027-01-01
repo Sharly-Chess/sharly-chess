@@ -51,7 +51,7 @@ class TestImageScreenFormBackground:
         modal = self._open_creation_form(page)
         modal.locator('[name="background_image"]').fill(IMAGE_URL)
         color = modal.locator('[name="background_color"]')
-        preview = modal.locator('#background-image-preview')
+        preview = modal.locator('.slideshow-preview-screen')
         expect(
             modal.locator('[name="slideshow_background"][value="blur"]')
         ).to_be_checked()
@@ -88,7 +88,7 @@ class TestImageScreenFormBackground:
         alert = modal.locator('#background-image-alert')
         expect(alert).to_be_visible()
         expect(alert).to_contain_text('not an image')
-        expect(modal.locator('#background-image-preview')).to_be_hidden()
+        expect(modal.locator('.slideshow-preview-screen')).to_be_hidden()
         # An image chosen afterwards leaves nothing of the error.
         modal.locator('#background-image-file').set_input_files(
             files=[
@@ -156,7 +156,7 @@ class TestImageScreenFormSource:
         modal.locator('[name="background_image"]').fill(IMAGE_URL)
         expect(upload).to_have_value('')
         expect(note).to_be_hidden()
-        expect(modal.locator('#background-image-preview')).to_be_visible()
+        expect(modal.locator('.slideshow-preview-screen')).to_be_visible()
 
     def test_the_image_is_removed(self, page: Page):
         modal = TestImageScreenFormBackground._open_creation_form(page)
@@ -166,8 +166,25 @@ class TestImageScreenFormSource:
         modal.locator('#background-image-remove').click()
         expect(upload).to_have_value('')
         expect(modal.locator('[name="background_image"]')).to_have_value('')
-        expect(modal.locator('#background-image-preview')).to_be_hidden()
+        expect(modal.locator('.slideshow-preview-screen')).to_be_hidden()
         expect(modal.locator('#background-image-uploaded')).to_be_hidden()
+
+    def test_no_preview_is_left_when_saving_without_an_image(self, page: Page):
+        """The form comes back with its error, and the message in the place of
+        the preview: the frame of the preview is not shown above it."""
+        modal = TestImageScreenFormBackground._open_creation_form(page)
+        upload = modal.locator('[name="background_image_upload"]')
+        modal.locator('#background-image-file').set_input_files(files=[POSTER])
+        expect(modal.locator('.slideshow-preview-screen')).to_be_visible()
+        modal.locator('#background-image-remove').click()
+        expect(upload).to_have_value('')
+        TestUtils.submit_modal(
+            page, page.get_by_role('button', name='Create', exact=True)
+        )
+        TestUtils.wait_for_htmx_idle(page)
+        expect(modal.locator('.invalid-feedback:visible')).to_have_count(1)
+        expect(modal.locator('.image-preview-empty')).to_be_visible()
+        expect(modal.locator('.slideshow-preview-screen')).to_be_hidden()
 
     def test_the_same_file_is_uploaded_again(self, page: Page):
         """The file input forgets the file once read: choosing the same file
@@ -182,4 +199,4 @@ class TestImageScreenFormSource:
         expect(upload).to_have_value('')
         file_input.set_input_files(files=[POSTER])
         expect(upload).not_to_have_value('')
-        expect(modal.locator('#background-image-preview')).to_be_visible()
+        expect(modal.locator('.slideshow-preview-screen')).to_be_visible()

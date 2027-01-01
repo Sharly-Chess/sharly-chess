@@ -54,7 +54,7 @@ def test_a_document_is_uploaded_and_gone_through(page: Page) -> None:
     file_input = modal.locator('#background-image-file')
     alert = modal.locator('#background-image-alert')
     pages = modal.locator('[name="pdf_pages"]')
-    preview = modal.locator('#background-image-preview')
+    preview = modal.locator('.slideshow-preview-screen')
     expect(pages).to_be_hidden()
 
     for name, content, message in (
@@ -236,9 +236,9 @@ def test_a_short_document_keeps_the_grid(
     assert box['height'] == pytest.approx(size['height'] / rows, abs=1)
 
     page.goto(f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true')
-    cells = page.locator('#background-image-preview .slideshow-cell')
+    cells = page.locator('.slideshow-preview-screen .slideshow-cell')
     expect(cells).to_have_count(PAGES)
-    preview = page.locator('#background-image-preview').bounding_box()
+    preview = page.locator('.slideshow-preview-screen').bounding_box()
     box = cells.first.bounding_box()
     assert preview and box
     assert box['width'] == pytest.approx(preview['width'] / columns, abs=2)
