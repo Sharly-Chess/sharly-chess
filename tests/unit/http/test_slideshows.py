@@ -184,7 +184,7 @@ def test_each_screen_shows_the_images_its_own_way(
     assert settings['colors'] == ['#FF0000', '#E6E6E6']
     url = f'/screen-update/{PUBLIC_EVENT_ID}/{screen.id}'
     for refused in (
-        {'slideshow_delay': '0'},
+        {'slideshow_delay': '-1'},
         {'slideshow_rows': '0'},
         {'slideshow_columns': '11'},
         {'slideshow_background': 'nope'},
@@ -259,9 +259,14 @@ def test_the_live_update_shows_the_settings(
         modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
         assert re.search(r'value="zoom"\s+selected', modal)
         refused = http.post(
-            f'{url}/update', data={'slideshow_delay': '0'}, follow_redirects=False
+            f'{url}/update', data={'slideshow_delay': '-1'}, follow_redirects=False
         )
         assert refused.status_code == 302
+        # Without a delay, the images only change when asked to.
+        assert http.post(f'{url}/update', data={'slideshow_delay': '0'}).is_success
+        assert shown(http, screen)['delay'] == 0
+        modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
+        assert re.search(r'name="slideshow_delay"[^>]*value="0"', modal)
         # Nothing is stored before it is saved.
         http.post(f'{url}/stop')
         assert shown(http, screen)['delay'] == 15
@@ -341,7 +346,7 @@ def test_the_editor(http: TestClient) -> None:
     assert 'invalid-feedback' in refused.text
     for invalid in (
         {'name': ' '},
-        {'slideshow_delay': '0'},
+        {'slideshow_delay': '-1'},
         {'slideshow_background': 'x'},
     ):
         text = http.patch(
@@ -351,6 +356,11 @@ def test_the_editor(http: TestClient) -> None:
         assert 'invalid-feedback' in text
         club = Slideshow.load('Club')
         assert (club.name, club.settings) == ('Club', SlideshowSettings())
+    still = http.patch(
+        f'/slideshow-update/{base}/Club', data={'name': 'Club', 'slideshow_delay': '0'}
+    )
+    assert re.search(r'name="slideshow_delay"[^>]*value="0"', still.text)
+    assert Slideshow.load('Club').settings == SlideshowSettings(delay=0)
     texts = {'name': 'New', 'description': 'One <b>\r\ntwo', 'creator': 'Zoé'}
     editor = http.patch(f'/slideshow-update/{base}/Club', data=texts | SETTINGS_FORM)
     club = Slideshow.load('Club')

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import pytest
 from PIL import Image
-from playwright.sync_api import APIRequestContext, Page, Route, expect
+from playwright.sync_api import APIRequestContext, Locator, Page, Route, expect
 
 from tests.test_config import ScreenType, TestUtils
 
@@ -202,3 +202,72 @@ def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
     # Without a slideshow, there is nothing to preview.
     page.evaluate("$('#modal-form [name=slideshow_id]').val('').trigger('change')")
     expect(preview).to_be_hidden()
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize('random', [False, True])
+@pytest.mark.usefixtures('screen')
+def test_the_buttons_of_the_preview_change_its_images(page: Page, random: bool):
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    page.set_checked('[name="slideshow_random"]', random)
+    page.fill('[name="slideshow_delay"]', '0')
+    page.fill('[name="slideshow_rows"]', '2')
+    images = page.evaluate("""() => JSON.parse(
+        document.getElementById('slideshow-preview-images').dataset.slideshow
+    ).images.map(({url}) => url)""")
+    previous = page.get_by_test_id('slideshow-preview-previous')
+    following = page.get_by_test_id('slideshow-preview-next')
+    layer = page.get_by_test_id('slideshow-preview-screen').locator(
+        '.slideshow-layer:last-child'
+    )
+    expect(layer.locator('.slideshow-cell')).to_have_count(2)
+
+    def shown() -> list[int]:
+        cells = layer.evaluate(
+            '(layer) => Array.from(layer.children, (cell) => cell.dataset.image)'
+        )
+        return [images.index(image) for image in cells]
+
+    def click(button: Locator) -> list[int]:
+        layer.evaluate("(layer) => layer.classList.add('left')")
+        button.click()
+        expect(layer).not_to_have_class(re.compile('left'))
+        return shown()
+
+    pages = [shown()]
+    # Without a delay, nothing changes by itself and no time is left.
+    expect(page.get_by_test_id('slideshow-preview-countdown')).to_be_hidden()
+    pages += [click(following) for _ in range(3)]
+    if not random:
+        first = pages[0][0]
+        assert pages == [
+            [(first + 2 * turn + cell) % IMAGES for cell in range(2)]
+            for turn in range(4)
+        ]
+    assert [click(previous) for _ in range(3)] == pages[-2::-1]
+    assert [click(following) for _ in range(3)] == pages[1:]
+    # All the images are shown: there are no others to go to.
+    page.fill('[name="slideshow_rows"]', str(IMAGES))
+    expect(following).to_be_disabled()
+    expect(previous).to_be_disabled()
+
+
+@pytest.mark.e2e
+@pytest.mark.usefixtures('screen')
+def test_the_images_of_a_screen_without_a_delay_do_not_change(
+    api_request_context: APIRequestContext, lan_page: Page
+):
+    still = TestUtils.create_screen(
+        api_request_context,
+        EVENT_ID,
+        'Still',
+        ScreenType.SLIDESHOW,
+        SETTINGS | {'slideshow_delay': '0'},
+    )
+    lan_page.goto(f'/view/screen/{EVENT_ID}/{still.uniq_id}')
+    cell = lan_page.locator('.slideshow-cell')
+    expect(cell).to_have_count(1)
+    image = cell.get_attribute('data-image')
+    lan_page.wait_for_timeout(2500)
+    expect(cell).to_have_count(1)
+    assert cell.get_attribute('data-image') == image

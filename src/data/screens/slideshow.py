@@ -156,7 +156,8 @@ class SlideshowSettings:
     """How the images of a slideshow are shown."""
 
     DEFAULT_DELAY: ClassVar[int] = 15
-    MIN_DELAY: ClassVar[int] = 1
+    #: The images do not change by themselves without a delay.
+    MIN_DELAY: ClassVar[int] = 0
     MAX_DELAY: ClassVar[int] = 3600
     #: The most rows, and columns, of images shown at a time.
     MAX_CELLS: ClassVar[int] = 10

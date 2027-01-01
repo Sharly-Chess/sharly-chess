@@ -6994,6 +6994,9 @@ msgstr "Des versions plus récentes de ces listes sont disponibles : %(lists)s.
 msgid "Next"
 msgstr "Suivant"
 
+msgid "Next images"
+msgstr "Images suivantes"
+
 msgid "Next round"
 msgstr "Ronde suivante"
 
@@ -9159,6 +9162,9 @@ msgstr "Prévisualisez le chevalet avec différentes données d’exemple."
 
 msgid "Preview view"
 msgstr "Affichage en aperçus"
+
+msgid "Previous images"
+msgstr "Images précédentes"
 
 msgid "Previous round"
 msgstr "Ronde précédente"
@@ -14509,6 +14515,9 @@ msgstr "Vainqueur"
 msgid "Wipe from the right"
 msgstr "Balayage depuis la droite"
 
+msgid "With 0, the images do not change automatically."
+msgstr "Avec 0, les images ne défilent pas automatiquement."
+
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr "Avec un canal, l'arbitre décide de ce qu'affichent les appareils. Un appareil suit le canal et affiche ce que l'arbitre y met depuis l'ordinateur de l'arbitre : un écran, un écran rotatif ou un menu. Autant d'appareils que voulu peuvent suivre le même canal."
 
@@ -15198,6 +15207,9 @@ msgstr "nouveau groupe non cumulable"
 
 msgid "no"
 msgstr "non"
+
+msgid "no automatic change"
+msgstr "sans défilement automatique"
 
 msgid "no longer found in the data source"
 msgstr "introuvable désormais dans la source de données"

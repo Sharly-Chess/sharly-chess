@@ -6994,6 +6994,9 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+msgid "Next images"
+msgstr ""
+
 msgid "Next round"
 msgstr ""
 
@@ -9156,6 +9159,9 @@ msgid "Preview the card with different sample data."
 msgstr ""
 
 msgid "Preview view"
+msgstr ""
+
+msgid "Previous images"
 msgstr ""
 
 msgid "Previous round"
@@ -14507,6 +14513,9 @@ msgstr ""
 msgid "Wipe from the right"
 msgstr ""
 
+msgid "With 0, the images do not change automatically."
+msgstr ""
+
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr ""
 
@@ -15195,6 +15204,9 @@ msgid "new prize bracket"
 msgstr ""
 
 msgid "no"
+msgstr ""
+
+msgid "no automatic change"
 msgstr ""
 
 msgid "no longer found in the data source"
