@@ -3,11 +3,13 @@ from database.sqlite.migration import BaseMigration
 
 class Migration(BaseMigration):
     """An image screen can show the pages of an uploaded PDF document, stored
-    like an uploaded image, and has the pages to show. Its background is chosen
+    like an uploaded image, and has the pages to show. It keeps the name of the
+    file uploaded, its name by default. Its background is chosen
     as that of the slideshow screens, and stored in the same column, like the way
     the pages follow one another: only when asked to, by a column."""
 
     def forward(self) -> None:
+        self.database.execute('ALTER TABLE `screen` ADD `background_image_name` TEXT')
         self.database.execute('ALTER TABLE `screen` ADD `pdf_pages` TEXT')
         self.database.execute(
             'UPDATE `screen` SET `slideshow_background` = '
@@ -32,3 +34,6 @@ class Migration(BaseMigration):
             "WHERE `background_image` LIKE 'data:application/pdf%'"
         )
         self.database.execute('ALTER TABLE `screen` DROP COLUMN `pdf_pages`')
+        self.database.execute(
+            'ALTER TABLE `screen` DROP COLUMN `background_image_name`'
+        )

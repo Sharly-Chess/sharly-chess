@@ -301,6 +301,7 @@ class ScreenAdminRenderer(BaseEventAdminController):
                 'columns',
                 'font_size',
                 'timer_id',
+                'background_image_name',
                 'pdf_pages',
                 *SLIDESHOW_LIVE_FIELDS,
             )
@@ -1729,6 +1730,10 @@ class ScreenAdminController(ScreenAdminRenderer):
                 elif image and not validators.url(image):
                     errors['background_image'] = 'invalid URL'
                 values['background_image'] = image
+            if 'background_image_name' in data:
+                values['background_image_name'] = WebContext.form_data_to_str(
+                    data, 'background_image_name'
+                )
             if 'pdf_pages' in data:
                 values['pdf_pages'] = WebContext.form_data_to_str(data, 'pdf_pages')
                 try:
@@ -1851,7 +1856,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                     form_values['message_text_checkbox'] = bool(value)
                 case 'message_text':
                     form_values[field] = value or ''
-                case 'background_color' | 'pdf_pages':
+                case 'background_color' | 'background_image_name' | 'pdf_pages':
                     form_values[field] = value or ''
                 case 'background_image':
                     if value and value.startswith('data:'):

@@ -366,6 +366,34 @@ def test_a_document_is_replaced_by_an_image(api: ApiClient, http: TestClient) ->
     assert BUTTONS not in page
 
 
+def test_the_name_of_the_file_is_that_of_the_screen(
+    api: ApiClient, http: TestClient
+) -> None:
+    screen = create_screen(api, background_image_name='Club rules')
+    url = f'/screen-update/{PUBLIC_EVENT_ID}/{screen.id}'
+    fields = {
+        'background_image_upload': data_uri(DOCUMENT),
+        'background_image_name': 'Club rules',
+    }
+    http.patch(url, data={'name': ''} | fields)
+    assert the_screen().name == 'Club rules'
+    modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
+    assert re.search(r'name="background_image_name"\s+value="Club rules"', modal)
+    # The name given is the one shown, and a URL has no file.
+    http.patch(url, data={'name': 'Rules'} | fields)
+    assert the_screen().name == 'Rules'
+    http.patch(url, data=fields | {'name': '', 'background_image_upload': ''})
+    http.patch(
+        url,
+        data={
+            'name': '',
+            'background_image_upload': ONE_PIXEL_PNG,
+            'background_image_name': '',
+        },
+    )
+    assert the_screen().name == 'Image'
+
+
 def test_the_live_update_shows_the_pages(api: ApiClient, http: TestClient) -> None:
     screen = create_screen(api)
     url = f'/screen-live/{PUBLIC_EVENT_ID}/screen/{screen.uniq_id}'

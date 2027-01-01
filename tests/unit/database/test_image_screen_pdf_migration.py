@@ -52,6 +52,7 @@ def test_the_documents_and_the_backgrounds(event: str) -> None:
                     menu_text=None,
                     timer_id=None,
                     background_image=image,
+                    background_image_name='File',
                     pdf_pages=pages,
                     slideshow_background=background,
                 )
@@ -64,7 +65,8 @@ def test_the_documents_and_the_backgrounds(event: str) -> None:
 
     (manager, *_) = EventDatabase(event).migration_managers
     manager.migrate(BEFORE)
-    assert 'pdf_pages' not in [row[1] for row in query('PRAGMA table_info(`screen`)')]
+    columns = {row[1] for row in query('PRAGMA table_info(`screen`)')}
+    assert not columns & {'pdf_pages', 'background_image_name'}
     assert query(
         'SELECT `background_image`, `background_blurred` FROM `screen` ORDER BY `id`'
     ) == [(IMAGE, 1), (IMAGE, 0), (None, 0), (None, 0)]
@@ -76,6 +78,7 @@ def test_the_documents_and_the_backgrounds(event: str) -> None:
         (None, None, 'color'),
         (None, None, 'images'),
     ]
+    assert query('SELECT DISTINCT `background_image_name` FROM `screen`') == [(None,)]
     # The pages of the documents only change when asked to, by a column.
     assert query(
         'SELECT `slideshow_delay`, `slideshow_transition`, '

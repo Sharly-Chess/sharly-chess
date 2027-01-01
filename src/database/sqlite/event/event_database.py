@@ -3279,6 +3279,7 @@ class EventDatabase(MigrationDatabase):
             championship_category_id=row['championship_category_id'],
             background_image=row['background_image'],
             background_color=row['background_color'],
+            background_image_name=row['background_image_name'],
             pdf_pages=row['pdf_pages'],
             slideshow_id=row['slideshow_id'],
             slideshow_delay=row['slideshow_delay'],
@@ -3395,6 +3396,7 @@ class EventDatabase(MigrationDatabase):
             'championship_category_id',
             'background_image',
             'background_color',
+            'background_image_name',
             'pdf_pages',
             'slideshow_id',
             'slideshow_delay',
@@ -3472,6 +3474,9 @@ class EventDatabase(MigrationDatabase):
             background_image,
             stored_screen.background_color
             if stored_screen.type in ('image', 'slideshow')
+            else None,
+            stored_screen.background_image_name
+            if stored_screen.type == 'image'
             else None,
             stored_screen.pdf_pages if stored_screen.type == 'image' else None,
             stored_screen.slideshow_id if stored_screen.type == 'slideshow' else None,

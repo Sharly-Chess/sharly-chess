@@ -515,6 +515,7 @@ class StoredScreen:
     results_max_age: int | None = None
     background_image: str | None = None
     background_color: str | None = None
+    background_image_name: str | None = None
     pdf_pages: str | None = None
     slideshow_id: str | None = None
     slideshow_delay: int = 15

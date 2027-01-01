@@ -3796,6 +3796,11 @@ class ImageScreenType(ScreenType):
         return (
             {
                 'background_image': uploaded or url,
+                'background_image_name': WebContext.form_data_to_str(
+                    data, 'background_image_name'
+                )
+                if uploaded
+                else None,
                 'pdf_pages': WebContext.form_data_to_str(data, 'pdf_pages')
                 if is_pdf
                 else None,
@@ -3825,6 +3830,7 @@ class ImageScreenType(ScreenType):
             # stays clean; a plain URL stays in the URL box.
             'background_image': '' if is_upload else stored_image,
             'background_image_upload': stored_image if is_upload else '',
+            'background_image_name': screen.stored_screen.background_image_name,
             'background_color': screen.background_color,
             'pdf_pages': screen.stored_screen.pdf_pages,
             'slideshow_background': screen.slideshow_settings.background.value,
@@ -3844,7 +3850,9 @@ class ImageScreenType(ScreenType):
 
     @override
     def default_screen_name(self, screen: Screen) -> str:
-        return _('Image')
+        # That of the file uploaded, if any.
+        stored = screen.stored_screen
+        return (stored and stored.background_image_name) or _('Image')
 
     @property
     @override

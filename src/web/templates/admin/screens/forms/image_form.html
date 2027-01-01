@@ -34,6 +34,8 @@
             id="background-image-upload"
             value="{{ data.get('background_image_upload', '') }}"
         />
+        {# The name of the file uploaded, that of the screen by default. #}
+        <input type="hidden" name="background_image_name" value="{{ data.get('background_image_name') or '' }}"/>
         {# An uploaded image leaves the URL box empty: the arbiter is told
            where the image shown comes from. #}
         <div
@@ -165,8 +167,10 @@
             current.classList.toggle('d-none', !image || isPdf);
             uploadedNote.classList.toggle('d-none', !hidden.value);
         }
-        function setUpload(image) {
+        const fileName = fileInput.form.querySelector('[name="background_image_name"]');
+        function setUpload(image, name = '') {
             hidden.value = image;
+            fileName.value = name.replace(/\.[^.]+$/, '');
             // The file input keeps the name of the last file, which would
             // make the same file chosen again change nothing.
             fileInput.value = '';
@@ -301,7 +305,7 @@
             if (urlInput) {
                 urlInput.value = '';
             }
-            setUpload(content);
+            setUpload(content, file.name);
         }
 
         fileInput.addEventListener('change', async function () {
@@ -330,7 +334,7 @@
             if (urlInput) {
                 urlInput.value = '';
             }
-            setUpload(image);
+            setUpload(image, file.name);
         });
     })();
 </script>

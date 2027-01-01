@@ -13,6 +13,7 @@ PER_ITEM_FIELDS: frozenset[str] = frozenset(
         'init_set_tournament_ids',
         'background_image',
         'background_image_upload',
+        'background_image_name',
         'background_color',
         'pdf_pages',
         'slideshow_id',

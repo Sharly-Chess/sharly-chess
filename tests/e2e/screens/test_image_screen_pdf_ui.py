@@ -70,6 +70,8 @@ def test_a_document_is_uploaded_and_gone_through(page: Page) -> None:
     file_input.set_input_files(files=[file('rules.pdf', document())])
     expect(upload).to_have_value(re.compile('^data:application/pdf;base64,'))
     expect(alert).to_be_hidden()
+    file_name = modal.locator('[name="background_image_name"]')
+    expect(file_name).to_have_value('rules')
     expect(pages).to_be_visible()
     expect(modal.locator('#pdf-page-count')).to_contain_text(str(PAGES))
     # The preview shows the first pages, laid out as the fields say.
@@ -91,6 +93,7 @@ def test_a_document_is_uploaded_and_gone_through(page: Page) -> None:
     remove = modal.get_by_role('button', name='Remove the PDF')
     remove.click()
     expect(upload).to_have_value('')
+    expect(file_name).to_have_value('')
     expect(remove).to_be_hidden()
     expect(pages).to_be_hidden()
     file_input.set_input_files(files=[file('rules.pdf', document())])

@@ -45,7 +45,7 @@
         const origin = 'modal-' + Math.random().toString(36).slice(2);
         const LAYOUT_FIELDS = [
             'columns', 'font_size', 'timer_id', 'background_image',
-            'background_image_upload', 'background_color', 'message_text', 'message_text_checkbox',
+            'background_image_upload', 'background_image_name', 'background_color', 'message_text', 'message_text_checkbox',
             'players_show_unpaired', 'players_player_format', 'players_board_format',
             'players_opponent_format', 'results_limit', 'results_max_age',
             'ranking_min_points', 'ranking_max_points', 'round_robin_grid_by_rank',
@@ -81,7 +81,7 @@
                 'columns', 'font_size', 'timer_id', 'results_limit', 'results_max_age',
                 'ranking_min_points', 'ranking_max_points', 'slideshow_delay',
                 'slideshow_rows', 'slideshow_columns', 'slideshow_transition',
-                'slideshow_columns_transition', 'pdf_pages',
+                'slideshow_columns_transition', 'background_image_name', 'pdf_pages',
             ]) {
                 if (field(name)) {
                     values[name] = field(name).value;
