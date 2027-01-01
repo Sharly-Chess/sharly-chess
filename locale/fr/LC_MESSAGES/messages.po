@@ -7003,8 +7003,8 @@ msgstr "Suivant"
 msgid "Next images"
 msgstr "Images suivantes"
 
-msgid "Next page"
-msgstr "Page suivante"
+msgid "Next pages"
+msgstr "Pages suivantes"
 
 msgid "Next round"
 msgstr "Ronde suivante"
@@ -8161,6 +8161,9 @@ msgstr "NOM JOUEUR·EUSE"
 msgid "Padding"
 msgstr "Marge"
 
+msgid "Page sequence"
+msgstr "Enchaînement des pages"
+
 #, python-brace-format
 msgid "Page {page} of [{family}] has been sent to channel [{display_controller}]."
 msgstr "La page {page} de [{family}] a été envoyée au canal [{display_controller}]."
@@ -9184,8 +9187,8 @@ msgstr "Affichage en aperçus"
 msgid "Previous images"
 msgstr "Images précédentes"
 
-msgid "Previous page"
-msgstr "Page précédente"
+msgid "Previous pages"
+msgstr "Pages précédentes"
 
 msgid "Previous round"
 msgstr "Ronde précédente"
@@ -9778,6 +9781,9 @@ msgstr "Remplacer <b>{old}</b> par <b>{new}</b>"
 
 msgid "Replace all the images"
 msgstr "Remplacer toutes les images"
+
+msgid "Replace all the pages"
+msgstr "Remplacer toutes les pages"
 
 #, python-format
 msgid "Replace player [%(player)s]"
@@ -13775,6 +13781,9 @@ msgstr "Désactiver"
 msgid "Two buttons on the screen show the previous and the next images."
 msgstr "Deux boutons sur l'écran affichent les images précédentes et suivantes."
 
+msgid "Two buttons on the screen show the previous and the next pages. In a rotator, only the first page is shown."
+msgstr "Deux boutons sur l'écran affichent les pages précédentes et suivantes. Dans un rotatif, seule la première page est affichée."
+
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr "Deux nulles ne peuvent pas valoir plus qu'une victoire et une défaite."
 
@@ -14592,6 +14601,9 @@ msgstr "Balayage depuis la droite"
 
 msgid "With 0, the images do not change automatically."
 msgstr "Avec 0, les images ne défilent pas automatiquement."
+
+msgid "With 0, the pages do not change automatically."
+msgstr "Avec 0, les pages ne défilent pas automatiquement."
 
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr "Avec un canal, l'arbitre décide de ce qu'affichent les appareils. Un appareil suit le canal et affiche ce que l'arbitre y met depuis l'ordinateur de l'arbitre : un écran, un écran rotatif ou un menu. Autant d'appareils que voulu peuvent suivre le même canal."

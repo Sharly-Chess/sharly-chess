@@ -38,7 +38,7 @@ ONE_PIXEL_PNG = (
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4'
     '2mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='
 )
-ARROWS = ('"image-screen-previous"', '"image-screen-next"')
+BUTTONS = 'id="slideshow-navigation"'
 
 
 @pytest.fixture(autouse=True)
@@ -72,17 +72,15 @@ def create_screen(
 
 
 def settings_at(client: TestClient, url: str) -> dict:
-    """What the script of the screen is given at *url*, with whether arrows lead
+    """What the script of the screen is given at *url*, with whether buttons lead
     from one page to another."""
     response = client.get(url)
     assert response.status_code == 200
-    match = re.search(r'data-pages="([^"]*)"', response.text)
+    match = re.search(r'data-slideshow="([^"]*)"', response.text)
     assert match, response.text
     # The document itself is not sent to the screens.
     assert 'application/pdf' not in response.text
-    arrows = {arrow in response.text for arrow in ARROWS}
-    assert len(arrows) == 1
-    return json.loads(html.unescape(match[1])) | {'arrows': arrows.pop()}
+    return json.loads(html.unescape(match[1])) | {'arrows': BUTTONS in response.text}
 
 
 def shown_at(client: TestClient, url: str) -> tuple[list[str], bool]:
@@ -148,6 +146,65 @@ def test_several_pages_are_shown_at_a_time(api: ApiClient, http: TestClient) -> 
     settings = settings_at(http, url)
     assert (settings['rows'], settings['columns']) == (2, 2)
     assert not settings['arrows']
+
+
+def test_how_the_pages_follow_one_another(api: ApiClient, http: TestClient) -> None:
+    def sequence() -> tuple[Any, ...]:
+        settings = settings_at(http, url)
+        names = 'delay', 'transition', 'columnsTransition', 'arrows'
+        return tuple(settings[name] for name in names)
+
+    # Only when asked to, by a column, unless told otherwise.
+    screen = create_screen(api)
+    url = f'/view/screen/{PUBLIC_EVENT_ID}/{screen.uniq_id}'
+    assert sequence() == (0, 'slide', 'shift', True)
+    fields = {
+        'name': 'Rules',
+        'public': 'on',
+        'background_image_upload': data_uri(DOCUMENT),
+        'slideshow_delay': '7',
+        'slideshow_transition': 'zoom',
+        'slideshow_columns_transition': 'replace',
+    }
+    update = f'/screen-update/{PUBLIC_EVENT_ID}/{screen.id}'
+    http.patch(update, data=fields)
+    EVENT.load()
+    assert sequence() == (7, 'zoom', 'replace', False)
+    modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
+    assert 'Page sequence' in modal
+    assert 'name="slideshow_random"' not in modal
+    live = f'/screen-live/{PUBLIC_EVENT_ID}/screen/{screen.uniq_id}'
+    values = {
+        'slideshow_delay': '3',
+        'slideshow_transition': 'none',
+        'slideshow_columns_transition': 'shift',
+        'slideshow_navigation': 'on',
+    }
+    try:
+        assert http.post(f'{live}/start', data=values).is_success
+        assert sequence() == (3, 'none', 'shift', True)
+    finally:
+        stop_live_layout(PUBLIC_EVENT_ID, live_key('screen', screen.uniq_id))
+    # Those of an image are ready for a document.
+    http.patch(update, data=fields | {'background_image_upload': ONE_PIXEL_PNG})
+    stored = the_screen().stored_screen
+    assert stored is not None
+    assert (stored.slideshow_delay, stored.slideshow_transition) == (0, 'slide')
+    assert stored.slideshow_navigation
+
+
+@pytest.mark.parametrize(
+    'wrong',
+    [
+        {'slideshow_delay': '-1'},
+        {'slideshow_transition': 'nope'},
+        {'slideshow_columns_transition': 'nope'},
+    ],
+)
+def test_a_wrong_sequence_is_refused(http: TestClient, wrong: dict[str, str]) -> None:
+    fields = {'name': 'Rules', 'background_image_upload': data_uri(DOCUMENT)}
+    assert http.post(CREATE_URL, data=fields | wrong).is_success
+    assert not EVENT.load().basic_screens_by_id
 
 
 def test_the_background_of_the_pages(api: ApiClient, http: TestClient) -> None:
@@ -266,6 +323,8 @@ def test_the_form_previews_the_document(http: TestClient) -> None:
         return response.json()
 
     shown_first = preview(DOCUMENT)
+    assert shown_first['numbers'] == [1, 2, 3, 4]
+    assert preview(DOCUMENT, '3, 1')['numbers'] == [3, 1]
     (first,) = shown_first['images']
     assert first['url'].startswith('data:image/jpeg;base64,')
     assert first['color'] == '#FFFFFF'
@@ -304,7 +363,7 @@ def test_a_document_is_replaced_by_an_image(api: ApiClient, http: TestClient) ->
     assert (stored.background_image, stored.pdf_pages) == (ONE_PIXEL_PNG, None)
     page = http.get(f'/view/screen/{PUBLIC_EVENT_ID}/{screen.uniq_id}').text
     assert ONE_PIXEL_PNG in html.unescape(page)
-    assert not any(arrow in page for arrow in ARROWS)
+    assert BUTTONS not in page
 
 
 def test_the_live_update_shows_the_pages(api: ApiClient, http: TestClient) -> None:

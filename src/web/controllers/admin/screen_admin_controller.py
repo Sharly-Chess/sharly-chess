@@ -216,6 +216,7 @@ IMAGE_SETTINGS_FIELDS: tuple[str, ...] = (
     'slideshow_columns',
     'slideshow_background',
     'background_color',
+    *ImageScreenType.SEQUENCE_FIELDS,
 )
 """The fields that the image screens share with the slideshow screens."""
 
@@ -252,6 +253,10 @@ class ScreenAdminRenderer(BaseEventAdminController):
         if isinstance(screen_type, ImageScreenType):
             return {
                 'slideshow_settings_class': SlideshowSettings,
+                'slideshow_transition_options': SlideshowTransition.options(),
+                'slideshow_columns_transition_options': SlideshowColumnsTransition.options(
+                    pages=True
+                ),
                 'slideshow_formats': SlideshowSettings.preview_formats(),
             }
         if not isinstance(screen_type, SlideshowScreenType):
@@ -1230,8 +1235,8 @@ class ScreenAdminController(ScreenAdminRenderer):
         ],
     ) -> dict[str, Any]:
         """What the form of the image screens shows of the PDF document it
-        holds: the first pages shown, as data: URIs with the colours they are
-        laid on, and its number of pages, or the error of a document that
+        holds: the numbers of the pages shown, the first ones as data: URIs
+        with the colours they are laid on, and its number of pages, or the error of a document that
         cannot be shown."""
         form_data = WebContext.flatten_list_data(data)
         locale = get_locale()
@@ -1269,6 +1274,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                     return {'error': str(error)}
                 return {
                     'images': images,
+                    'numbers': pages,
                     'pages': ngettext(
                         'The document has {count} page.',
                         'The document has {count} pages.',
@@ -1744,10 +1750,13 @@ class ScreenAdminController(ScreenAdminRenderer):
                 ).items()
                 if field in data
             }
-            if 'slideshow_navigation' in data:
-                values['slideshow_navigation'] = WebContext.form_data_to_bool(
-                    data, 'slideshow_navigation'
-                )
+        if (
+            isinstance(screen_type, (ImageScreenType, SlideshowScreenType))
+            and 'slideshow_navigation' in data
+        ):
+            values['slideshow_navigation'] = WebContext.form_data_to_bool(
+                data, 'slideshow_navigation'
+            )
         if isinstance(screen_type, PlayersScreenType):
             if 'players_show_unpaired' in data:
                 values['players_show_unpaired'] = WebContext.form_data_to_bool(
@@ -1813,8 +1822,7 @@ class ScreenAdminController(ScreenAdminRenderer):
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
                 case (
-                    'background_blurred'
-                    | 'players_show_unpaired'
+                    'players_show_unpaired'
                     | 'slideshow_random'
                     | 'slideshow_navigation'
                 ):

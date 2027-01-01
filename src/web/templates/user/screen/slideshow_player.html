@@ -1,0 +1,19 @@
+{#- Images shown one after the other, or several at a time, by slideshow.js. Needs
+    `player`, what the script is given, and `player_color`, the colour behind the
+    images; `player_buttons` holds the titles of the buttons to the previous and
+    the next images, if any. -#}
+<div
+    id="slideshow-screen"
+    class="screen slideshow-screen position-absolute bottom-0 start-0 end-0"
+    style="background-color: {{ player_color }};"
+    data-slideshow="{{ player | tojson | string | forceescape }}"
+    data-testid="slideshow-screen"
+></div>
+{% if player_buttons %}
+    <div id="slideshow-navigation" class="screen slideshow-screen slideshow-navigation position-absolute bottom-0 start-0 end-0">
+        {% for step, icon, title in [(-1, 'bi-chevron-left', player_buttons[0]), (1, 'bi-chevron-right', player_buttons[1])] %}
+            <button type="button" title="{{ title }}" aria-label="{{ title }}" data-step="{{ step }}"><i class="{{ icon }}"></i></button>
+        {% endfor %}
+    </div>
+{% endif %}
+<script>startSlideshow(document.getElementById('slideshow-screen'));</script>

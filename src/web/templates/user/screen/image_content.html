@@ -1,6 +1,5 @@
-{#- An image, or the pages of a PDF document, drawn by pdf_pages.js: a rotator
-    has its own pace and only shows the first page, the arrows lead to the
-    others anywhere else. -#}
+{#- An image, or the pages of a PDF document, shown as the images of a slideshow:
+    a rotator has its own pace and only shows the first page. -#}
 {% set blurred = data.settings.background.value == 'blur' %}
 {% if data.pdf_document %}
     {% set pages = data.pdf_pages[:1] if is_rotator else data.pdf_pages %}
@@ -16,42 +15,23 @@
         {% do colors.append(data.pdf_page_color(page)) %}
     {% endfor %}
     {% if images %}
-        <div
-            class="screen image-screen pdf-screen position-absolute bottom-0 start-0 end-0"
-            style="background-color: {{ screen.background_color }};"
-            data-pages="{{ {
-                'document': screen.uniq_id ~ ' ' ~ data.pdf_document.version,
-                'images': images,
-                'colors': colors,
-                'blurred': blurred,
-                'rows': rows,
-                'columns': columns,
-            } | tojson | string | forceescape }}"
-            data-testid="pdf-screen"
-        ></div>
-        {% if images|length > rows * columns and not request.query_params.get('preview') %}
-            {# No id on the arrows: htmx gives the elements with an id their first
-               attributes back once a refresh settles. #}
-            <button
-                type="button"
-                class="btn btn-secondary image-screen-arrow position-fixed start-0 ms-2 z-2"
-                title="{{ _('Previous page') }}"
-                aria-label="{{ _('Previous page') }}"
-                data-testid="image-screen-previous"
-            >
-                <i class="bi-chevron-left"></i>
-            </button>
-            <button
-                type="button"
-                class="btn btn-secondary image-screen-arrow position-fixed end-0 me-2 z-2"
-                title="{{ _('Next page') }}"
-                aria-label="{{ _('Next page') }}"
-                data-testid="image-screen-next"
-            >
-                <i class="bi-chevron-right"></i>
-            </button>
-        {% endif %}
-        <script>startPdfPages(document.querySelector('.pdf-screen'));</script>
+        {% set has_buttons = screen.slideshow_navigation and images|length > rows * columns and not request.query_params.get('preview') %}
+        {% with player={
+            'id': 'pdf ' ~ screen.uniq_id ~ ' ' ~ data.pdf_document.version,
+            'paged': true,
+            'images': images,
+            'colors': colors,
+            'blurred': blurred,
+            'delay': data.settings.delay,
+            'random': false,
+            'rows': rows,
+            'columns': columns,
+            'transition': data.settings.transition.value,
+            'columnsTransition': data.settings.columns_transition.value,
+        }, player_color=screen.background_color,
+        player_buttons=(_('Previous pages'), _('Next pages')) if has_buttons else none %}
+            {% include '/user/screen/slideshow_player.html' %}
+        {% endwith %}
     {% else %}
         <div class="screen slideshow-screen slideshow-screen-empty position-absolute bottom-0 start-0 end-0" data-testid="image-screen-empty">
             <span>{{ _('This screen has no page to show.') }}</span>

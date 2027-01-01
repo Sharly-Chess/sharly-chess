@@ -87,6 +87,23 @@
         {% endif %}
     </div>
 </div>
+{# How the pages of a PDF document follow one another, shown with it. #}
+<div class="mt-4 pdf-field d-none" data-testid="pdf-sequence">
+    {{ components.section_heading(_('Page sequence')) }}
+    <div class="row gy-2 gx-3">
+        {% with setting_class='col-12', settings_section='sequence', settings_pages=true %}
+            {% include '/admin/slideshows/settings_fields.html' %}
+        {% endwith %}
+        <div class="col-12">
+            {{ admin_macros.switch_input(
+                name='slideshow_navigation',
+                placeholder=_('Navigation buttons'),
+                tooltip_text=_('Two buttons on the screen show the previous and the next pages. In a rotator, only the first page is shown.'),
+                data=data, errors=errors
+            ) }}
+        </div>
+    </div>
+</div>
 <script>
     (function () {
         const fileInput = document.getElementById('background-image-file');

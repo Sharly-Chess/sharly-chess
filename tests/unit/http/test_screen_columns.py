@@ -144,12 +144,14 @@ def test_the_image_fields_have_sections_of_their_own(http: TestClient, event: Fi
     assert [text for _, text in headings] == [
         'Properties',
         'Content (image or PDF document)',
+        # Hidden without a PDF document.
+        'Page sequence',
         'Layout',
         'Preview',
     ]
     image = modal.text.index('name="background_image"')
     assert headings[1][0] < image < headings[2][0]
-    assert headings[2][0] < modal.text.index('name="slideshow_background"')
+    assert headings[3][0] < modal.text.index('name="slideshow_background"')
 
 
 @pytest.mark.unit

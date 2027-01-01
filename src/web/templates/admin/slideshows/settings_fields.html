@@ -3,8 +3,10 @@
     of class `slideshow-background-stage` shows its images on the background
     chosen (see `slideshow_components.slide`). Needs `setting_class`, the class
     of the column of the fields, and may take `settings_section`: only the
-    fields of the 'look' of the images, or those of their 'sequence'. -#}
+    fields of the 'look' of the images, or those of their 'sequence'. The pages of
+    a PDF document, with `settings_pages`, are never in a random order. -#}
 {% set settings_section = settings_section|default('') %}
+{% set settings_pages = settings_pages|default(false) %}
 {% if settings_section != 'sequence' %}
     <div class="{{ setting_class }}">
         {{ admin_macros.number_input(
@@ -37,7 +39,7 @@
             placeholder=slideshow_settings_class.DEFAULT_DELAY,
             min=slideshow_settings_class.MIN_DELAY,
             max=slideshow_settings_class.MAX_DELAY,
-            tooltip_text=_('With 0, the images do not change automatically.'),
+            tooltip_text=_('With 0, the pages do not change automatically.') if settings_pages else _('With 0, the images do not change automatically.'),
             data=data, errors=errors
         ) }}
     </div>
@@ -63,7 +65,7 @@
 {% if settings_section != 'sequence' %}
     {% include '/admin/slideshows/background_fields.html' %}
 {% endif %}
-{% if settings_section != 'look' %}
+{% if settings_section != 'look' and not settings_pages %}
     <div class="col-12">
         {{ admin_macros.switch_input(
             name='slideshow_random',

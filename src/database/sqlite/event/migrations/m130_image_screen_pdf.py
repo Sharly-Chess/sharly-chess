@@ -4,13 +4,16 @@ from database.sqlite.migration import BaseMigration
 class Migration(BaseMigration):
     """An image screen can show the pages of an uploaded PDF document, stored
     like an uploaded image, and has the pages to show. Its background is chosen
-    as that of the slideshow screens, and stored in the same column."""
+    as that of the slideshow screens, and stored in the same column, like the way
+    the pages follow one another: only when asked to, by a column."""
 
     def forward(self) -> None:
         self.database.execute('ALTER TABLE `screen` ADD `pdf_pages` TEXT')
         self.database.execute(
             'UPDATE `screen` SET `slideshow_background` = '
-            "CASE WHEN `background_blurred` THEN 'blur' ELSE 'color' END "
+            "CASE WHEN `background_blurred` THEN 'blur' ELSE 'color' END, "
+            "`slideshow_delay` = 0, `slideshow_transition` = 'slide', "
+            "`slideshow_columns_transition` = 'shift' "
             "WHERE `type` = 'image'"
         )
         self.database.execute('ALTER TABLE `screen` DROP COLUMN `background_blurred`')

@@ -399,7 +399,8 @@ class Screen:
 
     @property
     def slideshow_navigation(self) -> bool:
-        """Whether a slideshow screen has buttons to change its images."""
+        """Whether a slideshow screen has buttons to change its images, or an
+        image screen those of its document."""
         stored = self.stored_screen
         assert stored is not None
         return self._live('slideshow_navigation', stored.slideshow_navigation)

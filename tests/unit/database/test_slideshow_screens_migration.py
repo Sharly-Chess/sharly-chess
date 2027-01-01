@@ -80,11 +80,12 @@ def test_the_slideshow_screens_are_removed_backwards(event: str) -> None:
     assert query(slideshow) == [(None,)]
     with EventDatabase(event) as database:
         (stored,) = database.load_stored_screens()
-    assert (stored.slideshow_delay, stored.slideshow_random) == (15, False)
+    # An image screen has the sequence of the pages of the PDF documents.
+    assert (stored.slideshow_delay, stored.slideshow_random) == (0, False)
     assert (stored.slideshow_background, stored.slideshow_transition) == (
         'blur',
-        'fade',
+        'slide',
     )
-    assert stored.slideshow_columns_transition == 'replace'
+    assert stored.slideshow_columns_transition == 'shift'
     assert stored.slideshow_navigation
     assert query('PRAGMA foreign_key_check') == []

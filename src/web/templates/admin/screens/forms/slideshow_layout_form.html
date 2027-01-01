@@ -66,6 +66,7 @@
         // The searchable lists only tell jQuery that they changed.
         $(slideshow).on('change', preview);
         preview();
+        followSlideshowColumns(stage.closest('form'));
         // Gives the screen the settings of the slideshow chosen.
         const settings = {{ slideshow_settings|tojson }};
         const takeSettings = () => {

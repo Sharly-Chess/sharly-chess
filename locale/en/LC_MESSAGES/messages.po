@@ -7003,7 +7003,7 @@ msgstr ""
 msgid "Next images"
 msgstr ""
 
-msgid "Next page"
+msgid "Next pages"
 msgstr ""
 
 msgid "Next round"
@@ -8159,6 +8159,9 @@ msgstr ""
 msgid "Padding"
 msgstr ""
 
+msgid "Page sequence"
+msgstr ""
+
 #, python-brace-format
 msgid "Page {page} of [{family}] has been sent to channel [{display_controller}]."
 msgstr ""
@@ -9179,10 +9182,10 @@ msgstr ""
 msgid "Preview view"
 msgstr ""
 
-msgid "Previous page"
+msgid "Previous images"
 msgstr ""
 
-msgid "Previous images"
+msgid "Previous pages"
 msgstr ""
 
 msgid "Previous round"
@@ -9775,6 +9778,9 @@ msgid "Replace <b>{old}</b> by <b>{new}</b>"
 msgstr ""
 
 msgid "Replace all the images"
+msgstr ""
+
+msgid "Replace all the pages"
 msgstr ""
 
 #, python-format
@@ -13773,6 +13779,9 @@ msgstr ""
 msgid "Two buttons on the screen show the previous and the next images."
 msgstr ""
 
+msgid "Two buttons on the screen show the previous and the next pages. In a rotator, only the first page is shown."
+msgstr ""
+
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr ""
 
@@ -14589,6 +14598,9 @@ msgid "Wipe from the right"
 msgstr ""
 
 msgid "With 0, the images do not change automatically."
+msgstr ""
+
+msgid "With 0, the pages do not change automatically."
 msgstr ""
 
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."

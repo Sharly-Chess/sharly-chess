@@ -1,5 +1,5 @@
 """The PDF documents of the image screens: uploaded in the form of the screen,
-then gone through with the arrows of the screen."""
+then gone through with the buttons of the screen."""
 
 import re
 from io import BytesIO
@@ -73,17 +73,17 @@ def test_a_document_is_uploaded_and_gone_through(page: Page) -> None:
     expect(pages).to_be_visible()
     expect(modal.locator('#pdf-page-count')).to_contain_text(str(PAGES))
     # The preview shows the first pages, laid out as the fields say.
-    shown = preview.locator('.slideshow-cell')
+    shown = preview.locator('.slideshow-layer:last-child > .slideshow-cell')
     expect(shown).to_have_count(1)
-    expect(shown).to_have_attribute('data-image', re.compile('^data:image/jpeg'))
-    first = shown.get_attribute('data-image') or ''
+    expect(shown).to_have_attribute('data-image', 'page 1')
+    expect(shown).to_have_attribute('style', re.compile('data:image/jpeg'))
     columns = modal.locator('[name="slideshow_columns"]')
     expect(columns).to_be_visible()
     columns.fill('3')
     expect(shown).to_have_count(3)
     pages.fill('2, 4-')
     pages.blur()
-    expect(shown.first).not_to_have_attribute('data-image', first)
+    expect(shown.first).to_have_attribute('data-image', 'page 2')
     columns.fill('1')
     expect(shown).to_have_count(1)
     # It has a button of its own.
@@ -104,8 +104,8 @@ def test_a_document_is_uploaded_and_gone_through(page: Page) -> None:
     expect(card).to_have_attribute('style', re.compile(r'/pdf-page/.*/2\?v='))
 
     page.goto(f'/view/screen/{EVENT_ID}/rules')
-    expect_pages(page, [2], first=True)
-    page.get_by_test_id('image-screen-next').click()
+    expect_pages(page, [2])
+    click(page, 1)
     expect_pages(page, [4])
     # The page is kept when the screen is drawn again.
     page.evaluate("htmx.ajax('GET', location.pathname, {target: 'body'})")
@@ -113,32 +113,34 @@ def test_a_document_is_uploaded_and_gone_through(page: Page) -> None:
     # Once the refresh has settled.
     page.wait_for_timeout(200)
     expect_pages(page, [4])
-    page.get_by_test_id('image-screen-next').click()
-    expect_pages(page, [5], last=True)
-    page.get_by_test_id('image-screen-previous').click()
+    click(page, 1)
+    expect_pages(page, [5])
+    click(page, -1)
     expect_pages(page, [4])
 
 
-def expect_pages(
-    page: Page, numbers: list[int], first: bool = False, last: bool = False
-) -> None:
-    """The pages shown once they have slid, and whether the arrows lead on."""
-    cells = page.locator('.pdf-strip > .slideshow-cell')
+CELLS = '#slideshow-screen > .slideshow-layer:last-child > .slideshow-cell'
+
+
+def click(page: Page, step: int) -> None:
+    page.locator(f'#slideshow-navigation [data-step="{step}"]').click()
+
+
+def expect_pages(page: Page, numbers: list[int]) -> None:
+    """The pages shown, once the previous ones have left."""
+    cells = page.locator(CELLS)
     expect(cells).to_have_count(len(numbers))
     for index, number in enumerate(numbers):
         expect(cells.nth(index)).to_have_attribute(
             'data-image', re.compile(rf'/{number}\?v=')
         )
-    previous = page.get_by_test_id('image-screen-previous')
-    following = page.get_by_test_id('image-screen-next')
-    expect(previous).to_be_enabled(enabled=not first)
-    expect(following).to_be_enabled(enabled=not last)
+    expect(page.locator('#slideshow-screen > .slideshow-layer')).to_have_count(1)
 
 
 def expect_grid(page: Page, columns: list[list[int]]) -> None:
     """The pages in view once they have slid, from top to bottom in each
     column."""
-    cells = page.locator('.pdf-strip > .slideshow-cell')
+    cells = page.locator(CELLS)
     expect(cells).to_have_count(sum(map(len, columns)))
     found: dict[int, dict[int, int]] = {}
     for cell in cells.all():
@@ -151,24 +153,10 @@ def expect_grid(page: Page, columns: list[list[int]]) -> None:
     ] == columns
 
 
-@pytest.mark.e2e
-@pytest.mark.parametrize(
-    ('rows', 'columns', 'steps'),
-    [
-        (1, 2, [[1, 2], [2, 3], [3, 4], [4, 5]]),
-        (2, 2, [[1, 2, 3, 4], [3, 4, 5]]),
-        (2, 1, [[1, 2], [3, 4], [5]]),
-        (3, 1, [[1, 2, 3], [4, 5]]),
-    ],
-)
-def test_the_arrows_move_on_by_one_column(
-    page: Page,
-    api_request_context: APIRequestContext,
-    rows: int,
-    columns: int,
-    steps: list[list[int]],
-) -> None:
-    TestUtils.create_screen(
+def create_screen(
+    api_request_context: APIRequestContext, rows: int, columns: int, **fields: str
+):
+    return TestUtils.create_screen(
         api_request_context,
         EVENT_ID,
         'Rules',
@@ -178,22 +166,110 @@ def test_the_arrows_move_on_by_one_column(
             'background_image_upload': data_uri(document()),
             'slideshow_rows': str(rows),
             'slideshow_columns': str(columns),
-        },
+        }
+        | fields,
+    )
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    ('rows', 'columns', 'change', 'steps'),
+    [
+        (1, 2, 'shift', [[1, 2], [2, 3], [3, 4], [4, 5]]),
+        (2, 2, 'shift', [[1, 2, 3, 4], [3, 4, 5]]),
+        (2, 1, 'shift', [[1, 2], [3, 4], [5]]),
+        (1, 2, 'replace', [[1, 2], [3, 4], [5]]),
+        (2, 2, 'replace', [[1, 2, 3, 4], [5]]),
+    ],
+)
+def test_the_buttons_change_the_pages(
+    page: Page,
+    api_request_context: APIRequestContext,
+    rows: int,
+    columns: int,
+    change: str,
+    steps: list[list[int]],
+) -> None:
+    create_screen(
+        api_request_context,
+        rows,
+        columns,
+        slideshow_delay='0',
+        slideshow_transition='slide',
+        slideshow_columns_transition=change,
+        slideshow_navigation='on',
     )
     page.goto(f'/view/screen/{EVENT_ID}/rules')
-    expect_pages(page, steps[0], first=True)
-    for step, numbers in enumerate(steps[1:], start=2):
-        page.get_by_test_id('image-screen-next').click()
-        expect_pages(page, numbers, last=step == len(steps))
+    expect_pages(page, steps[0])
+    # The first pages come after the last ones, and the other way round.
+    for numbers in [*steps[1:], steps[0]]:
+        click(page, 1)
+        expect_pages(page, numbers)
         # A column that is not full does not change the grid.
         expect_grid(
             page,
             [numbers[start : start + rows] for start in range(0, len(numbers), rows)],
         )
-    # Several clicks in a row, without waiting for the pages to slide.
-    for _step in steps[1:]:
-        page.get_by_test_id('image-screen-previous').click()
-    expect_pages(page, steps[0], first=True)
+    for numbers in reversed(steps):
+        click(page, -1)
+        expect_pages(page, numbers)
+
+
+@pytest.mark.e2e
+def test_the_pages_follow_one_another_with_a_delay(
+    page: Page, api_request_context: APIRequestContext
+) -> None:
+    create_screen(
+        api_request_context,
+        1,
+        3,
+        slideshow_delay='1',
+        slideshow_transition='none',
+        slideshow_columns_transition='replace',
+    )
+    page.goto(f'/view/screen/{EVENT_ID}/rules')
+    expect(page.locator('#slideshow-navigation')).to_have_count(0)
+    for numbers in ([1, 2, 3], [4, 5], [1, 2, 3]):
+        expect_pages(page, numbers)
+
+
+@pytest.mark.e2e
+def test_the_window_sets_how_the_pages_change(
+    page: Page, api_request_context: APIRequestContext
+) -> None:
+    screen = create_screen(api_request_context, 1, 2)
+    page.goto(f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true')
+    sequence = page.get_by_test_id('pdf-sequence')
+    expect(sequence).to_be_visible()
+    shown = page.locator('.slideshow-preview-screen .slideshow-layer:last-child')
+
+    def expect_preview(*numbers: int) -> None:
+        for index, number in enumerate(numbers):
+            expect(shown.locator('.slideshow-cell').nth(index)).to_have_attribute(
+                'data-image', f'page {number}'
+            )
+
+    expect_preview(1, 2)
+    page.get_by_test_id('slideshow-preview-next').click()
+    expect_preview(2, 3)
+    columns = page.locator('[name="slideshow_columns"]')
+    change = page.locator('[name="slideshow_columns_transition"]')
+    expect(change).to_be_enabled()
+    columns.fill('1')
+    expect(change).to_be_disabled()
+    page.fill('[name="slideshow_delay"]', '30')
+    with page.expect_response(f'**/screen-update/{EVENT_ID}/{screen.id}'):
+        page.locator('[type="submit"][form="modal-form"]').click()
+    expect(page.locator('#modal-form')).to_be_hidden()
+    # What a single column does not use is kept.
+    page.goto(f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true')
+    expect(change).to_be_disabled()
+    expect(change).to_have_value('shift')
+    expect(page.locator('[name="slideshow_delay"]')).to_have_value('30')
+    # An image has no pages.
+    page.get_by_role('button', name='Remove the PDF').click()
+    expect(sequence).to_be_hidden()
+    expect(page.get_by_test_id('slideshow-preview-next')).to_be_hidden()
 
 
 @pytest.mark.e2e
@@ -215,22 +291,11 @@ def test_a_short_document_keeps_the_grid(
 ) -> None:
     """The rows do not depend on the columns, nor the columns on the rows: the
     room of the pages that the document does not have is left empty."""
-    screen = TestUtils.create_screen(
-        api_request_context,
-        EVENT_ID,
-        'Rules',
-        ScreenType.IMAGE,
-        {
-            'public': True,
-            'background_image_upload': data_uri(document()),
-            'slideshow_rows': str(rows),
-            'slideshow_columns': str(columns),
-        },
-    )
+    screen = create_screen(api_request_context, rows, columns)
     page.goto(f'/view/screen/{EVENT_ID}/rules')
     expect_grid(page, grid)
     size = page.viewport_size
-    box = page.locator('.pdf-strip > .slideshow-cell').first.bounding_box()
+    box = page.locator(CELLS).first.bounding_box()
     assert size and box
     assert box['width'] == pytest.approx(size['width'] / columns, abs=1)
     assert box['height'] == pytest.approx(size['height'] / rows, abs=1)

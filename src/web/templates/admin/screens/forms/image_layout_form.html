@@ -2,6 +2,7 @@
     sections: how the image, or the pages of the PDF document, are shown, above
     the preview of the screen. Needs `layout_heading`, the heading of the
     fields. -#}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
 <div
     class="col-12 col-lg-6 slideshow-background-stage"
     data-color-url="{{ url_for('admin-screen-image-color', event_uniq_id=admin_event.uniq_id) }}"
@@ -9,7 +10,7 @@
 >
     {{ layout_heading }}
     <div class="row gy-2 gx-3">
-        <div class="col-12 col-md-6 pdf-layout-field">
+        <div class="col-12 col-md-6 pdf-field">
             {{ admin_macros.number_input(
                 name='slideshow_columns',
                 label=_('Columns:'),
@@ -20,7 +21,7 @@
                 data=data, errors=errors
             ) }}
         </div>
-        <div class="col-12 col-md-6 pdf-layout-field">
+        <div class="col-12 col-md-6 pdf-field">
             {{ admin_macros.number_input(
                 name='slideshow_rows',
                 label=_('Rows:'),
@@ -39,7 +40,7 @@
         {# No id: htmx gives the elements that have one the attributes they
            arrived with once the form is swapped, which would show again the
            preview hidden by the script below. #}
-        <div class="slideshow-preview-screen"></div>
+        {{ slideshow_components.preview_screen(_('Previous pages'), _('Next pages')) }}
         <div class="image-preview-empty d-none">
             {% call components.empty_state(_('Please enter an image URL or upload a file.')) %}{% endcall %}
         </div>
@@ -60,59 +61,88 @@
         const background = () => choices.find((choice) => choice.checked)?.value;
         const shownImage = () => upload.value || url.value.trim();
 
-        // The pages of the PDF document, drawn by the server, for what the
+        // The pages of the PDF document, drawn by the server for what the
         // fields say: they are only asked for again when it changes.
-        let pdf = {key: null, images: []};
-        const readPdf = async () => {
-            const wanted = {
-                background_image_upload: upload.value,
-                pdf_pages: pages.value,
-                slideshow_rows: slideshowNumber(field('slideshow_rows'), 1),
-                slideshow_columns: slideshowNumber(field('slideshow_columns'), 1),
-            };
-            const key = JSON.stringify(wanted);
-            if (pdf.key === key) {
-                return;
-            }
-            pdf = {key, images: pdf.images};
+        const player = slideshowPreviewPlayer(stage, form);
+        const askPdf = async (pagesShown) => {
             const response = await fetch(stage.dataset.pdfUrl, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                body: new URLSearchParams(wanted),
+                body: new URLSearchParams({
+                    background_image_upload: upload.value,
+                    pdf_pages: pagesShown,
+                    slideshow_rows: slideshowNumber(field('slideshow_rows'), 1),
+                    slideshow_columns: slideshowNumber(field('slideshow_columns'), 1),
+                }),
             });
-            const content = response.ok ? await response.json() : {};
-            if (pdf.key === key && stage.isConnected) {
-                pdf = {key, images: content.images || []};
+            return response.ok ? response.json() : {};
+        };
+        let pdf = {key: null, images: []};
+        const readPdf = async () => {
+            const key = JSON.stringify([upload.value, pages.value]);
+            if (pdf.key === key) {
+                return;
+            }
+            // Another document, or other pages of it.
+            const reading = {
+                key,
+                id: pdf.document === upload.value ? pdf.id : `pdf ${Math.random()}`,
+                document: upload.value,
+                images: [],
+            };
+            pdf = reading;
+            const content = await askPdf(pages.value);
+            if (pdf === reading && stage.isConnected) {
+                reading.images = (content.numbers || []).map((number) => ({url: `page ${number}`}));
+                (content.images || []).forEach(({color}, index) => {
+                    reading.images[index].color = color;
+                });
                 pageCount.textContent = content.pages || '';
                 draw();
             }
         };
+        // The address of a page in the preview is its number.
+        const loadPage = async (page) => {
+            const {images} = pdf;
+            const [drawn] = (await askPdf(page.split(' ')[1]).catch(() => ({}))).images || [];
+            if (!drawn) {
+                return null;
+            }
+            const image = images.find(({url}) => url === page);
+            if (image) {
+                image.color = drawn.color;
+            }
+            return loadSlideshowImage(drawn.url);
+        };
         const draw = () => {
             const shown = shownImage();
             const isPdf = shown.startsWith('data:application/pdf');
-            stage.querySelectorAll('.pdf-layout-field').forEach(
+            form.querySelectorAll('.pdf-field, .slideshow-preview-navigation').forEach(
                 (element) => element.classList.toggle('d-none', !isPdf)
             );
             screen.classList.toggle('d-none', !shown);
             stage.querySelector('.image-preview-empty').classList.toggle('d-none', Boolean(shown));
-            let images = shown ? [{url: shown, color: color.value}] : [];
+            screen.style.backgroundColor = color.value;
             if (isPdf) {
-                images = pdf.images;
                 readPdf();
+                if (pdf.images.length) {
+                    player({id: pdf.id, images: pdf.images, paged: true, load: loadPage});
+                    return;
+                }
             } else {
                 pdf = {key: null, images: []};
             }
-            screen.style.backgroundColor = color.value;
-            if (!images.length) {
+            stopSlideshow(slideshowPreview);
+            if (!shown || isPdf) {
                 screen.replaceChildren();
                 return;
             }
-            drawSlideshowImages(screen, images, {
-                images: images.map((image) => image.url),
-                colors: images.map((image) => (background() === 'images' ? image.color : color.value)),
+            drawSlideshowImages(screen, [{url: shown}], {
+                images: [shown],
+                colors: [color.value],
                 blurred: background() === 'blur',
-                rows: isPdf ? slideshowNumber(field('slideshow_rows'), 1) : 1,
-                columns: isPdf ? slideshowNumber(field('slideshow_columns'), 1) : 1,
+                rows: 1,
+                columns: 1,
             });
         };
         // The colour of the image is read by the server, which has the bytes
@@ -163,12 +193,13 @@
         }
         // The pages typed are read once they are all there.
         $(form).on('input change', '[name]', function (event) {
-            if (stage.contains(this) || [url, upload].includes(this)
+            if (stage.contains(this) || [url, upload].includes(this) || this.name.startsWith('slideshow_')
                 || (this === pages && event.type === 'change')) {
                 draw();
             }
         });
         followSlideshowFormat(stage);
+        followSlideshowColumns(form);
         draw();
     })();
 </script>

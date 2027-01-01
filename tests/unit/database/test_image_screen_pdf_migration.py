@@ -76,3 +76,8 @@ def test_the_documents_and_the_backgrounds(event: str) -> None:
         (None, None, 'color'),
         (None, None, 'images'),
     ]
+    # The pages of the documents only change when asked to, by a column.
+    assert query(
+        'SELECT `slideshow_delay`, `slideshow_transition`, '
+        '`slideshow_columns_transition` FROM `screen` ORDER BY `id`'
+    ) == [(0, 'slide', 'shift')] * 3 + [(15, 'fade', 'replace')]

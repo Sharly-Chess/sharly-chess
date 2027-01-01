@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, override, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, override, cast
 
 from common.i18n import _, ngettext
 from common.logger import get_logger
@@ -3723,6 +3723,19 @@ class ChampionshipRankingScreenType(ColumnTogglesScreenType):
 
 
 class ImageScreenType(ScreenType):
+    #: How the pages of a PDF document follow one another unless told otherwise:
+    #: only when asked to, by a column.
+    PAGES_SETTINGS: ClassVar[SlideshowSettings] = SlideshowSettings(
+        delay=0,
+        transition=SlideshowTransition.SLIDE,
+        columns_transition=SlideshowColumnsTransition.SHIFT,
+    )
+    SEQUENCE_FIELDS: ClassVar[tuple[str, ...]] = (
+        'slideshow_delay',
+        'slideshow_transition',
+        'slideshow_columns_transition',
+    )
+
     @staticmethod
     def static_id() -> str:
         return 'image'
@@ -3767,12 +3780,40 @@ class ImageScreenType(ScreenType):
         settings = SlideshowScreenType.read_settings(
             {field: data[field] for field in fields if field in data}, errors
         )
-        return {
-            'background_image': uploaded or url,
-            'pdf_pages': WebContext.form_data_to_str(data, 'pdf_pages')
-            if is_pdf
-            else None,
-        } | {field: settings[field] for field in fields if field in settings}
+        # Those of an image are kept ready for a document that takes its place.
+        sequence = self.sequence_fields(self.PAGES_SETTINGS, navigation=True)
+        if is_pdf and sequence.keys() & data.keys():
+            values = SlideshowScreenType.read_settings(
+                {field: data[field] for field in self.SEQUENCE_FIELDS if field in data},
+                errors,
+            )
+            sequence |= {
+                field: values[field] for field in self.SEQUENCE_FIELDS if field in data
+            }
+            sequence['slideshow_navigation'] = WebContext.form_data_to_bool(
+                data, 'slideshow_navigation'
+            )
+        return (
+            {
+                'background_image': uploaded or url,
+                'pdf_pages': WebContext.form_data_to_str(data, 'pdf_pages')
+                if is_pdf
+                else None,
+            }
+            | sequence
+            | {field: settings[field] for field in fields if field in settings}
+        )
+
+    @classmethod
+    def sequence_fields(
+        cls, settings: SlideshowSettings, navigation: bool
+    ) -> dict[str, Any]:
+        """How the pages of a document follow one another, by the names of the
+        fields of the stored screens and of the form."""
+        fields = settings.fields
+        return {field: fields[field] for field in cls.SEQUENCE_FIELDS} | {
+            'slideshow_navigation': navigation
+        }
 
     @override
     def default_form_data(self, screen: Screen) -> dict:
@@ -3789,7 +3830,7 @@ class ImageScreenType(ScreenType):
             'slideshow_background': screen.slideshow_settings.background.value,
             'slideshow_rows': screen.stored_screen.slideshow_rows,
             'slideshow_columns': screen.stored_screen.slideshow_columns,
-        }
+        } | self.sequence_fields(screen.slideshow_settings, screen.slideshow_navigation)
 
     @override
     def create_form_data(self, event: Event) -> dict:
@@ -3799,7 +3840,7 @@ class ImageScreenType(ScreenType):
             'slideshow_background': settings.background.value,
             'slideshow_rows': settings.rows,
             'slideshow_columns': settings.columns,
-        }
+        } | self.sequence_fields(self.PAGES_SETTINGS, navigation=True)
 
     @override
     def default_screen_name(self, screen: Screen) -> str:

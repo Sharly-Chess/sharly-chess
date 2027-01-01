@@ -1,7 +1,7 @@
 /* The slideshow screens: the images of a slideshow, one after the other or
-   several at a time. A screen is drawn again when anything changes in its
-   event: what a slideshow shows lives here, outside the page, and carries on
-   from where it was. */
+   several at a time, as the pages of the PDF documents of the image screens. A
+   screen is drawn again when anything changes in its event: what a slideshow
+   shows lives here, outside the page, and carries on from where it was. */
 
 /* The order the images are shown in, as one sequence whatever the number of
    images shown at a time. */
@@ -78,6 +78,11 @@ class SlideshowSequence {
         ));
     }
 
+    /* Whether the images of `shown` may stay as the slideshow is now set. */
+    isCurrent(shown, count) {
+        return shown.length === count && shown.every((image) => this.images.includes(image));
+    }
+
     following(candidates, history) {
         const last = this.images.indexOf(history.at(-1));
         for (let step = 1; step <= this.images.length; step++) {
@@ -103,6 +108,49 @@ class SlideshowSequence {
     }
 }
 
+/* The pages of a PDF document: always in order, each at the same place whatever the
+   way it was reached. The places that the last pages do not fill stay empty, and
+   the first ones come next. */
+class PageSequence extends SlideshowSequence {
+    /* The first page shown, when the ones to show start at a multiple of `step`. */
+    first(shown, count, step) {
+        const page = Math.max(0, this.images.indexOf(shown[0] ?? this.history.at(-1)));
+        return Math.min(this.last(count, step), Math.floor(page / step) * step);
+    }
+
+    last(count, step) {
+        return Math.max(0, Math.ceil(this.images.length / step) * step - count);
+    }
+
+    show(images) {
+        this.history = images.slice(0, 1);
+    }
+
+    isCurrent(shown, count, step) {
+        const first = this.first(shown, count, step);
+        const pages = this.images.slice(first, first + count);
+        return pages.length === shown.length && pages.every((page, index) => page === shown[index]);
+    }
+
+    /* The pages after those of `shown`, or before them: the first ones, or those
+       last shown, when there are none. */
+    neighbours(shown, count, step, backwards) {
+        const last = this.last(count, step);
+        let first = this.first(shown, count, step);
+        if (shown.length && backwards) {
+            first = first ? Math.max(0, first - step) : last;
+        } else if (shown.length) {
+            first = first < last ? first + step : 0;
+        }
+        return this.images.slice(first, first + count);
+    }
+
+    /* The pages that do not load are not skipped, but waited for. */
+    next() {
+        return null;
+    }
+}
+
 /* What a slideshow being shown is at. */
 function newSlideshowState() {
     return {
@@ -116,6 +164,8 @@ function newSlideshowState() {
         run: 0,
         // The bar showing the time left before the next images, if any.
         countdown: null,
+        // Loads an image to show, by its address in the settings.
+        load: loadSlideshowImage,
         // Where the images asked for at once are, if any: 1 for the next ones,
         // -1 for the previous ones.
         step: 0,
@@ -137,13 +187,13 @@ function loadSlideshowImage(url) {
 /* The next images to show after those of `shown`, or the previous ones, loaded:
    `step` of them are others, and the rest stays. An image that does not load is
    skipped, and tried again when its turn comes back. */
-async function loadNextSlideshowImages(sequence, count, step, shown, backwards) {
+async function loadNextSlideshowImages({sequence, load}, count, step, shown, backwards) {
     sequence.failed.clear();
     const neighbours = sequence.neighbours(
         shown.map(({url}) => url), count, step, backwards,
     );
     if (neighbours) {
-        const elements = await Promise.all(neighbours.map(loadSlideshowImage));
+        const elements = await Promise.all(neighbours.map(load));
         if (elements.every(Boolean)) {
             return neighbours.map((url, index) => ({url, element: elements[index]}));
         }
@@ -158,7 +208,7 @@ async function loadNextSlideshowImages(sequence, count, step, shown, backwards) 
         if (url === null) {
             break;
         }
-        const element = await loadSlideshowImage(url);
+        const element = await load(url);
         if (element) {
             // The element keeps the image in memory until it is shown.
             next.push({url, element});
@@ -196,12 +246,13 @@ const SLIDESHOW_RETRY_DELAY = 5000;
    with a transition when one is given. The images shifted by a column, to the left
    (1) or to the right (-1), move there, and only the others come in with it. */
 function drawSlideshowImages(element, images, settings, transition = null, shift = 0) {
-    const cells = images.map(({url}) => {
+    const cells = images.map(({url, element: image}) => {
         const cell = document.createElement('div');
         cell.className = 'slideshow-cell';
         cell.classList.toggle('blurred-image-background', settings.blurred);
-        cell.style.backgroundColor = settings.colors[settings.images.indexOf(url)];
-        cell.style.setProperty('--screen-image', `url(${JSON.stringify(url)})`);
+        cell.style.backgroundColor = settings.colorOf?.(url)
+            ?? settings.colors[settings.images.indexOf(url)];
+        cell.style.setProperty('--screen-image', `url(${JSON.stringify(image?.src ?? url)})`);
         cell.dataset.image = url;
         return cell;
     });
@@ -231,7 +282,8 @@ function drawSlideshowImages(element, images, settings, transition = null, shift
     const animations = [];
     if (shift) {
         if (transition !== 'slide') {
-            const others = shift > 0 ? cells.slice(-settings.rows) : cells.slice(0, settings.rows);
+            const others = shift > 0
+                ? cells.slice(settings.rows * (settings.columns - 1)) : cells.slice(0, settings.rows);
             animations.push(...others.map((cell) => cell.animate(enter, options)));
         }
         const column = 100 * shift / settings.columns;
@@ -309,14 +361,14 @@ function startSlideshow(element) {
 /* Shows a slideshow in `element`, or carries on with it when it is the one `state`
    is at. Without a delay, the images only change when asked to. */
 function playSlideshow(element, settings, state) {
-    const {id, images, delay, random, rows, columns, transition, columnsTransition} = settings;
+    const {id, images, delay, random, rows, columns, transition, columnsTransition, paged} = settings;
     const run = ++state.run;
     clearTimeout(state.timeout);
     if (state.id === id && state.sequence) {
         state.sequence.configure(images, random);
     } else {
         state.id = id;
-        state.sequence = new SlideshowSequence(images, random);
+        state.sequence = new (paged ? PageSequence : SlideshowSequence)(images, random);
         state.shown = [];
         state.shownAt = 0;
     }
@@ -329,7 +381,7 @@ function playSlideshow(element, settings, state) {
     const shifting = columnsTransition === 'shift' && columns > 1 && images.length > count;
     const step = shifting ? rows : count;
     const running = () => state.run === run && state.element.isConnected;
-    if (state.shown.length === count && state.shown.every(({url}) => images.includes(url))) {
+    if (state.shown.length && state.sequence.isCurrent(state.shown.map(({url}) => url), count, step)) {
         drawSlideshowImages(element, state.shown, settings);
     } else {
         state.shown = [];
@@ -343,7 +395,7 @@ function playSlideshow(element, settings, state) {
     const turn = async () => {
         const backwards = state.step < 0;
         const next = await loadNextSlideshowImages(
-            state.sequence, count, step, state.shown, backwards,
+            state, count, step, state.shown, backwards,
         );
         if (!running()) {
             return;
@@ -358,7 +410,7 @@ function playSlideshow(element, settings, state) {
                 const urls = next.map(({url}) => url);
                 const shown = state.shown.map(({url}) => url);
                 const [left, right] = backwards ? [urls, shown] : [shown, urls];
-                const shifted = shifting && shown.length === count && urls.length === count
+                const shifted = shifting && left.length === count && right.length > count - step
                     && left.slice(step).every((url, index) => url === right[index]);
                 drawSlideshowImages(
                     element, next, settings, transition, shifted ? (backwards ? -1 : 1) : 0,
@@ -381,6 +433,12 @@ function playSlideshow(element, settings, state) {
                 );
             } else if (delay) {
                 turn();
+            } else if (paged) {
+                // Those on both sides, ready for the buttons.
+                const shown = state.shown.map(({url}) => url);
+                state.near = Promise.all([false, true].flatMap(
+                    (previous) => state.sequence.neighbours(shown, count, step, previous)
+                ).map(state.load));
             }
         }, wait);
     };
@@ -391,6 +449,13 @@ function playSlideshow(element, settings, state) {
         return;
     }
     turn();
+}
+
+/* Stops what `state` shows, and forgets it. */
+function stopSlideshow(state) {
+    state.run++;
+    clearTimeout(state.timeout);
+    Object.assign(state, {id: null, sequence: null, shown: [], shownAt: 0, step: 0, near: null});
 }
 
 /* The number in a field being typed, which may not be one yet. */
@@ -414,21 +479,33 @@ function followSlideshowFormat(stage) {
     show();
 }
 
-/* Plays the slideshow being edited, or the one of the screen being edited, the way
-   the fields of the form say, before they are saved. */
-function previewSlideshow() {
-    const stage = document.querySelector('.slideshow-background-stage');
-    const screen = stage?.querySelector('.slideshow-preview-screen');
-    const format = stage?.querySelector('[name="slideshow_format"]');
-    const form = stage?.querySelector('[name="slideshow_transition"]')?.form;
-    if (!screen || !format || !form) {
-        return;
-    }
-    const {id, images} = JSON.parse(document.getElementById('slideshow-preview-images').dataset.slideshow);
-    slideshowPreview.countdown = stage.querySelector('.slideshow-preview-countdown > div');
+/* With a single column, there is no choice of what changes with several ones: the
+   choice made is kept, and sent all the same. */
+function followSlideshowColumns(form) {
+    const select = form.querySelector('[name="slideshow_columns_transition"]');
+    const follow = () => {
+        select.disabled = slideshowNumber(form.querySelector('[name="slideshow_columns"]'), 1) <= 1;
+    };
+    $(form).off('.slideshowColumns').on('input.slideshowColumns change.slideshowColumns', follow);
+    form.addEventListener('htmx:configRequest', (event) => {
+        if (event.target === form && select.disabled) {
+            event.detail.parameters[select.name] = select.value;
+        }
+    });
+    follow();
+}
+
+/* Plays images in the preview of `stage` the way the fields of `form` say, before
+   they are saved. Returns the function that plays those it is given, with what
+   loads them when it is not the browser alone. */
+function slideshowPreviewPlayer(stage, form) {
+    const screen = stage.querySelector('.slideshow-preview-screen');
     const buttons = stage.querySelectorAll('.slideshow-preview-navigation button');
+    slideshowPreview.countdown = stage.querySelector('.slideshow-preview-countdown > div');
     let transitions = null;
-    const play = () => {
+    let played = null;
+    const play = ({id, images, paged = false, load = loadSlideshowImage}) => {
+        played = {id, images, paged, load};
         const fields = form.elements;
         const background = fields.slideshow_background.value;
         const color = fields.background_color.value;
@@ -446,15 +523,19 @@ function previewSlideshow() {
         buttons.forEach((button) => {
             button.disabled = images.length <= rows * columns;
         });
+        slideshowPreview.load = load;
         playSlideshow(screen, {
             id,
+            paged,
             transition,
             columnsTransition,
             images: images.map((image) => image.url),
-            colors: images.map((image) => (background === 'images' && image.color) || color),
+            colorOf: (url) => (
+                background === 'images' && images.find((image) => image.url === url)?.color
+            ) || color,
             blurred: background === 'blur',
             delay: slideshowNumber(fields.slideshow_delay, 15),
-            random: fields.slideshow_random.checked,
+            random: Boolean(fields.slideshow_random?.checked),
             rows,
             columns,
         }, slideshowPreview);
@@ -462,9 +543,25 @@ function previewSlideshow() {
     buttons.forEach((button) => {
         button.onclick = () => {
             slideshowPreview.step = Number(button.dataset.step);
-            play();
+            play(played);
         };
     });
+    return play;
+}
+
+/* Plays the slideshow being edited, or the one of the screen being edited, the way
+   the fields of the form say, before they are saved. */
+function previewSlideshow() {
+    const stage = document.querySelector('.slideshow-background-stage');
+    const screen = stage?.querySelector('.slideshow-preview-screen');
+    const format = stage?.querySelector('[name="slideshow_format"]');
+    const form = stage?.querySelector('[name="slideshow_transition"]')?.form;
+    if (!screen || !format || !form) {
+        return;
+    }
+    const {id, images} = JSON.parse(document.getElementById('slideshow-preview-images').dataset.slideshow);
+    const player = slideshowPreviewPlayer(stage, form);
+    const play = () => player({id, images});
     // The images are sent back without the fields, which are listened to once.
     // The selects only tell their changes to jQuery.
     $(form).off('.slideshow').on('input.slideshow change.slideshow', play);
