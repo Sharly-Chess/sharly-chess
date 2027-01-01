@@ -3290,6 +3290,9 @@ class EventDatabase(MigrationDatabase):
             slideshow_background=row['slideshow_background'],
             slideshow_transition=row['slideshow_transition'],
             slideshow_columns_transition=row['slideshow_columns_transition'],
+            slideshow_navigation=cls.load_bool_from_database_field(
+                row['slideshow_navigation']
+            ),
             message_default=cls.load_bool_from_database_field(row['message_default']),
             message_text=row['message_text'],
             plugin_data=cls.load_json_from_database_field(row['plugin_data'], {}),
@@ -3403,6 +3406,7 @@ class EventDatabase(MigrationDatabase):
             'slideshow_background',
             'slideshow_transition',
             'slideshow_columns_transition',
+            'slideshow_navigation',
             'message_default',
             'message_text',
             'plugin_data',
@@ -3482,6 +3486,7 @@ class EventDatabase(MigrationDatabase):
             stored_screen.slideshow_background,
             stored_screen.slideshow_transition,
             stored_screen.slideshow_columns_transition,
+            stored_screen.slideshow_navigation,
             stored_screen.message_default,
             stored_screen.message_text,
             self.dump_to_json_database_field(stored_screen.plugin_data, {}),

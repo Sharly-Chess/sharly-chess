@@ -86,4 +86,5 @@ def test_the_slideshow_screens_are_removed_backwards(event: str) -> None:
         'fade',
     )
     assert stored.slideshow_columns_transition == 'replace'
+    assert stored.slideshow_navigation
     assert query('PRAGMA foreign_key_check') == []

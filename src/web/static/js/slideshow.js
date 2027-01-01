@@ -276,7 +276,8 @@ function placeSlideshowBelowMenu(element) {
     }
     const observer = new ResizeObserver(() => {
         if (element.isConnected) {
-            element.style.setProperty('--menu-height', `${bar.getBoundingClientRect().height}px`);
+            // For the images and for the buttons over them.
+            element.parentElement.style.setProperty('--menu-height', `${bar.getBoundingClientRect().height}px`);
         } else {
             observer.disconnect();
         }
@@ -292,7 +293,17 @@ function startSlideshow(element) {
         clock.style.color = timer_ink(getComputedStyle(element).backgroundColor);
     }
     placeSlideshowBelowMenu(element);
-    playSlideshow(element, JSON.parse(element.dataset.slideshow), slideshowScreen);
+    const settings = JSON.parse(element.dataset.slideshow);
+    const navigation = document.getElementById('slideshow-navigation');
+    // There is nothing to go to when all the images are shown.
+    navigation?.classList.toggle('d-none', settings.images.length <= settings.rows * settings.columns);
+    navigation?.querySelectorAll('button').forEach((button) => {
+        button.onclick = () => {
+            slideshowScreen.step = Number(button.dataset.step);
+            playSlideshow(element, settings, slideshowScreen);
+        };
+    });
+    playSlideshow(element, settings, slideshowScreen);
 }
 
 /* Shows a slideshow in `element`, or carries on with it when it is the one `state`

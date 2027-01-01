@@ -255,13 +255,17 @@ def test_the_live_update_shows_the_settings(
         'slideshow_background': 'color',
         'slideshow_transition': 'zoom',
         'slideshow_columns_transition': 'shift',
+        'slideshow_navigation': '',
         'background_color': '#ffffff',
     }
+    page = f'/view/screen/{PUBLIC_EVENT_ID}/{screen.uniq_id}'
+    assert 'id="slideshow-navigation"' in http.get(page).text
     try:
         assert http.post(f'{url}/start', data=values).is_success
         settings = shown(http, screen)
         assert (settings['delay'], settings['transition']) == (3, 'zoom')
         assert settings['columnsTransition'] == 'shift'
+        assert 'id="slideshow-navigation"' not in http.get(page).text
         assert (settings['rows'], settings['columns']) == (1, 2)
         assert settings['random'] and settings['colors'] == ['#FFFFFF'] * 2
         modal = http.get(f'/screen-modal/update/{PUBLIC_EVENT_ID}/{screen.id}').text
@@ -286,6 +290,7 @@ def test_the_live_update_shows_the_settings(
         assert saved.stored_screen is not None
         assert saved.stored_screen.slideshow_delay == 3
         assert saved.stored_screen.slideshow_columns_transition == 'shift'
+        assert not saved.stored_screen.slideshow_navigation
         assert saved.stored_screen.background_color == '#FFFFFF'
     finally:
         stop_live_layout(PUBLIC_EVENT_ID, live_key('screen', screen.uniq_id))

@@ -6905,6 +6905,9 @@ msgstr ""
 msgid "Nauru"
 msgstr ""
 
+msgid "Navigation buttons"
+msgstr ""
+
 msgid "Need a plugin of your own?"
 msgstr ""
 
@@ -13711,6 +13714,9 @@ msgid "Turkmenistan"
 msgstr ""
 
 msgid "Turn off"
+msgstr ""
+
+msgid "Two buttons on the screen show the previous and the next images."
 msgstr ""
 
 msgid "Two draws cannot be worth more than a win and a loss."

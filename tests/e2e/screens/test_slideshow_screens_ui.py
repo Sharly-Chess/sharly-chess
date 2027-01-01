@@ -290,15 +290,21 @@ def test_the_columns_of_the_preview_shift(page: Page, random: bool):
         "$('[name=slideshow_columns_transition]').val('shift').trigger('change')"
     )
 
-    def click(name: str) -> list[str]:
-        # Once the previous transition is over.
-        expect(stage.locator('.slideshow-layer')).to_have_count(1)
-        layer.evaluate("(layer) => layer.classList.add('left')")
-        page.get_by_test_id(f'slideshow-preview-{name}').click()
-        expect(layer).not_to_have_class(re.compile('left'))
+    def images() -> list[str]:
         return layer.evaluate(
             '(layer) => Array.from(layer.children, (cell) => cell.dataset.image)'
         )
+
+    def click(name: str) -> list[str]:
+        # Once the previous transition is over.
+        expect(stage.locator('.slideshow-layer')).to_have_count(1)
+        before = images()
+        page.get_by_test_id(f'slideshow-preview-{name}').click()
+        # The same images are drawn again before the other ones are loaded.
+        expect(layer.locator('.slideshow-cell').first).not_to_have_attribute(
+            'data-image', before[0]
+        )
+        return images()
 
     pages = [click('next') for _ in range(4)]
     for left, right in pairwise(pages):
@@ -309,21 +315,36 @@ def test_the_columns_of_the_preview_shift(page: Page, random: bool):
 
 
 @pytest.mark.e2e
-def test_the_transition_of_a_screen_needs_a_delay(page: Page, screen):
+def test_the_buttons_of_a_screen_change_its_images(page: Page, screen):
     page.goto(f'/event/{EVENT_ID}/screens')
     edit = page.locator(f'[hx-get="/screen-modal/update/{EVENT_ID}/{screen.id}"]').first
-    edit.click()
-    transition = page.locator('#modal-form [name="slideshow_transition"]')
-    expect(transition).to_be_enabled()
-    transition.evaluate("(field) => $(field).val('zoom').trigger('change')")
-    page.fill('#modal-form [name="slideshow_delay"]', '0')
-    expect(transition).to_be_disabled()
-    with page.expect_response(f'**/screen-update/{EVENT_ID}/{screen.id}'):
-        page.locator('[type="submit"][form="modal-form"]').click()
-    # The transition is kept for the day there is a delay again.
-    expect(page.locator('#modal-form')).to_be_hidden()
-    edit.click()
-    expect(transition).to_be_disabled()
-    expect(transition).to_have_value('zoom')
-    page.fill('#modal-form [name="slideshow_delay"]', '5')
-    expect(transition).to_be_enabled()
+    url = f'/view/screen/{EVENT_ID}/{screen.uniq_id}'
+
+    def save(navigation: bool) -> None:
+        edit.click()
+        # The images still change with the buttons.
+        page.fill('#modal-form [name="slideshow_delay"]', '0')
+        expect(
+            page.locator('#modal-form [name="slideshow_transition"]')
+        ).to_be_enabled()
+        page.set_checked('#modal-form [name="slideshow_navigation"]', navigation)
+        with page.expect_response(f'**/screen-update/{EVENT_ID}/{screen.id}'):
+            page.locator('[type="submit"][form="modal-form"]').click()
+        expect(page.locator('#modal-form')).to_be_hidden()
+
+    save(True)
+    page.goto(url)
+    image = page.locator(
+        '#slideshow-screen .slideshow-layer:last-child .slideshow-cell'
+    )
+    first = image.get_attribute('data-image')
+    assert first is not None
+    page.locator('#slideshow-navigation [data-step="1"]').click()
+    expect(image).not_to_have_attribute('data-image', first)
+    page.locator('#slideshow-navigation [data-step="-1"]').click()
+    expect(image).to_have_attribute('data-image', first)
+    page.goto(f'/event/{EVENT_ID}/screens')
+    save(False)
+    page.goto(url)
+    expect(image).to_have_count(1)
+    expect(page.locator('#slideshow-navigation')).to_have_count(0)

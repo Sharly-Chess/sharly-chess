@@ -395,6 +395,13 @@ class Screen:
         )
 
     @property
+    def slideshow_navigation(self) -> bool:
+        """Whether a slideshow screen has buttons to change its images."""
+        stored = self.stored_screen
+        assert stored is not None
+        return self._live('slideshow_navigation', stored.slideshow_navigation)
+
+    @property
     def slideshow_settings(self) -> SlideshowSettings:
         """How a slideshow screen shows the images of its slideshow."""
         stored = self.stored_screen

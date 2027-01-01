@@ -193,6 +193,7 @@ SLIDESHOW_LIVE_FIELDS: tuple[str, ...] = (
     'slideshow_background',
     'slideshow_transition',
     'slideshow_columns_transition',
+    'slideshow_navigation',
 )
 """The fields of the slideshow screens that their live update shows, with the
 background colour."""
@@ -1626,6 +1627,10 @@ class ScreenAdminController(ScreenAdminRenderer):
                 ).items()
                 if field in data
             }
+            if 'slideshow_navigation' in data:
+                values['slideshow_navigation'] = WebContext.form_data_to_bool(
+                    data, 'slideshow_navigation'
+                )
         if isinstance(screen_type, PlayersScreenType):
             if 'players_show_unpaired' in data:
                 values['players_show_unpaired'] = WebContext.form_data_to_bool(
@@ -1691,7 +1696,10 @@ class ScreenAdminController(ScreenAdminRenderer):
                 case 'columns' | 'font_size' | 'timer_id':
                     form_values[field] = '' if value is None else str(value)
                 case (
-                    'background_blurred' | 'players_show_unpaired' | 'slideshow_random'
+                    'background_blurred'
+                    | 'players_show_unpaired'
+                    | 'slideshow_random'
+                    | 'slideshow_navigation'
                 ):
                     form_values[field] = bool(value)
                 case (

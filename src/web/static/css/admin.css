@@ -920,6 +920,11 @@
     position: sticky;
     top: 5rem;
 }
+/* The label of a list stays beside it, whatever the length of its choices. */
+.modal .slideshow-background-stage .pw-input-group:has(select) {
+    width: 0;
+    min-width: 10rem;
+}
 .modal .slideshow-preview {
     top: 0;
 }

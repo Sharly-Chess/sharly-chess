@@ -6905,6 +6905,9 @@ msgstr "Naturel (ordre d'appariement)"
 msgid "Nauru"
 msgstr "Nauru"
 
+msgid "Navigation buttons"
+msgstr "Boutons de navigation"
+
 msgid "Need a plugin of your own?"
 msgstr "Besoin d’un plugin sur mesure ?"
 
@@ -13714,6 +13717,9 @@ msgstr "Turkménistan"
 
 msgid "Turn off"
 msgstr "Désactiver"
+
+msgid "Two buttons on the screen show the previous and the next images."
+msgstr "Deux boutons sur l'écran affichent les images précédentes et suivantes."
 
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr "Deux nulles ne peuvent pas valoir plus qu'une victoire et une défaite."
