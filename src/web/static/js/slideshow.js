@@ -154,10 +154,10 @@ function drawSlideshowImages(element, images, settings, transition = null) {
     const layer = document.createElement('div');
     layer.className = 'slideshow-layer';
     layer.append(...cells);
-    // No room is left for the images that a short slideshow does not have.
-    const columns = Math.min(settings.columns, cells.length);
-    layer.style.setProperty('--slideshow-columns', columns);
-    layer.style.setProperty('--slideshow-rows', Math.ceil(cells.length / columns));
+    // The grid is the one asked for, even with too few images to fill it:
+    // changing its columns never changes its rows, nor the other way round.
+    layer.style.setProperty('--slideshow-columns', settings.columns);
+    layer.style.setProperty('--slideshow-rows', settings.rows);
     const previous = element.lastElementChild;
     const frames = slideshowTransitions[transition];
     if (!previous || !frames) {

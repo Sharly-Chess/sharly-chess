@@ -1,5 +1,6 @@
 """The slideshow screens, as the devices show them."""
 
+import re
 from io import BytesIO
 from urllib.parse import urlsplit
 
@@ -172,6 +173,17 @@ def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
     expect(cells).to_have_count(1)
     page.fill('[name="slideshow_columns"]', str(IMAGES))
     expect(cells).to_have_count(IMAGES)
+    # The rows and the columns do not depend on each other, nor on the number
+    # of images.
+    layer = preview.locator('.slideshow-layer:last-child')
+    for rows, columns in ((1, IMAGES + 1), (3, IMAGES + 1), (3, 4), (3, 2), (4, 2)):
+        page.fill('[name="slideshow_rows"]', str(rows))
+        page.fill('[name="slideshow_columns"]', str(columns))
+        expect(cells).to_have_count(min(rows * columns, IMAGES))
+        for tracks, count in (('rows', rows), ('columns', columns)):
+            expect(layer).to_have_css(
+                f'grid-template-{tracks}', re.compile(rf'^\S+( \S+){{{count - 1}}}$')
+            )
     # Without a slideshow, there is nothing to preview.
     page.evaluate("$('#modal-form [name=slideshow_id]').val('').trigger('change')")
     expect(preview).to_be_hidden()
