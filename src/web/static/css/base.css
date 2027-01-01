@@ -98,6 +98,10 @@ a:focus, a:active {
     z-index: 5;
 }
 
+.admin-sidebar nav.admin {
+    min-height: var(--vh, 100vh);
+}
+
 .sidebar h4 {
     text-overflow: ellipsis;
     max-width: 100%;
@@ -473,6 +477,12 @@ body[data-sc-interface=admin] #sidebar-expander {
         width: 100%;
         min-width: 0;
         min-height: 100%;
+    }
+
+    /* The drawer is already padded to clear its button: a menu as tall as the
+       window would make it scroll with nothing more to show. */
+    .admin-sidebar nav.admin {
+        min-height: 0;
     }
 
     .admin-sidebar #sidebar-expander {
@@ -2532,6 +2542,15 @@ a.screens-type-filter-chip {
 .sc-segmented .sc-btn.active,
 .sc-segmented .btn-check[type=radio]:checked + .sc-btn {
     cursor: default;
+}
+
+/* With no label to read, the current choice among icons is told by its fill
+   alone: it takes the plain accent, as the usual tint is too close to the
+   background of the other choices. */
+[data-sc-interface=admin] .sc-segmented .btn-check[type=radio]:checked + .sc-btn-icon-only {
+    --bs-btn-active-color: var(--pw-contrast-text);
+    --bs-btn-active-bg: var(--bs-primary);
+    --bs-btn-active-border-color: var(--bs-primary);
 }
 
 /* A choice of a segmented control that cannot be made: it looks disabled but
