@@ -270,6 +270,7 @@ def test_a_rotator_shows_all_the_pages(
     assert numbers(settings['images']) == [1, 2, 3, 4]
     assert (settings['rows'], settings['columns']) == (rows, columns)
     assert settings['once'] and settings['restart']
+    assert not settings['arrows']
     # The refreshes leave the pages where they are.
     redrawn = lan.get(url, headers={'X-Sharly-Chess-Redraw': 'true'}).text
     assert '&#34;restart&#34;: false' in redrawn

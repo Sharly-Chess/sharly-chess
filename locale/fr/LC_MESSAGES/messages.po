@@ -13781,8 +13781,8 @@ msgstr "Désactiver"
 msgid "Two buttons on the screen show the previous and the next images."
 msgstr "Deux boutons sur l'écran affichent les images précédentes et suivantes."
 
-msgid "Two buttons on the screen show the previous and the next pages."
-msgstr "Deux boutons sur l'écran affichent les pages précédentes et suivantes."
+msgid "Two buttons on the screen show the previous and the next pages. They are not shown in a rotator."
+msgstr "Deux boutons sur l'écran affichent les pages précédentes et suivantes. Ils ne sont pas affichés dans un écran rotatif."
 
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr "Deux nulles ne peuvent pas valoir plus qu'une victoire et une défaite."
