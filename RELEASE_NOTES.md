@@ -18,6 +18,10 @@
 
 - The wins and the direct encounters only count the rounds that are ranked, like the points: while a round is being played, the results already entered no longer move the ranking of the championship ahead of those of its tournaments (5.4.0)
 
+## _FFE_
+
+- The _FFE_ youth team championship (Championnat de France Interclubs Jeunes) can be run, with two new rule sets, one for the Top Jeunes, Nationale 1 and Nationale 2, one for the Nationale 3. The last boards, held by the youngest players, play a second game in the same match, each of their games being worth half a game of the other boards: the second games are shown under the boards of their match, entered from the pairings tab, with the keyboard or from a screen, printed on the match sheets, shown in the record of the players and sent to the _FFE_ website with the match report. The national divisions impose their format; the Nationale 3 fills the form with the federal regulations and leaves every value to the leagues, which say which boards play twice. The rule sets apply the regulations on forfeits: two points taken away for a forfeit above a played board, a match lost 10-0 or 5-0 by a team short of too many players, and the boards following an empty one lost by forfeit. These tournaments cannot be exported nor published on _Sharly-Chess.com_ or _Chess-Results_, no format being able to hold two games of a player in one round (5.4.0)
+
 ## _Chess-Results.com_
 
 - New tournaments are uploaded under a creator ID that _Sharly-Chess.com_ gives each person and organiser, so that no two users share one and tournaments stay reachable after a computer or event is lost. To upload a new tournament, sign in to _Sharly-Chess.com_ once per event and choose whether it uploads as you or one of your organisations; tournaments already on _Chess-Results.com_ keep uploading as they are (5.4.0)

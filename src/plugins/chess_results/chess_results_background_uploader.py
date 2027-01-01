@@ -220,6 +220,8 @@ class CRBackgroundUploader:
     @classmethod
     def schedule_upload(cls, tournament: Tournament, force: bool = False) -> None:
         """Schedule the upload of a tournament that has been modified."""
+        if tournament.exports_forbidden_message:
+            return
         cr_last_upload = cls.chess_results_last_upload(tournament)
         delay = CHESS_RESULTS_UPLOAD_DELAY
         wait_time = 0.1
