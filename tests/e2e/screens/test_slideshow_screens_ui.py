@@ -200,6 +200,39 @@ def test_the_images_are_gone_through_in_their_window(page: Page):
 
 
 @pytest.mark.e2e
+@pytest.mark.usefixtures('screen')
+def test_the_images_are_removed_from_their_window(page: Page):
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    thumbnails = page.get_by_test_id('slideshow-image-preview')
+    title = page.locator('.modal-title')
+    remove = page.get_by_test_id('slideshow-image-remove')
+    following = page.get_by_test_id('slideshow-image-next')
+    thumbnails.nth(IMAGES - 2).click()
+    expect(title).to_have_text(f'{IMAGES - 2}.png')
+    # The next image takes the place of the one removed, the first one after
+    # the last one.
+    left = list(range(IMAGES))
+    for removed, shown in ((3, 4), (4, 0), (0, 1)):
+        remove.click()
+        expect(title).to_have_text(f'{shown}.png')
+        left.remove(removed)
+        expect(thumbnails.locator('img:last-child')).to_have_count(len(left))
+        names = thumbnails.locator('img:last-child').evaluate_all(
+            '(images) => images.map((image) => image.alt)'
+        )
+        assert names == [f'{index}.png' for index in left]
+    page.keyboard.press('ArrowRight')
+    expect(title).to_have_text('2.png')
+    remove.click()
+    expect(title).to_have_text('1.png')
+    # The image left is alone.
+    expect(following).to_be_hidden()
+    remove.click()
+    expect(page.locator('#modal-wrapper')).to_be_hidden()
+    expect(thumbnails).to_have_count(0)
+
+
+@pytest.mark.e2e
 def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
     page.goto(f'/event/{EVENT_ID}/screens')
     page.locator(

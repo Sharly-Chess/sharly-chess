@@ -37,24 +37,43 @@
             preview.className = `slideshow-image-preview ${stage.className.match(/slideshow-background-(blur|images|color)/)[0]}`;
             preview.style.cssText = stage.style.cssText;
             // The images are those of the gallery, in its order.
-            let current = {{ image.id|tojson }};
-            const go = (step) => {
-                const images = Array.from(
-                    document.querySelectorAll('.slideshow-editor-image:not(.slideshow-editor-image-missing)')
-                );
-                const id = (image) => image.querySelector('[name="image_ids"]').value;
-                const index = images.findIndex((image) => id(image) === current);
-                const next = images.at((index + step) % images.length);
+            const gallery = () => Array.from(
+                document.querySelectorAll('.slideshow-editor-image:not(.slideshow-editor-image-missing)')
+            );
+            const id = (image) => image.querySelector('[name="image_ids"]').value;
+            const remove = navigation.closest('.modal-content').querySelector('#slideshow-image-remove');
+            // The image shown, which is the one that the button removes.
+            const current = remove.querySelector('[name="removed_ids"]');
+            const neighbour = (step) => {
+                const images = gallery();
+                const index = images.findIndex((image) => id(image) === current.value);
+                return images.at((index + step) % images.length);
+            };
+            const show = (next) => {
                 if (!next) {
                     return;
                 }
-                current = id(next);
+                current.value = id(next);
                 const slide = next.querySelector('.slideshow-slide-preview').cloneNode(true);
                 preview.replaceChildren(slide);
                 title.textContent = slide.lastElementChild.alt;
             };
-            navigation.querySelectorAll('[data-step]').forEach((button) => {
+            const go = (step) => show(neighbour(step));
+            const buttons = navigation.querySelectorAll('[data-step]');
+            buttons.forEach((button) => {
                 button.addEventListener('click', () => go(Number(button.dataset.step)));
+            });
+            // The image after the one removed takes its place, once the gallery is
+            // drawn again without it; the server closes the window after the last.
+            let next = null;
+            remove.addEventListener('htmx:beforeRequest', () => { next = id(neighbour(1)); });
+            remove.addEventListener('htmx:afterRequest', () => {
+                const images = gallery();
+                if (images.some((image) => id(image) === current.value)) {
+                    return;
+                }
+                show(images.find((image) => id(image) === next) ?? images[0]);
+                buttons.forEach((button) => button.classList.toggle('d-none', images.length < 2));
             });
             // The arrow keys do the same as the buttons.
             const wrapper = document.getElementById('modal-wrapper');
@@ -68,6 +87,29 @@
             wrapper.addEventListener('keydown', press);
         })();
     </script>
+{% endblock %}
+
+{% block footer_start %}
+    <form
+        id="slideshow-image-remove"
+        hx-post="{{ slideshow_components.slideshow_url('admin-slideshow-images-remove', slideshow_id=slideshow.id) }}"
+        hx-target="#slideshow-images"
+        hx-select="#slideshow-images"
+        hx-select-oob="#slideshow-add,#slideshow-preview-images"
+        hx-swap="outerHTML"
+        hx-sync="this:drop"
+        hx-indicator="#please-wait"
+    >
+        <input type="hidden" name="removed_ids" value="{{ image.id }}">
+        <input type="hidden" name="keep_open" value="on">
+        {{ components.button(
+            _('Delete'),
+            kind='outline-danger',
+            icon='delete',
+            type='submit',
+            attrs={'data-testid': 'slideshow-image-remove'},
+        ) }}
+    </form>
 {% endblock %}
 
 {% block footer %}
