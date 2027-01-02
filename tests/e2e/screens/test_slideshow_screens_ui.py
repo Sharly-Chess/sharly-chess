@@ -164,6 +164,42 @@ def test_the_editor_previews_the_fields_and_the_images(page: Page):
 
 
 @pytest.mark.e2e
+@pytest.mark.usefixtures('screen')
+def test_the_images_are_gone_through_in_their_window(page: Page):
+    page.goto(f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}')
+    thumbnails = page.get_by_test_id('slideshow-image-preview')
+    image = page.get_by_test_id('slideshow-image-modal').locator('img').last
+    following = page.get_by_test_id('slideshow-image-next')
+
+    def expect_image(index: int) -> None:
+        expect(image).to_have_attribute('alt', f'{index}.png')
+        expect(page.locator('.modal-title')).to_have_text(f'{index}.png')
+        source = thumbnails.nth(index).locator('img').last.get_attribute('src')
+        assert image.get_attribute('src') == source
+
+    thumbnails.nth(IMAGES - 2).click()
+    expect_image(IMAGES - 2)
+    following.click()
+    expect_image(IMAGES - 1)
+    # The first image comes after the last one.
+    following.click()
+    expect_image(0)
+    page.get_by_test_id('slideshow-image-previous').click()
+    expect_image(IMAGES - 1)
+    page.keyboard.press('ArrowLeft')
+    expect_image(IMAGES - 2)
+    page.keyboard.press('ArrowRight')
+    expect_image(IMAGES - 1)
+    page.keyboard.press('Escape')
+    expect(following).to_be_hidden()
+    # Another image opens on its own.
+    thumbnails.nth(1).click()
+    expect_image(1)
+    following.click()
+    expect_image(2)
+
+
+@pytest.mark.e2e
 def test_the_window_of_the_screen_previews_its_fields(page: Page, screen):
     page.goto(f'/event/{EVENT_ID}/screens')
     page.locator(

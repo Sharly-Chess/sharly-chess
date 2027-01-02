@@ -5,16 +5,67 @@
 {% block title %}{{ image.file }}{% endblock %}
 
 {% block body %}
-    {# On the background being chosen in the editor. #}
-    <div id="slideshow-image-preview" data-testid="slideshow-image-modal">
-        {{ slideshow_components.slide(slideshow, image, alt=image.file) }}
+    {% set navigable = slideshow.shown_images|length > 1 %}
+    <div class="slideshow-image-navigation">
+        {% if navigable %}
+            {{ components.button(
+                _('Previous image'),
+                icon='bi-chevron-left',
+                icon_only=true,
+                attrs={'data-step': '-1', 'data-testid': 'slideshow-image-previous'},
+            ) }}
+        {% endif %}
+        {# On the background being chosen in the editor. #}
+        <div class="slideshow-image-preview" data-testid="slideshow-image-modal">
+            {{ slideshow_components.slide(slideshow, image, alt=image.file) }}
+        </div>
+        {% if navigable %}
+            {{ components.button(
+                _('Next image'),
+                icon='bi-chevron-right',
+                icon_only=true,
+                attrs={'data-step': '1', 'data-testid': 'slideshow-image-next'},
+            ) }}
+        {% endif %}
     </div>
     <script>
         (() => {
-            const preview = document.getElementById('slideshow-image-preview');
+            const navigation = document.currentScript.previousElementSibling;
+            const preview = navigation.querySelector('.slideshow-image-preview');
+            const title = navigation.closest('.modal-content').querySelector('.modal-title');
             const stage = document.querySelector('.slideshow-background-stage');
             preview.className = `slideshow-image-preview ${stage.className.match(/slideshow-background-(blur|images|color)/)[0]}`;
             preview.style.cssText = stage.style.cssText;
+            // The images are those of the gallery, in its order.
+            let current = {{ image.id|tojson }};
+            const go = (step) => {
+                const images = Array.from(
+                    document.querySelectorAll('.slideshow-editor-image:not(.slideshow-editor-image-missing)')
+                );
+                const id = (image) => image.querySelector('[name="image_ids"]').value;
+                const index = images.findIndex((image) => id(image) === current);
+                const next = images.at((index + step) % images.length);
+                if (!next) {
+                    return;
+                }
+                current = id(next);
+                const slide = next.querySelector('.slideshow-slide-preview').cloneNode(true);
+                preview.replaceChildren(slide);
+                title.textContent = slide.lastElementChild.alt;
+            };
+            navigation.querySelectorAll('[data-step]').forEach((button) => {
+                button.addEventListener('click', () => go(Number(button.dataset.step)));
+            });
+            // The arrow keys do the same as the buttons.
+            const wrapper = document.getElementById('modal-wrapper');
+            const press = (event) => {
+                if (!navigation.isConnected) {
+                    wrapper.removeEventListener('keydown', press);
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    go(event.key === 'ArrowLeft' ? -1 : 1);
+                }
+            };
+            wrapper.addEventListener('keydown', press);
         })();
     </script>
 {% endblock %}
