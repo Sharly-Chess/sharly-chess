@@ -218,7 +218,7 @@
                         <div class="col-12 col-md-6 family-page-delay-field">
                             {{ admin_macros.number_input(
                                 name='page_delay',
-                                label=_('Seconds per page:'),
+                                label=_('Delay (seconds):'),
                                 placeholder=_('Default'),
                                 tooltip_text=_('How long each page is shown when the pages turn, on a channel or in a rotator. Left empty, a channel shows each page for %(seconds)d seconds and a rotator for its own delay.', seconds=sharly_chess_config.default_rotator_delay),
                                 data=data, errors=errors,

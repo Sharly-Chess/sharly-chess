@@ -10640,9 +10640,6 @@ msgstr ""
 msgid "Secondary score, used to allocate colours."
 msgstr ""
 
-msgid "Seconds per page:"
-msgstr ""
-
 msgid "Sector arbitration"
 msgstr ""
 

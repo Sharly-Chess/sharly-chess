@@ -10642,9 +10642,6 @@ msgstr "Le score secondaire plus le Buchholz d'équipe sur le score primaire div
 msgid "Secondary score, used to allocate colours."
 msgstr "Score secondaire, utilisé pour l'attribution des couleurs."
 
-msgid "Seconds per page:"
-msgstr "Secondes par page :"
-
 msgid "Sector arbitration"
 msgstr "Arbitrage de secteur"
 
