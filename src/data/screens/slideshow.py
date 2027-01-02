@@ -116,8 +116,12 @@ class SlideshowColumnsTransition(StrEnum):
     SHIFT = 'shift'
 
     @classmethod
-    def options(cls) -> dict[str, str]:
-        return {transition.value: transition.label for transition in cls}
+    def options(cls, pages: bool = False) -> dict[str, str]:
+        """The choices, for images or for the *pages* of a document."""
+        options = {transition.value: transition.label for transition in cls}
+        if pages:
+            options[cls.REPLACE.value] = _('Replace all the pages')
+        return options
 
     @property
     def label(self) -> str:

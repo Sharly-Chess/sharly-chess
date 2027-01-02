@@ -1297,6 +1297,9 @@ msgstr ""
 msgid "All the dependant objects will also be deleted:"
 msgstr ""
 
+msgid "All the pages"
+msgstr ""
+
 msgid "All the players"
 msgstr ""
 
@@ -1700,10 +1703,10 @@ msgstr ""
 msgid "Background colour"
 msgstr ""
 
-msgid "Background image URL:"
+msgid "Background of the images:"
 msgstr ""
 
-msgid "Background of the images:"
+msgid "Background set from the image"
 msgstr ""
 
 #, python-brace-format
@@ -1971,12 +1974,6 @@ msgid "Blitz rating"
 msgstr ""
 
 msgid "Blur the background"
-msgstr ""
-
-msgid "Blur the background of the screen"
-msgstr ""
-
-msgid "Blur the background of the screen with the image (the background colour is then not used)."
 msgstr ""
 
 msgid "Blurred background"
@@ -2929,6 +2926,9 @@ msgid "Contact email:"
 msgstr ""
 
 msgid "Content"
+msgstr ""
+
+msgid "Content (image or PDF document)"
 msgstr ""
 
 msgid "Continue"
@@ -5032,9 +5032,6 @@ msgstr ""
 msgid "From round 3, no virtual points are given."
 msgstr ""
 
-msgid "From the image"
-msgstr ""
-
 msgid "From the rule set"
 msgstr ""
 
@@ -5485,7 +5482,7 @@ msgstr ""
 msgid "Image"
 msgstr ""
 
-msgid "Image screens show an image (local or remote)."
+msgid "Image screens show an image (local or remote) or the pages of a PDF document."
 msgstr ""
 
 msgid "Image sequence"
@@ -5811,6 +5808,9 @@ msgid "Invalid mail [{mail}]."
 msgstr ""
 
 msgid "Invalid name"
+msgstr ""
+
+msgid "Invalid pages (expected format: -3, 5, 8-)."
 msgstr ""
 
 msgid "Invalid password."
@@ -7035,6 +7035,9 @@ msgstr ""
 msgid "Next images"
 msgstr ""
 
+msgid "Next pages"
+msgstr ""
+
 msgid "Next round"
 msgstr ""
 
@@ -8044,7 +8047,7 @@ msgstr ""
 msgid "Or start from the schedule of a tournament:"
 msgstr ""
 
-msgid "Or upload an image (stored with the event, max 2 MB):"
+msgid "Or upload an image or a PDF document (stored with the event, max 2 MB):"
 msgstr ""
 
 msgid "Order"
@@ -8170,6 +8173,12 @@ msgstr ""
 msgid "PDF"
 msgstr ""
 
+#, python-format
+msgid "PDF document (%(num)d page shown)"
+msgid_plural "PDF document (%(num)d pages shown)"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "PGN (all rounds)"
 msgstr ""
 
@@ -8180,6 +8189,9 @@ msgid "PLAYER'S NAME"
 msgstr ""
 
 msgid "Padding"
+msgstr ""
+
+msgid "Page sequence"
 msgstr ""
 
 #, python-brace-format
@@ -8240,6 +8252,9 @@ msgid "Pages"
 msgstr ""
 
 msgid "Pages can be selected manually (via a clickable menu) or set to scroll automatically."
+msgstr ""
+
+msgid "Pages to show:"
 msgstr ""
 
 msgid "Paid"
@@ -9208,6 +9223,9 @@ msgstr ""
 msgid "Previous images"
 msgstr ""
 
+msgid "Previous pages"
+msgstr ""
+
 msgid "Previous round"
 msgstr ""
 
@@ -9745,6 +9763,9 @@ msgstr ""
 msgid "Remove images"
 msgstr ""
 
+msgid "Remove the PDF"
+msgstr ""
+
 msgid "Remove the correction"
 msgstr ""
 
@@ -9795,6 +9816,9 @@ msgid "Replace <b>{old}</b> by <b>{new}</b>"
 msgstr ""
 
 msgid "Replace all the images"
+msgstr ""
+
+msgid "Replace all the pages"
 msgstr ""
 
 #, python-format
@@ -10889,7 +10913,13 @@ msgstr ""
 msgid "Several columns suit portrait images on a landscape screen."
 msgstr ""
 
+msgid "Several columns suit portrait pages on a landscape screen."
+msgstr ""
+
 msgid "Several rows suit landscape images on a portrait screen."
+msgstr ""
+
+msgid "Several rows suit landscape pages on a portrait screen."
 msgstr ""
 
 msgid "Several tournaments, one page each"
@@ -11825,6 +11855,9 @@ msgstr ""
 msgid "The General ranking includes all players and is always available. Create categories to add filtered rankings; players must match every criterion in a category."
 msgstr ""
 
+msgid "The PDF document is too large (max 2 MB)."
+msgstr ""
+
 msgid "The PDF file could not be generated."
 msgstr ""
 
@@ -11879,9 +11912,6 @@ msgid "The average of the [{tie_break}] scores of the opponents played over the 
 msgstr ""
 
 msgid "The average of the ratings of the opponents played over the board."
-msgstr ""
-
-msgid "The background colour cannot be set from this image."
 msgstr ""
 
 #, python-brace-format
@@ -11952,9 +11982,6 @@ msgstr ""
 msgid "The colour attributed to the highest ranked player at the first round."
 msgstr ""
 
-msgid "The colour the image is laid on is read from its border, so that no band of another colour shows around it; an image bleeding to its edges gives the colour it holds itself."
-msgstr ""
-
 msgid "The competitors have been unmerged."
 msgstr ""
 
@@ -12000,6 +12027,18 @@ msgstr ""
 
 msgid "The director is the person in charge of the event."
 msgstr ""
+
+#, python-brace-format
+msgid "The document has {count} page."
+msgid_plural "The document has {count} pages."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "The document only has {count} page."
+msgid_plural "The document only has {count} pages."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "The end of the range must not precede its start."
 msgstr ""
@@ -12122,7 +12161,7 @@ msgstr ""
 msgid "The image is too large (max 2 MB)."
 msgstr ""
 
-msgid "The image shown was uploaded; a URL typed above replaces it."
+msgid "The image or document shown was uploaded; a URL typed above replaces it."
 msgstr ""
 
 msgid "The journal is empty"
@@ -12321,6 +12360,9 @@ msgid "The number of the last player to select."
 msgstr ""
 
 msgid "The number of the last team to select."
+msgstr ""
+
+msgid "The numbers of the pages, in the order they are shown. E.g.: -3, 5, 8- for the first three pages, page 5, and page 8 to the last one."
 msgstr ""
 
 msgid "The organisation to which the team belongs (for example a club, league, or school). Affiliations may be used by pairing rules to avoid pairing related teams."
@@ -12971,6 +13013,15 @@ msgstr ""
 msgid "Third-place playoff"
 msgstr ""
 
+msgid "This PDF document has no page."
+msgstr ""
+
+msgid "This PDF document is protected by a password."
+msgstr ""
+
+msgid "This URL is that of a PDF document: download it, then upload it here."
+msgstr ""
+
 msgid "This account can not be deleted."
 msgstr ""
 
@@ -13119,7 +13170,10 @@ msgstr ""
 msgid "This file is incorrectly formatted, the extension has most likely been changed."
 msgstr ""
 
-msgid "This file is not an image: choose a JPEG, PNG, GIF, WebP or SVG file."
+msgid "This file is not a PDF document."
+msgstr ""
+
+msgid "This file is not an image or a PDF document: choose a JPEG, PNG, GIF, WebP, SVG or PDF file."
 msgstr ""
 
 #, python-brace-format
@@ -13150,6 +13204,9 @@ msgid "This menu is empty."
 msgstr ""
 
 msgid "This name is already used."
+msgstr ""
+
+msgid "This page cannot be shown."
 msgstr ""
 
 msgid "This paged screen is private (not visible by the spectators)."
@@ -13280,6 +13337,9 @@ msgid "This screen cannot be paged: it shows specific board numbers, a paged scr
 msgstr ""
 
 msgid "This screen cannot show this tournament."
+msgstr ""
+
+msgid "This screen has no page to show."
 msgstr ""
 
 msgid "This screen is private (not visible by the spectators)."
@@ -13757,6 +13817,9 @@ msgstr ""
 msgid "Two buttons on the screen show the previous and the next images."
 msgstr ""
 
+msgid "Two buttons on the screen show the previous and the next pages. They are not shown in a rotator."
+msgstr ""
+
 msgid "Two draws cannot be worth more than a win and a loss."
 msgstr ""
 
@@ -13801,6 +13864,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "URL [{url}] responded code [{code}]."
+msgstr ""
+
+msgid "URL:"
 msgstr ""
 
 msgid "US Virgin Islands"
@@ -14570,6 +14636,9 @@ msgid "Wipe from the right"
 msgstr ""
 
 msgid "With 0, the images do not change automatically."
+msgstr ""
+
+msgid "With 0, the pages do not change automatically. A rotator turns to its next screen after the last pages or, with 0, only shows the first ones, for its own delay."
 msgstr ""
 
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."

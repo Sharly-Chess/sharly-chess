@@ -2,13 +2,15 @@ import weakref
 from collections.abc import Collection
 from datetime import datetime
 from functools import cached_property
+from math import ceil
 from typing import TYPE_CHECKING
 from _weakref import ReferenceType
 
-from common.background import inline_image_url
+from common.background import inline_image_data, inline_image_url
 from common.i18n import _
 from common.logger import get_logger
 from data.screens.live_layout import live_key, live_layout, live_value
+from data.screens.pdf import PdfDocument, PdfError, is_uploaded_pdf, shown_pages
 from data.screens.screen_set import ScreenSet, format_range
 from data.screens.slideshow import (
     Slideshow,
@@ -72,6 +74,8 @@ class Screen:
             weakref.ref(family) if family else None
         )
         self.family_part: int | None = family_part
+        # The document of an image screen, with the image it was read from.
+        self._pdf_document: tuple[str, PdfDocument] | None = None
 
     @property
     def event(self) -> Event:
@@ -396,14 +400,16 @@ class Screen:
 
     @property
     def slideshow_navigation(self) -> bool:
-        """Whether a slideshow screen has buttons to change its images."""
+        """Whether a slideshow screen has buttons to change its images, or an
+        image screen those of its document."""
         stored = self.stored_screen
         assert stored is not None
         return self._live('slideshow_navigation', stored.slideshow_navigation)
 
     @property
     def slideshow_settings(self) -> SlideshowSettings:
-        """How a slideshow screen shows the images of its slideshow."""
+        """How a slideshow screen shows the images of its slideshow, or an image
+        screen its image or the pages of its document."""
         stored = self.stored_screen
         assert stored is not None
         return SlideshowSettings(
@@ -434,6 +440,60 @@ class Screen:
             )
         return ''
 
+    @property
+    def pdf_document(self) -> PdfDocument | None:
+        """The document whose pages an image screen shows, ``None`` when it
+        shows an image."""
+        image = self.background_image
+        if not is_uploaded_pdf(image):
+            return None
+        if self._pdf_document is None or self._pdf_document[0] != image:
+            self._pdf_document = image, PdfDocument(inline_image_data(image) or b'')
+        return self._pdf_document[1]
+
+    @property
+    def pdf_pages(self) -> list[int]:
+        """The pages of its document that an image screen shows, none when it
+        cannot be read."""
+        document = self.pdf_document
+        if self.stored_screen is None or document is None:
+            return []
+        try:
+            return shown_pages(
+                self._live('pdf_pages', self.stored_screen.pdf_pages),
+                document.page_count,
+            )
+        except PdfError, ValueError:
+            return []
+
+    @property
+    def pdf_duration(self) -> int:
+        """The seconds that an image screen takes to show all the pages of its
+        document, 0 when they do not follow one another."""
+        if not (count := len(self.pdf_pages)):
+            return 0
+        settings = self.slideshow_settings
+        places = settings.rows * settings.columns
+        if count <= places:
+            return 0
+        shifting = (
+            settings.columns > 1
+            and settings.columns_transition == SlideshowColumnsTransition.SHIFT
+        )
+        step = settings.rows if shifting else places
+        return settings.delay * (ceil((count - places) / step) + 1)
+
+    def pdf_page_color(self, page: int) -> str:
+        """The colour that a page of the document of an image screen is laid on
+        when it is not blurred."""
+        document = self.pdf_document
+        if (
+            document
+            and self.slideshow_settings.background == SlideshowBackground.IMAGES
+        ):
+            return document.page_color(page)
+        return self.background_color
+
     @cached_property
     def _stored_background_url(self) -> str:
         return inline_image_url(
@@ -462,14 +522,6 @@ class Screen:
             if color := self.screen_type.default_background_color:
                 return color
         return self.event.background_color
-
-    @property
-    def background_blurred(self) -> bool:
-        if self.stored_screen:
-            return bool(
-                self._live('background_blurred', self.stored_screen.background_blurred)
-            )
-        return False
 
     @property
     def message_default(self) -> bool:

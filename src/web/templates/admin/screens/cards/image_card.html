@@ -5,25 +5,24 @@
     {% if data.image %}
         {% if not data.image.startswith('data:') %}
             {{ _('Image: %(image)s', image=data.image) }}
+        {% elif data.pdf_document %}
+            {% call components.icon_text('bi-file-earmark-pdf') %}{{ ngettext('PDF document (%(num)d page shown)', 'PDF document (%(num)d pages shown)', data.pdf_pages|length) }}{% endcall %}
         {% endif %}
         <div>
             <div
-                class="screen-image-thumbnail mt-1{% if data.background_blurred %} blurred-image-background{% endif %}"
-                style="background-color: {{ data.background_color }}; --screen-image: {{ data.css_image }};"
+                class="screen-image-thumbnail mt-1{% if data.background == 'blur' %} blurred-image-background{% endif %}"
+                style="background-color: {{ data.background_color }}; --screen-image: {% if not data.pdf_document %}{{ data.css_image }}{% elif data.pdf_pages %}url('{{ url_for('user-pdf-page', event_uniq_id=admin_event.uniq_id, screen_uniq_id=screen.uniq_id, page=data.pdf_pages[0]) }}?v={{ data.pdf_document.version }}'){% else %}none{% endif %};"
             ></div>
         </div>
     {% endif %}
 </div>
 <div>
-    {% if data.background_blurred %}
+    {% if data.background == 'blur' %}
         {{ _('Blurred background') }}
+    {% elif data.background == 'images' %}
+        {{ _('Background set from the image') }}
     {% else %}
         {{ _('%(string)s:', string=_('Background color')) }}
         <span class="screen-color-swatch" style="background-color: {{ data.background_color }};"></span>
-        {% if data.background_color_default %}
-            <span class="fst-italic">
-                {{ _('(by default)') }}
-            </span>
-        {% endif %}
     {% endif %}
 </div>

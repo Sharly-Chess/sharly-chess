@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, override, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, override, cast
 
 from common.i18n import _, ngettext
 from common.logger import get_logger
@@ -16,6 +16,7 @@ from data.wizard import (
 )
 from common.sharly_chess_config import SharlyChessConfig
 from data.screens.live_layout import live_key, live_value
+from data.screens.pdf import is_uploaded_pdf
 from data.screens.slideshow import (
     SlideshowBackground,
     SlideshowLibrary,
@@ -3722,6 +3723,19 @@ class ChampionshipRankingScreenType(ColumnTogglesScreenType):
 
 
 class ImageScreenType(ScreenType):
+    #: How the pages of a PDF document follow one another unless told otherwise:
+    #: only when asked to, by a column.
+    PAGES_SETTINGS: ClassVar[SlideshowSettings] = SlideshowSettings(
+        delay=0,
+        transition=SlideshowTransition.SLIDE,
+        columns_transition=SlideshowColumnsTransition.SHIFT,
+    )
+    SEQUENCE_FIELDS: ClassVar[tuple[str, ...]] = (
+        'slideshow_delay',
+        'slideshow_transition',
+        'slideshow_columns_transition',
+    )
+
     @staticmethod
     def static_id() -> str:
         return 'image'
@@ -3742,7 +3756,9 @@ class ImageScreenType(ScreenType):
 
     @property
     def tooltip_text(self) -> str:
-        return _('Image screens show an image (local or remote).')
+        return _(
+            'Image screens show an image (local or remote) or the pages of a PDF document.'
+        )
 
     @override
     def read_form_data(
@@ -3756,23 +3772,53 @@ class ImageScreenType(ScreenType):
         # which is also where the colour of an image is read for the form.
         uploaded = WebContext.form_data_to_str(data, 'background_image_upload', '')
         url = WebContext.form_data_to_str(data, 'background_image', '')
-        values: dict = {
-            'background_image': uploaded or url,
-            'background_blurred': WebContext.form_data_to_bool(
-                data, 'background_blurred'
-            ),
+        # It is laid on the same backgrounds as the images of a slideshow.
+        fields = ['slideshow_background', 'background_color']
+        is_pdf = is_uploaded_pdf(uploaded)
+        if is_pdf:
+            fields += ['slideshow_rows', 'slideshow_columns']
+        settings = SlideshowScreenType.read_settings(
+            {field: data[field] for field in fields if field in data}, errors
+        )
+        # Those of an image are kept ready for a document that takes its place.
+        sequence = self.sequence_fields(self.PAGES_SETTINGS, navigation=True)
+        if is_pdf and sequence.keys() & data.keys():
+            values = SlideshowScreenType.read_settings(
+                {field: data[field] for field in self.SEQUENCE_FIELDS if field in data},
+                errors,
+            )
+            sequence |= {
+                field: values[field] for field in self.SEQUENCE_FIELDS if field in data
+            }
+            sequence['slideshow_navigation'] = WebContext.form_data_to_bool(
+                data, 'slideshow_navigation'
+            )
+        return (
+            {
+                'background_image': uploaded or url,
+                'background_image_name': WebContext.form_data_to_str(
+                    data, 'background_image_name'
+                )
+                if uploaded
+                else None,
+                'pdf_pages': WebContext.form_data_to_str(data, 'pdf_pages')
+                if is_pdf
+                else None,
+            }
+            | sequence
+            | {field: settings[field] for field in fields if field in settings}
+        )
+
+    @classmethod
+    def sequence_fields(
+        cls, settings: SlideshowSettings, navigation: bool
+    ) -> dict[str, Any]:
+        """How the pages of a document follow one another, by the names of the
+        fields of the stored screens and of the form."""
+        fields = settings.fields
+        return {field: fields[field] for field in cls.SEQUENCE_FIELDS} | {
+            'slideshow_navigation': navigation
         }
-        # A blurred background makes no use of a colour, and the form disables
-        # the fields of the colour, which are then not submitted at all.
-        if not WebContext.form_data_to_bool(data, 'background_color_checkbox'):
-            field = 'background_color'
-            try:
-                values['background_color'] = WebContext.form_data_to_rgb(data, field)
-            except ValueError:
-                errors[field] = _(
-                    'Invalid colour [{color}] ([#RRGGBB] expected).'
-                ).format(color={data[field]})
-        return values
 
     @override
     def default_form_data(self, screen: Screen) -> dict:
@@ -3784,17 +3830,29 @@ class ImageScreenType(ScreenType):
             # stays clean; a plain URL stays in the URL box.
             'background_image': '' if is_upload else stored_image,
             'background_image_upload': stored_image if is_upload else '',
+            'background_image_name': screen.stored_screen.background_image_name,
             'background_color': screen.background_color,
-            'background_blurred': screen.stored_screen.background_blurred,
-        }
+            'pdf_pages': screen.stored_screen.pdf_pages,
+            'slideshow_background': screen.slideshow_settings.background.value,
+            'slideshow_rows': screen.stored_screen.slideshow_rows,
+            'slideshow_columns': screen.stored_screen.slideshow_columns,
+        } | self.sequence_fields(screen.slideshow_settings, screen.slideshow_navigation)
 
     @override
     def create_form_data(self, event: Event) -> dict:
-        return {'background_blurred': False}
+        settings = SlideshowSettings()
+        return {
+            'background_color': settings.background_color,
+            'slideshow_background': settings.background.value,
+            'slideshow_rows': settings.rows,
+            'slideshow_columns': settings.columns,
+        } | self.sequence_fields(self.PAGES_SETTINGS, navigation=True)
 
     @override
     def default_screen_name(self, screen: Screen) -> str:
-        return _('Image')
+        # That of the file uploaded, if any.
+        stored = screen.stored_screen
+        return (stored and stored.background_image_name) or _('Image')
 
     @property
     @override
@@ -3805,6 +3863,15 @@ class ImageScreenType(ScreenType):
     @override
     def content_template(self) -> str | None:
         return '/user/screen/image_content.html'
+
+    @override
+    def content_context(self, screen: Screen) -> dict:
+        return {
+            'pdf_document': screen.pdf_document,
+            'pdf_pages': screen.pdf_pages,
+            'pdf_page_color': screen.pdf_page_color,
+            'settings': screen.slideshow_settings,
+        }
 
     @property
     @override
@@ -3848,9 +3915,10 @@ class ImageScreenType(ScreenType):
         return {
             'image': screen.stored_screen.background_image,
             'css_image': screen.background_css_image,
+            'pdf_document': screen.pdf_document,
+            'pdf_pages': screen.pdf_pages,
             'background_color': screen.background_color,
-            'background_color_default': not screen.stored_screen.background_color,
-            'background_blurred': screen.stored_screen.background_blurred,
+            'background': screen.slideshow_settings.background.value,
         }
 
     @override

@@ -1,14 +1,17 @@
+import asyncio
 from datetime import datetime
 
 from litestar import head, get
 from litestar.datastructures import CacheControlHeader
+from litestar.exceptions import NotFoundException
 from litestar.params import FromPath
 from litestar.plugins.htmx import HTMXRequest, Reswap
-from litestar.response import File, Template
+from litestar.response import File, Response, Template
 from litestar.status_codes import HTTP_304_NOT_MODIFIED
 from litestar_htmx import HTMXTemplate
 
 from data.access_levels.actions import AuthAction
+from data.screens.pdf import PdfError
 from web.channels import screens_changed_at
 from web.controllers.user.base_screen_user_controller import (
     BaseScreenUserController,
@@ -26,7 +29,7 @@ from web.guards import (
     ActionGuard,
     EventGuard,
     ViewScreenGuard,
-    ViewSlideshowImageGuard,
+    ViewScreenImageGuard,
     ViewRotatorGuard,
     ViewDisplayControllerGuard,
     ViewFamilyGuard,
@@ -109,7 +112,7 @@ class ScreenUserController(BaseScreenUserController):
     @get(
         path='/view/slideshow-image/{event_uniq_id:str}/{screen_uniq_id:str}/{image_id:str}',
         name='user-slideshow-image',
-        guards=[ViewSlideshowImageGuard()],
+        guards=[ViewScreenImageGuard()],
         # The address of an image changes with its contents: unlike the
         # screens, the browser keeps it.
         cache_control=CacheControlHeader(private=True, max_age=86400),
@@ -122,6 +125,30 @@ class ScreenUserController(BaseScreenUserController):
         return slideshow_image_response(
             RequestUtils.get_screen(request).slideshow, image_id
         )
+
+    @get(
+        path='/view/pdf-page/{event_uniq_id:str}/{screen_uniq_id:str}/{page:int}',
+        name='user-pdf-page',
+        guards=[ViewScreenImageGuard()],
+        # The address of a page changes with its document.
+        cache_control=CacheControlHeader(private=True, max_age=86400),
+    )
+    async def user_pdf_page(
+        self,
+        request: HTMXRequest,
+        page: FromPath[int],
+    ) -> Response[bytes]:
+        """A page of the document of an image screen, among those it shows, as
+        an image."""
+        screen = RequestUtils.get_screen(request)
+        document = screen.pdf_document
+        if document is None or page not in screen.pdf_pages:
+            raise NotFoundException('Page not found.')
+        try:
+            image = await asyncio.to_thread(document.page_image, page)
+        except PdfError as error:
+            raise NotFoundException('Page not shown.') from error
+        return Response(content=image, media_type='image/jpeg')
 
     @get(
         path=[

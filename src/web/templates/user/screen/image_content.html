@@ -1,4 +1,46 @@
-<div
-    class="screen image-screen position-absolute bottom-0 start-0 end-0{% if screen.background_blurred %} blurred-image-background{% endif %}"
-    style="--screen-image: {{ screen.background_css_image }}; padding: 3vmin; background-origin: content-box;"
-></div>
+{#- An image, or the pages of a PDF document, shown as the images of a slideshow:
+    a rotator turns to its next screen once they have all been shown, or after
+    its own delay when they do not follow one another, and has no buttons. -#}
+{% set in_rotator = is_rotator and not request.query_params.get('preview') %}
+{% set blurred = data.settings.background.value == 'blur' %}
+{% if data.pdf_document %}
+    {% set images = [] %}
+    {% set colors = [] %}
+    {% for page in data.pdf_pages %}
+        {% do images.append(
+            url_for('user-pdf-page', event_uniq_id=user_event.uniq_id, screen_uniq_id=screen.uniq_id, page=page)
+            ~ '?v=' ~ data.pdf_document.version
+        ) %}
+        {% do colors.append(data.pdf_page_color(page)) %}
+    {% endfor %}
+    {% if images %}
+        {% set has_buttons = screen.slideshow_navigation and not is_rotator and images|length > data.settings.rows * data.settings.columns and not request.query_params.get('preview') %}
+        {% with player={
+            'id': 'pdf ' ~ screen.uniq_id ~ ' ' ~ data.pdf_document.version,
+            'paged': true,
+            'once': in_rotator,
+            'restart': in_rotator and not request.headers.get('X-Sharly-Chess-Redraw'),
+            'images': images,
+            'colors': colors,
+            'blurred': blurred,
+            'delay': data.settings.delay,
+            'random': false,
+            'rows': data.settings.rows,
+            'columns': data.settings.columns,
+            'transition': data.settings.transition.value,
+            'columnsTransition': data.settings.columns_transition.value,
+        }, player_color=screen.background_color,
+        player_buttons=(_('Previous pages'), _('Next pages')) if has_buttons else none %}
+            {% include '/user/screen/slideshow_player.html' %}
+        {% endwith %}
+    {% else %}
+        <div class="screen slideshow-screen slideshow-screen-empty position-absolute bottom-0 start-0 end-0" data-testid="image-screen-empty">
+            <span>{{ _('This screen has no page to show.') }}</span>
+        </div>
+    {% endif %}
+{% else %}
+    <div
+        class="screen image-screen position-absolute bottom-0 start-0 end-0{% if blurred %} blurred-image-background{% endif %}"
+        style="--screen-image: {{ screen.background_css_image }}; padding: 3vmin; background-origin: content-box;"
+    ></div>
+{% endif %}

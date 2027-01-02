@@ -94,7 +94,6 @@ def test_a_standalone_screen_is_listed_without_the_multi_screen_columns(
         IMAGE_SCREEN_NAME,
         ScreenType.IMAGE,
         {
-            'background_color_checkbox': True,
             'background_image_upload': TINY_IMAGE_DATA_URI,
         },
     )

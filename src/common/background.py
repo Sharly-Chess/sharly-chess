@@ -45,9 +45,6 @@ VECTOR_MEDIA_TYPES = ('image/svg+xml',)
 # A border has to be opaque over at least this share of itself to say what the
 # image is laid on: what shows through a transparent border is the background.
 MIN_OPAQUE_BORDER_SHARE = 0.6
-# An image, on the other hand, is read wherever it holds ink, a logo being
-# transparent all around itself; under this share it is read as transparent.
-MIN_OPAQUE_IMAGE_SHARE = 0.05
 # The brightness, from 0 to 255, two colours have to be apart to be told from
 # one another.
 LEGIBLE_BRIGHTNESS_GAP = 90
@@ -236,34 +233,6 @@ def _laid_on_color(
     if not opaque or len(opaque) < min_opaque_share * len(pixels):
         return None
     return _flat_color(opaque) or _dominant_color(opaque) or _average_color(opaque)
-
-
-def image_background_color(image_data: bytes) -> str | None:
-    """The colour the image held in *image_data* is laid on, in #rrggbb
-    format: the colour of its border, or, when its border says nothing of the
-    background, the colour of the image itself.
-
-    Returns ``None`` only when the image holds no colour to read: one the
-    imaging library does not open (an SVG, for one) or one left transparent.
-    The colour configured for the event is then the better background.
-    """
-    try:
-        with Image.open(BytesIO(image_data)) as image:
-            rgba = image.convert('RGBA')
-            # The border is where the image meets the background, so that no
-            # band of another colour shows around it. A border left
-            # transparent says nothing of the background, and the image is
-            # then read over its whole surface instead.
-            color = _laid_on_color(
-                _border_pixels(rgba), MIN_OPAQUE_BORDER_SHARE
-            ) or _laid_on_color(_image_pixels(rgba), MIN_OPAQUE_IMAGE_SHARE)
-    except Exception as e:
-        # Whatever the imaging library makes of the bytes it is handed, an
-        # image it cannot read simply has no colour to read: saving the
-        # screen must not fail over it.
-        logger.debug('No background colour read from the image: %s', e)
-        return None
-    return rgb_to_hexa(color) if color else None
 
 
 def _brightness(color: tuple[int, int, int]) -> float:

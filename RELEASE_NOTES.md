@@ -14,6 +14,7 @@
 
 - The ranking of a championship, general or by category, can be shown on the screens of the events that count for it: the new "Championship ranking" screens are created in the event like the others, on one page or over several, go through its channels, rotators and menus, and follow the results of every event of the championship (5.4.0)
 - A new type of screen, "Slideshow", shows a series of images (sponsors, posters, photos…) one by one or in a grid, with a choice of transitions; the slideshows are prepared in an editor with a preview, and can be imported and exported (5.4.0)
+- The image screens can show a PDF document, with the choice of its pages, one or several pages at a time and arrows to go through them (5.4.0)
 
 ## Championships
 

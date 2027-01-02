@@ -867,11 +867,6 @@
     background-image: none;
 }
 
-.screen-image-thumbnail-lg {
-    height: 7.5rem;
-    --blurred-image-radius: .25rem;
-}
-
 /* The slideshows: their library, and the images of the one being edited. */
 .slideshow-library {
     display: grid;

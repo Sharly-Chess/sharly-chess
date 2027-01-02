@@ -294,17 +294,16 @@ class TestScreenLiveUpdate:
 
         modal.locator('[name="live_update"]').check()
         expect(other_modal.locator('[name="live_update"]')).to_be_checked()
-        # The colour read from the image is shown at once (no field being left
-        # to send it).
+        # The colour read from the image is shown at once.
         color = modal.locator('[name="background_color"]')
         before = color.input_value()
-        modal.locator('#background-color-from-image').click()
+        modal.locator('[name="slideshow_background"][value="images"]').check(force=True)
         expect(color).not_to_have_value(before)
         read = color.input_value()
         expect(other_modal.locator('[name="background_color"]')).to_have_value(read)
         expect(
-            other_modal.locator('[name="background_color_checkbox"]')
-        ).not_to_be_checked()
+            other_modal.locator('[name="slideshow_background"][value="images"]')
+        ).to_be_checked()
         use_default = modal.locator('[name="message_text_checkbox"]')
         if use_default.is_checked():
             use_default.uncheck()
@@ -313,8 +312,10 @@ class TestScreenLiveUpdate:
         expect(other_modal.locator('[name="message_text"]')).to_have_value(
             'Image please'
         )
-        modal.locator('[name="background_blurred"]').check(force=True)
-        expect(other_modal.locator('[name="background_blurred"]')).to_be_checked()
+        modal.locator('[name="slideshow_background"][value="blur"]').check(force=True)
+        expect(
+            other_modal.locator('[name="slideshow_background"][value="blur"]')
+        ).to_be_checked()
         other_page.close()
 
     def test_the_fields_of_a_round_robin_grid_screen_follow_the_modal(

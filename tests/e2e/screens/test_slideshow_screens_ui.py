@@ -388,6 +388,36 @@ def test_the_columns_of_the_preview_shift(page: Page, random: bool):
 
 
 @pytest.mark.e2e
+@pytest.mark.parametrize('editor', [False, True])
+def test_a_single_column_has_no_multi_column_transition(
+    page: Page, screen, editor: bool
+):
+    url = (
+        f'/event/{EVENT_ID}/slideshows/{SLIDESHOW_ID}'
+        if editor
+        else f'/event/{EVENT_ID}/screens?scroll_to={screen.id}&edit=true'
+    )
+    page.goto(url)
+    form = page.locator('form:has([name="slideshow_columns"])')
+    columns = form.locator('[name="slideshow_columns"]')
+    change = form.locator('[name="slideshow_columns_transition"]')
+    columns.fill('2')
+    expect(change).to_be_enabled()
+    change.evaluate("(select) => $(select).val('shift').trigger('change')")
+    columns.fill('1')
+    expect(change).to_be_disabled()
+    with page.expect_response(
+        lambda response: response.request.method in ('POST', 'PATCH')
+    ):
+        page.get_by_role('button', name='Save').click()
+    TestUtils.wait_for_htmx_idle(page)
+    # The choice made is kept.
+    page.goto(url)
+    expect(change).to_be_disabled()
+    expect(change).to_have_value('shift')
+
+
+@pytest.mark.e2e
 def test_the_buttons_of_a_screen_change_its_images(page: Page, screen):
     page.goto(f'/event/{EVENT_ID}/screens')
     edit = page.locator(f'[hx-get="/screen-modal/update/{EVENT_ID}/{screen.id}"]').first
