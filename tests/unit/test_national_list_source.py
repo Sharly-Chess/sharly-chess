@@ -10,7 +10,8 @@ from typing import Any
 import pytest
 
 from common.exception import SharlyChessException
-from data.input_output.data_source import LocalDataSource
+from data.input_output.data_source import FideDataSource, LocalDataSource
+from plugins.ffe.ffe_data_sources import FfeLocalDataSource, FfeOnlineDataSource
 
 
 def _run[T](coroutine: Coroutine[Any, Any, T]) -> T:
@@ -61,3 +62,9 @@ def test_the_other_one_stands_in_when_the_first_fails_or_finds_nothing():
     assert (
         _read(_source(online_first=False, installed=False), None, 'online') == 'online'
     )
+
+
+@pytest.mark.unit
+def test_the_versions_of_a_list_share_its_name():
+    assert FfeLocalDataSource().list_name == FfeOnlineDataSource().list_name
+    assert FideDataSource().list_name == 'FIDE'

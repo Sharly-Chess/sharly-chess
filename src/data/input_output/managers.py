@@ -51,6 +51,15 @@ class DataSourceManager(EntityManager[DataSource]):
     def active_objects(self) -> list[DataSource]:
         return [data_source for data_source in self.objects() if data_source.is_active]
 
+    def active_lists(self) -> list[DataSource]:
+        """The active data sources, a list with several versions being given
+        once, by the version to read first."""
+        return list(
+            dict.fromkeys(
+                data_source.first_version for data_source in self.active_objects()
+            )
+        )
+
     def national_source(self, national_source_id: str) -> DataSource | None:
         """A data source providing the national identifiers of the given
         source key, the active one when there is one."""

@@ -137,6 +137,7 @@
 - The banner of the players tab offering to update the licensed players without a full date of birth updates them from the online _FFE_ database, rather than from the installed copy, which misses some players; the installed copy is still used when the online database cannot be reached: the update found nothing for them, and their date of birth stayed unknown (5.3.10)
 - Updating the players from the _FFE_ database no longer shows as not found a player of another federation whose national ID is not an _FFE_ licence number, such as a player left with no federation and an ID from another country (5.3.10)
 - The players update window from the _FFE_ database frames in red the category of the players of the French federation with an _FFE_ licence number or identifier who are left without a full date of birth, the update not giving them one, and always lists them (5.3.10)
+- The players are updated from the _FFE_ through a single entry of the update menus, in place of one for the online database and one for the local copy: the players update window chooses between the two, beside the name of the source, and opens on the one set to be read first in the data sources; whenever the online database cannot be reached, the local copy is used, with a warning (5.3.11)
 
 ## _French School Competitions_
 

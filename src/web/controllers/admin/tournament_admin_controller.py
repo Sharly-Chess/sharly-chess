@@ -309,7 +309,7 @@ class TournamentAdminController(BaseEventAdminController):
                 'plugin_card_action_menu_items_templates': plugin_card_action_menu_items_templates,
                 'plugin_tab_action_menu_items_templates': plugin_tab_action_menu_items_templates,
                 'show_details': SessionTournamentsShowDetails(request).get(),
-                'data_sources': DataSourceManager().active_objects(),
+                'players_update_sources': DataSourceManager().active_lists(),
             }
             | plugin_context
             | (template_context or {})

@@ -1097,9 +1097,6 @@ msgstr ""
 msgid "Added automatically, on top of any manual points below."
 msgstr ""
 
-msgid "Adding a player found in another list, and checking the ratings, read the online database before the installed copy, which stands in when it cannot be reached."
-msgstr ""
-
 msgid "Additional information"
 msgstr ""
 
@@ -6098,6 +6095,9 @@ msgstr ""
 msgid "Lobby rotator"
 msgstr ""
 
+msgid "Local copy"
+msgstr ""
+
 msgid "Local databases"
 msgstr ""
 
@@ -7735,6 +7735,9 @@ msgid "One tournament, over several pages"
 msgstr ""
 
 msgid "Ongoing"
+msgstr ""
+
+msgid "Online"
 msgstr ""
 
 msgid "Online sources"
@@ -11929,6 +11932,9 @@ msgstr ""
 msgid "The minimum value of a shared prize in this category (by default: no threshold)."
 msgstr ""
 
+msgid "The most up to date, but needs an internet connection."
+msgstr ""
+
 msgid "The network on which the devices are connected."
 msgstr ""
 
@@ -13758,6 +13764,9 @@ msgstr ""
 msgid "Updating the players only updates their information, not their ratings."
 msgstr ""
 
+msgid "Updating the players, adding a player found in another list, and checking the ratings read the online database before the installed copy, which stands in when it cannot be reached."
+msgstr ""
+
 msgid "Upload image"
 msgstr ""
 
@@ -14265,6 +14274,9 @@ msgid "Words that agree with a number (point, points…)"
 msgstr ""
 
 msgid "Words that agree with the player's gender (he, she…)"
+msgstr ""
+
+msgid "Works without an internet connection, but may be out of date."
 msgstr ""
 
 #, python-format

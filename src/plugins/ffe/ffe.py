@@ -1035,13 +1035,11 @@ class FfePlugin(Plugin):
         manager = DataSourceManager()
         online = manager.get_object(FfeOnlineDataSource.static_id())
         local = manager.get_object(FfeLocalDataSource.static_id())
-        # The installed copy misses some players the online database holds. The
-        # update window tries the online database whatever its last known
-        # status, which may be out of date, and says when it falls back
-        data_source_id = online.id
-        fallback_data_source_id = local.id if local.is_available else None
-        if fallback_data_source_id and not online.is_active:
-            data_source_id, fallback_data_source_id = local.id, None
+        # The installed copy misses some players the online database holds,
+        # which is therefore read whatever the user set to be read first. The
+        # update window tries it whatever its last known status, which may be
+        # out of date, and says when it falls back on the installed copy
+        reads_online = online.is_active or not local.is_available
         return [
             PlayerDataCheck(
                 ngettext(
@@ -1051,8 +1049,7 @@ class FfePlugin(Plugin):
                     'the FFE rejects the files with wrong dates of birth.',
                     count,
                 ).format(count=count),
-                data_source_id,
-                fallback_data_source_id,
+                online.id if reads_online else local.id,
             )
         ]
 
