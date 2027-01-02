@@ -709,6 +709,8 @@ class SlideshowAdminController(BaseEventAdminController):
             slideshow_id,
             lambda: SlideshowLibrary.remove_images(slideshow_id, image_ids),
         )
-        # Only the images are drawn again, which leaves the modal open.
-        response.headers['HX-Trigger'] = 'close_modal'
+        # Only the images are drawn again, which leaves the modal open: the one
+        # that shows an image goes on with the others, as long as there are any.
+        if 'keep_open' not in data or not self._slideshow(slideshow_id).shown_images:
+            response.headers['HX-Trigger'] = 'close_modal'
         return response

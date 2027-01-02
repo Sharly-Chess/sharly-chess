@@ -966,10 +966,20 @@
     --blurred-image-padding: 3%;
     --blurred-image-radius: .5rem;
 }
+/* The image between the buttons that show the previous one and the next one. */
+.slideshow-image-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+}
+.slideshow-image-navigation > button {
+    flex-shrink: 0;
+}
 .slideshow-image-preview {
-    width: min(100%, 70vh * 16 / 9);
+    flex: 0 1 calc(70vh * 16 / 9);
+    min-width: 0;
     aspect-ratio: 16 / 9;
-    margin-inline: auto;
 }
 .slideshow-images-toolbar {
     display: flex;
