@@ -1,0 +1,9 @@
+{#- The band at the top of the edit modal of a screen or of a multi-screen, under
+    the button of its live update, shown while it is on (see live_update.html). -#}
+<div class="screens-state-banner screen-live-update-notes mb-3{% if not live_update.on %} d-none{% endif %}">
+    {% call components.icon_text('bi-broadcast', tag='div') %}
+        {{ _('The devices currently showing the screen update automatically in real time with your changes. The changes are only final when you click the Save button.') }}
+        <br>
+        {{ _('You can also adjust the layout directly on the devices that show the screen.') }}
+    {% endcall %}
+</div>

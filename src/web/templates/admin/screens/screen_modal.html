@@ -25,8 +25,17 @@
     {% endif %}
 {% endblock %}
 
+{% block header_actions %}
+    {% if live_update %}
+        {% include '/admin/screens/live_update_toggle.html' %}
+    {% endif %}
+{% endblock %}
+
 {% block body %}
 {% import '/admin/screens/screen_form_controls.j2' as screen_form_controls with context %}
+            {% if live_update %}
+                {% include '/admin/screens/live_update_notes.html' %}
+            {% endif %}
             {% with screen_kind_type=screen_type, screen_kind_paged=false %}
                 {% include '/admin/screens/screen_kind_switch.html' %}
             {% endwith %}
@@ -132,7 +141,7 @@
                     {% if not screen_type.has_config_fields %}
                         {% set layout_heading %}
                             {% if live_update %}
-                                {% include '/admin/screens/live_update_switch.html' %}
+                                {% include '/admin/screens/live_update.html' %}
                             {% else %}
                                 <div class="sc-section-heading-bar{% if not has_preview %} mt-4{% endif %}">
                                     {{ components.section_heading(_('Layout')) }}
@@ -162,7 +171,7 @@
 
                     {% if screen_type.has_config_fields %}
                         {% if live_update %}
-                            {% include '/admin/screens/live_update_switch.html' %}
+                            {% include '/admin/screens/live_update.html' %}
                         {% else %}
                             {{ components.section_heading(_('Layout')) }}
                         {% endif %}

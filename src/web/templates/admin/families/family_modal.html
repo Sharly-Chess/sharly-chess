@@ -25,8 +25,17 @@
     {% endif %}
 {% endblock %}
 
+{% block header_actions %}
+    {% if live_update %}
+        {% include '/admin/screens/live_update_toggle.html' %}
+    {% endif %}
+{% endblock %}
+
 {% block body %}
 {% import '/admin/screens/screen_form_controls.j2' as screen_form_controls with context %}
+            {% if live_update %}
+                {% include '/admin/screens/live_update_notes.html' %}
+            {% endif %}
             {% with screen_kind_type=family_type, screen_kind_paged=true %}
                 {% include '/admin/screens/screen_kind_switch.html' %}
             {% endwith %}
@@ -174,7 +183,7 @@
                     {% endif %}
 
                     {% if live_update %}
-                        {% include '/admin/screens/live_update_switch.html' %}
+                        {% include '/admin/screens/live_update.html' %}
                     {% else %}
                         {{ components.section_heading(_('Layout')) }}
                     {% endif %}

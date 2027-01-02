@@ -643,9 +643,17 @@ def test_the_edit_modal_offers_the_live_update_on_an_update_only(
         f'/screen-modal/create/{EVENT_ID}/{ScreenType.BOARDS.value}',
         f'/family-modal/create/{EVENT_ID}/{ScreenType.BOARDS.value}',
     ):
-        assert 'data-testid="screen-live-update"' not in http.get(url).text
+        modal = http.get(url).text
+        assert 'data-testid="screen-live-update"' not in modal
+        assert 'name="live_update"' not in modal
     family_modal = http.get(f'/family-modal/update/{EVENT_ID}/{event.family_id}').text
     assert 'data-testid="screen-live-update"' in family_modal
+    # In the header of the modal, before its form.
+    for text in (
+        http.get(f'/screen-modal/update/{EVENT_ID}/{screen.id}').text,
+        family_modal,
+    ):
+        assert -1 < text.find('name="live_update"') < text.find('id="modal-form"')
 
 
 @pytest.mark.unit

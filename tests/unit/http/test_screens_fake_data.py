@@ -136,9 +136,13 @@ def test_the_display_tabs_say_when_the_screens_show_fake_data(
     assert 'screens-fake-data-banner' not in http.get(f'/event/{EVENT_ID}/screens').text
     set_fake_data(http, True)
     for tab in ('screens', 'display_controllers', 'rotators', 'menus', 'timers'):
-        assert 'screens-fake-data-banner' in http.get(f'/event/{EVENT_ID}/{tab}').text
+        shown = http.get(f'/event/{EVENT_ID}/{tab}').text
+        assert 'screens-fake-data-banner' in shown
+        assert 'sc-btn-ongoing' in shown
     set_fake_data(http, False)
-    assert 'screens-fake-data-banner' not in http.get(f'/event/{EVENT_ID}/screens').text
+    shown = http.get(f'/event/{EVENT_ID}/screens').text
+    assert 'screens-fake-data-banner' not in shown
+    assert 'sc-btn-ongoing' not in shown
 
 
 def board_one(text: str) -> str:
