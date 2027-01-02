@@ -21,19 +21,14 @@
             {% include '/admin/screens/forms/slideshow_defaults_button.html' %}
         {% endif %}
     </div>
-    <div class="screen-live-update-notes mb-3{% if not live_update.on %} d-none{% endif %}">
-        {% call components.note('info', compact=true) %}
-            <p class="mb-1">{{ _('The devices currently showing the screen update automatically in real time with your changes. The changes are only final when you click the Save button.') }}</p>
-            <p class="mb-0">{{ _('You can also adjust the layout directly on the devices that show the screen.') }}</p>
-        {% endcall %}
-    </div>
 </div>
 <script>
     (() => {
         const block = document.currentScript.previousElementSibling;
         const form = block.closest('form');
         const toggle = block.closest('.modal-content').querySelector('input[name="live_update"]');
-        const notes = block.querySelector('.screen-live-update-notes');
+        const button = toggle.nextElementSibling;
+        const notes = block.closest('.modal-content').querySelector('.screen-live-update-notes');
         const {url, event, kind, target} = block.dataset;
         // The messages this modal sends come back to it: it knows them by
         // their origin.
@@ -133,8 +128,8 @@
         };
         const showState = (on) => {
             notes.classList.toggle('d-none', !on);
-            toggle.dataset.bsTitle = on ? toggle.dataset.tooltipOn : toggle.dataset.tooltipOff;
-            bootstrap.Tooltip.getInstance(toggle)?.hide();
+            button.dataset.bsTitle = on ? toggle.dataset.tooltipOn : toggle.dataset.tooltipOff;
+            bootstrap.Tooltip.getInstance(button)?.hide();
         };
 
         toggle.addEventListener('change', () => {

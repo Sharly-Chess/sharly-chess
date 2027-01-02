@@ -12747,6 +12747,9 @@ msgstr "L'écran est marqué comme conçu pour ce nouveau canal, qui l'affiche."
 msgid "The screens of timer [{timer}] have been updated."
 msgstr "Les écrans du chronomètre [{timer}] ont été mis à jour."
 
+msgid "The screens show fake data, click to stop."
+msgstr "Les écrans affichent des données fictives, cliquez pour arrêter."
+
 msgid "The screens shown on a channel are controlled by the screen managers."
 msgstr "Les écrans affichés sur un canal sont désignés par l'administrateur·ice."
 

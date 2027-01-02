@@ -57,14 +57,19 @@ class TestScreenLiveUpdate:
         toggle = modal.locator('[name="live_update"]')
         notes = modal.locator('.screen-live-update-notes')
         expect(notes).to_be_hidden()
-        expect(toggle).to_have_css('animation-name', 'none')
-        off_tooltip = toggle.get_attribute('data-bs-title')
+        button = modal.locator('label[for="live-update"]')
+        expect(button).to_have_css('animation-name', 'none')
+        off_tooltip = button.get_attribute('data-bs-title')
 
-        # Turned on, the light blinks and the screen shows its controls.
-        toggle.check()
+        # Turned on, the button blinks and the screen shows its controls.
+        button.click()
+        expect(toggle).to_be_checked()
         expect(notes).to_be_visible()
-        expect(toggle).to_have_css('animation-name', 'screen-live-blink')
-        expect(toggle).not_to_have_attribute('data-bs-title', off_tooltip)
+        assert (
+            notes.bounding_box()['y'] < modal.locator('#modal-form').bounding_box()['y']
+        )
+        expect(button).to_have_css('animation-name', 'btn-ongoing-blink')
+        expect(button).not_to_have_attribute('data-bs-title', off_tooltip)
         panel = lan_page.locator('#screen-control-panel')
         expect(panel).to_be_visible()
 
@@ -89,7 +94,7 @@ class TestScreenLiveUpdate:
         lan_page.locator('#screen-live-save').click()
         expect(toggle).not_to_be_checked()
         expect(notes).to_be_hidden()
-        expect(toggle).to_have_attribute('data-bs-title', off_tooltip)
+        expect(button).to_have_attribute('data-bs-title', off_tooltip)
         expect(lan_page.locator('#screen-control-panel')).to_have_count(0)
         with EventDatabase(EVENT_ID) as database:
             stored = next(
@@ -107,7 +112,7 @@ class TestScreenLiveUpdate:
         modal = page.locator('.modal-dialog')
         expect(modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(page)
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         expect(lan_page.locator('#screen-control-panel')).to_be_visible()
         modal.locator('[name="font_size"]').fill('200')
         expect(content).to_have_attribute('style', re.compile('--font-size: 200;'))
@@ -132,7 +137,7 @@ class TestScreenLiveUpdate:
         expect(other_modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(other_page)
 
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         expect(other_modal.locator('[name="live_update"]')).to_be_checked()
         use_default = modal.locator('[name="message_text_checkbox"]')
         if use_default.is_checked():
@@ -171,7 +176,7 @@ class TestScreenLiveUpdate:
         expect(other_modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(other_page)
 
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         expect(lan_page.locator('#screen-control-panel')).to_be_visible()
         modal.locator('[name="players_board_format"]').select_option('4', force=True)
         expect(other_modal.locator('[name="players_board_format"]')).to_have_value('4')
@@ -204,7 +209,7 @@ class TestScreenLiveUpdate:
         expect(other_modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(other_page)
 
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         modal.locator('[name="results_limit"]').fill('12')
         modal.locator('[name="results_max_age"]').fill('25')
         expect(other_modal.locator('[name="results_limit"]')).to_have_value('12')
@@ -237,7 +242,7 @@ class TestScreenLiveUpdate:
         expect(other_modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(other_page)
 
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         modal.locator('[name="ranking_min_points"]').fill('1.5')
         modal.locator('[name="ranking_max_points"]').fill('3')
         expect(other_modal.locator('[name="ranking_min_points"]')).to_have_value('1.5')
@@ -297,7 +302,7 @@ class TestScreenLiveUpdate:
         expect(other_modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(other_page)
 
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         expect(other_modal.locator('[name="live_update"]')).to_be_checked()
         # The colour read from the image is shown at once.
         color = modal.locator('[name="background_color"]')
@@ -350,7 +355,7 @@ class TestScreenLiveUpdate:
         expect(other_modal).to_be_visible()
         TestUtils.wait_for_htmx_idle(other_page)
 
-        modal.locator('[name="live_update"]').check()
+        modal.locator('label[for="live-update"]').click()
         expect(other_modal.locator('[name="live_update"]')).to_be_checked()
         rank = 'input[type="checkbox"][name="ranking_column_grid_rank"]'
         expect(modal.locator(rank)).to_be_disabled()

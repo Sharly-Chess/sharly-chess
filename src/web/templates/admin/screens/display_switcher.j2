@@ -39,10 +39,10 @@
                     _('Fake data'),
                     icon='bi-magic',
                     size='sm',
-                    kind='primary' if admin_event.screens_fake_data else 'outline',
-                    tooltip=_('Show made-up pairings and results on the screens of the tournaments that have not started, to set them up.'),
+                    kind='outline-danger' if admin_event.screens_fake_data else 'outline',
+                    tooltip=_('The screens show fake data, click to stop.') if admin_event.screens_fake_data else _('Show made-up pairings and results on the screens of the tournaments that have not started, to set them up.'),
                     tooltip_placement='bottom',
-                    class='display-tabs-fake-data',
+                    class='display-tabs-fake-data' ~ (' sc-btn-ongoing' if admin_event.screens_fake_data else ''),
                     attrs={
                         'hx-patch': url_for('admin-screens-fake-data', event_uniq_id=admin_event.uniq_id, fake_data=0 if admin_event.screens_fake_data else 1),
                         'hx-indicator': '#please-wait',
@@ -66,7 +66,7 @@
         </div>
     </nav>
     {% if admin_event.screens_fake_data %}
-        <div class="display-fake-data-banner" data-testid="screens-fake-data-banner">
+        <div class="screens-state-banner" data-testid="screens-fake-data-banner">
             {% call components.icon_text('bi-magic') %}{{ _('Screens show fake data for the tournaments that have not started, on every device.') }}{% endcall %}
             {{ components.button(
                 _('Turn off'),

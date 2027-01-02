@@ -33,6 +33,9 @@
 
 {% block body %}
 {% import '/admin/screens/screen_form_controls.j2' as screen_form_controls with context %}
+            {% if live_update %}
+                {% include '/admin/screens/live_update_notes.html' %}
+            {% endif %}
             {% with screen_kind_type=screen_type, screen_kind_paged=false %}
                 {% include '/admin/screens/screen_kind_switch.html' %}
             {% endwith %}

@@ -2408,9 +2408,9 @@ a.screens-type-filter-chip {
     font-weight: 600;
 }
 
-/* While the screens show made-up data, a band under the display tabs says so
-   on every display tab. */
-.display-fake-data-banner {
+/* A band that says what the screens are showing: made-up data, under the
+   display tabs, or the live update, at the top of the modal of a screen. */
+.screens-state-banner {
     display: flex;
     flex: 1 0 100%;
     flex-wrap: wrap;
@@ -2425,7 +2425,7 @@ a.screens-type-filter-chip {
     font-weight: 600;
 }
 
-.display-fake-data-banner .btn {
+.screens-state-banner .btn {
     border-color: #101418;
     color: #101418;
 }
@@ -4409,6 +4409,38 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     white-space: nowrap;
 }
 
+/* A button that turns on something seen on the screens (their live update,
+   their fake data): while it is on, it is an outline danger button that
+   slightly blinks. */
+[data-sc-interface=admin] :is(.sc-btn-ongoing, .btn-check.sc-toggle-ongoing:checked + .sc-btn) {
+    animation: btn-ongoing-blink 2.4s ease-in-out infinite;
+}
+
+/* A toggle keeps the classes it has when off: it takes the colours of
+   .btn-outline-danger when on. */
+[data-sc-interface=admin] .btn-check.sc-toggle-ongoing:checked + .sc-btn {
+    --bs-btn-active-color: var(--pw-danger-text);
+    --bs-btn-active-bg: transparent;
+    --bs-btn-active-border-color: var(--pw-danger-text);
+}
+
+[data-sc-interface=admin] .btn-check.sc-toggle-ongoing:checked + .sc-btn:hover {
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #c83343;
+    --bs-btn-active-border-color: #c83343;
+}
+
+@keyframes btn-ongoing-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .65; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-sc-interface=admin] :is(.sc-btn-ongoing, .btn-check.sc-toggle-ongoing:checked + .sc-btn) {
+        animation: none;
+    }
+}
+
 /* The button to the documentation sits beside a title, whose type it does
    not take. */
 .sc-doc-button {
@@ -4520,38 +4552,10 @@ button.collapse-button[aria-expanded="true"] .bi-chevron-down {
     font-size: 1rem;
 }
 
-/* The live update of the edit modal of a screen, a light in its header: white
-   when off, red and slowly blinking when on. */
-.screen-live-toggle {
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0;
-    appearance: none;
-    cursor: pointer;
-    background-color: #fff;
-    border: 2px solid var(--bs-secondary-color);
-    border-radius: 50%;
-}
-
-.screen-live-toggle:checked {
-    background-color: var(--bs-danger);
-    border-color: var(--bs-danger);
-    animation: screen-live-blink 2.4s ease-in-out infinite;
-}
-
-.screen-live-toggle:focus-visible {
-    outline: 2px solid var(--bs-primary);
-    outline-offset: 2px;
-}
-
-@keyframes screen-live-blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: .2; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .screen-live-toggle:checked {
-        animation: none;
+/* On a phone, the button of the live update only shows its icon. */
+@media (max-width: 575.98px) {
+    .screen-live-toggle-label {
+        display: none;
     }
 }
 

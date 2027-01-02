@@ -1,19 +1,24 @@
-{#- The light that turns the live update of a screen or of a multi-screen on and
-    off, in the header of its edit modal: red and slowly blinking while it is
-    on, white otherwise. Its script is in live_update.html. -#}
+{#- The button that turns the live update of a screen or of a multi-screen on and
+    off, in the header of its edit modal: red and slightly blinking while it is
+    on. On a phone, it only shows its icon. Its script is in live_update.html. -#}
 {% set live_update_tooltips = {
     true: _('The open screens are updated in real time, click to stop.'),
     false: _('Click to update the open screens in real time'),
 } %}
-<input
-    type="checkbox"
-    role="switch"
-    name="live_update"
-    class="screen-live-toggle"
-    autocomplete="off"
-    aria-label="{{ _('Live update') }}"
-    data-tooltip-on="{{ live_update_tooltips[true] }}"
-    data-tooltip-off="{{ live_update_tooltips[false] }}"
-    {{ macros.tooltip_attributes('info', live_update_tooltips[live_update.on], 'left') }}
-    {% if live_update.on %}checked{% endif %}
->
+{% call components.segmented(_('Live update'), size='sm') %}
+    {% set live_update_label %}<span class="screen-live-toggle-label">{{ _('Live update') }}</span>{% endset %}
+    {{ components.segment_checkbox(
+        'live_update',
+        live_update_label,
+        'live-update',
+        icon='bi-broadcast',
+        checked=live_update.on,
+        tooltip=live_update_tooltips[live_update.on],
+        class='sc-toggle-ongoing',
+        attrs={
+            'aria-label': _('Live update'),
+            'data-tooltip-on': live_update_tooltips[true],
+            'data-tooltip-off': live_update_tooltips[false],
+        },
+    ) }}
+{% endcall %}

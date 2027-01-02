@@ -12745,6 +12745,9 @@ msgstr ""
 msgid "The screens of timer [{timer}] have been updated."
 msgstr ""
 
+msgid "The screens show fake data, click to stop."
+msgstr ""
+
 msgid "The screens shown on a channel are controlled by the screen managers."
 msgstr ""
 
