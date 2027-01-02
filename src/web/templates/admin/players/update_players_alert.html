@@ -1,10 +1,11 @@
-{# Requires in context: update_players_alert_message, data_sources, client.
+{# Requires in context: update_players_alert_message,
+   players_update_sources, client.
    Optional: update_players_alert_id, update_players_alert_class,
    update_players_alert_hidden.
    The root carries no display utility: they are !important, and would win
    over the inline display the caller toggles. #}
 {% import '/admin/components/macros.j2' as components with context %}
-{% if client.can_update_players and data_sources %}
+{% if client.can_update_players and players_update_sources %}
     {% set update_action %}
         {% call components.menu_button(_('Update'), icon='bi-arrow-repeat', size='sm', align='end') %}
             {% with from_modal=true, tab='players', tournament=none %}

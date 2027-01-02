@@ -19,9 +19,46 @@
 {% set source_message, source_message_is_warning = data_source.info_or_warning_message %}
 
 {% block subtitle %}
-    <div>{{ _('Data source: %(data_source)s', data_source=data_source.name) }}</div>
-    {% if source_message and not source_message_is_warning %}
-        <div>{{ source_message }}</div>
+    {% if data_source_versions|length > 1 %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+            <span>{{ _('Data source: %(data_source)s', data_source=data_source.list_name) }}</span>
+            {% call components.segmented(_('Data source'), size='sm') %}
+                {% for version in data_source_versions %}
+                    {{ components.segment_button(
+                        version.version_name,
+                        active=version == data_source,
+                        tooltip=version.version_tooltip,
+                        tooltip_type='info',
+                        tooltip_placement='bottom',
+                        allowed=version.is_available,
+                        reason=_(
+                            'This data source in unavailable '
+                            '(for more details: Menu > Data sources).'
+                        ),
+                        attrs={
+                            'hx-get': url_for(
+                                'admin-event-players-diff-modal',
+                                event_uniq_id=admin_event.uniq_id,
+                                data_source_id=version.id,
+                                tab=tab,
+                            ),
+                            'hx-vals': '{"tournament_id": "' ~ admin_tournament.id ~ '"}' if admin_tournament else none,
+                            'hx-target': 'body',
+                            'hx-indicator': '#please-wait',
+                            'data-testid': 'players-update-from-' ~ version.id,
+                        },
+                    ) }}
+                {% endfor %}
+            {% endcall %}
+            {% if source_message and not source_message_is_warning %}
+                <span>{{ source_message }}</span>
+            {% endif %}
+        </div>
+    {% else %}
+        <div>{{ _('Data source: %(data_source)s', data_source=data_source.name) }}</div>
+        {% if source_message and not source_message_is_warning %}
+            <div>{{ source_message }}</div>
+        {% endif %}
     {% endif %}
 {% endblock %}
 

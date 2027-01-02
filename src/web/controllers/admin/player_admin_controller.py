@@ -541,7 +541,7 @@ class PlayerAdminController(BaseEventAdminController):
         ]
         template_context |= {
             'default_print_document': web_context.default_print_document,
-            'data_sources': DataSourceManager().active_objects(),
+            'players_update_sources': DataSourceManager().active_lists(),
             'search': SessionPlayersSearch(request, event).get(),
             'allowed_tournaments': web_context.allowed_tournaments,
             'enabled_columns': web_context.column_handler.enabled_columns,
@@ -3822,21 +3822,16 @@ class PlayerAdminController(BaseEventAdminController):
         data_source_id: FromPath[str],
         tab: FromPath[str],
         tournament_id: FromQuery[int | None] = None,
-        fallback_data_source_id: FromQuery[str | None] = None,
     ) -> Template:
-        """With *fallback_data_source_id*, the players are compared with that
-        data source when the one asked for cannot be reached."""
+        """The players are compared with the fallback version of the data
+        source, when it has one, if the one asked for cannot be reached."""
         web_context = PlayerAdminWebContext(
             request,
             tournament_id=tournament_id,
             data_source_id=data_source_id,
         )
         data_source = web_context.get_admin_data_source()
-        fallback: DataSource | None = None
-        if fallback_data_source_id:
-            fallback = DataSourceManager().get_object(fallback_data_source_id)
-            if not fallback.is_available:
-                fallback = None
+        fallback = data_source.fallback_version
         players: list[Player] = []
         if tournament := web_context.admin_tournament:
             players.extend(tournament.sorted_tournament_players)
@@ -3879,6 +3874,11 @@ class PlayerAdminController(BaseEventAdminController):
         template_context = web_context.template_context | {
             'modal': 'players_diff',
             'data_source': data_source,
+            'data_source_versions': [
+                version
+                for version in data_source.versions
+                if version.is_active or version == data_source
+            ],
             'fallback_message': fallback_message,
             'fields': fields,
             'updated_field_ids': updated_field_ids,

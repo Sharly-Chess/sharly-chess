@@ -7,9 +7,9 @@
 ) }}
 {{ components.menu_divider() }}
 {{ components.menu_header(_('Player data from:')) }}
-{% for data_source in data_sources %}
+{% for data_source in players_update_sources %}
     {{ components.menu_item(
-        data_source.name,
+        data_source.list_name,
         url=url_for(
             'admin-event-players-diff-modal',
             event_uniq_id=admin_event.uniq_id,

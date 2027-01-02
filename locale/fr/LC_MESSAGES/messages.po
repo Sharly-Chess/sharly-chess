@@ -1097,9 +1097,6 @@ msgstr "Ajouter des tournois"
 msgid "Added automatically, on top of any manual points below."
 msgstr "Ajoutés automatiquement, en plus des points manuels ci-dessous."
 
-msgid "Adding a player found in another list, and checking the ratings, read the online database before the installed copy, which stands in when it cannot be reached."
-msgstr "L'ajout d'un·e joueur·euse trouvé·e dans une autre liste et la vérification des classements lisent la base en ligne avant la copie installée, qui prend le relais lorsqu'elle est injoignable."
-
 msgid "Additional information"
 msgstr "Informations complémentaires"
 
@@ -6098,6 +6095,9 @@ msgstr "Chargement…"
 msgid "Lobby rotator"
 msgstr "Écran rotatif du hall"
 
+msgid "Local copy"
+msgstr "Copie locale"
+
 msgid "Local databases"
 msgstr "Bases de données locales"
 
@@ -7738,6 +7738,9 @@ msgstr "Un seul tournoi, sur plusieurs pages"
 
 msgid "Ongoing"
 msgstr "En cours"
+
+msgid "Online"
+msgstr "En ligne"
 
 msgid "Online sources"
 msgstr "Sources en ligne"
@@ -11931,6 +11934,9 @@ msgstr "Le nombre minimum de points réalisé par les joueur·euses affiché·es
 msgid "The minimum value of a shared prize in this category (by default: no threshold)."
 msgstr "La valeur minimale d'un prix partagé dans cette catégorie (pas de seuil par défaut)."
 
+msgid "The most up to date, but needs an internet connection."
+msgstr "La plus à jour, mais nécessite une connexion internet."
+
 msgid "The network on which the devices are connected."
 msgstr "Le réseau auquel les appareils sont connectés."
 
@@ -13760,6 +13766,9 @@ msgstr "Mise à jour des listes : %(lists)s. La vérification est relancée une
 msgid "Updating the players only updates their information, not their ratings."
 msgstr "La mise à jour des joueur·euses ne met à jour que leurs informations, pas leurs classements."
 
+msgid "Updating the players, adding a player found in another list, and checking the ratings read the online database before the installed copy, which stands in when it cannot be reached."
+msgstr "La mise à jour des joueur·euses, l'ajout d'un·e joueur·euse trouvé·e dans une autre liste et la vérification des classements lisent la base en ligne avant la copie installée, qui prend le relais lorsqu'elle est injoignable."
+
 msgid "Upload image"
 msgstr "Téléverser une image"
 
@@ -14268,6 +14277,9 @@ msgstr "Des mots qui s'accordent avec un nombre (point, points…)"
 
 msgid "Words that agree with the player's gender (he, she…)"
 msgstr "Des mots qui s'accordent avec le genre des joueur·euses (il, elle…)"
+
+msgid "Works without an internet connection, but may be out of date."
+msgstr "Fonctionne sans connexion internet, mais peut ne pas être à jour."
 
 #, python-format
 msgid "Write %%s where the time goes. Leave a text empty to keep the wording above."

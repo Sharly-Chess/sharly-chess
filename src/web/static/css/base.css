@@ -3747,6 +3747,7 @@ body:not([data-sc-interface=admin]) .btn-outline-primary {
     --bs-dropdown-divider-bg: var(--bs-border-color);
     --bs-dropdown-border-radius: var(--bs-border-radius);
     --bs-dropdown-header-color: var(--bs-secondary-color);
+    --bs-dropdown-header-padding-x: var(--bs-dropdown-item-padding-x);
 }
 
 [data-sc-interface=admin] .dropdown-menu .dropdown-item {

@@ -16,7 +16,7 @@
                     event_uniq_id=admin_event.uniq_id,
                     data_source_id=data_source.id,
                     tab='players',
-                ) ~ ('?fallback_data_source_id=' ~ check.fallback_data_source_id if check.fallback_data_source_id else ''),
+                ),
                 'hx-target': 'body',
                 'hx-indicator': '#please-wait',
                 'data-bs-toggle': 'modal',

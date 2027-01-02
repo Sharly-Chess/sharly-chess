@@ -3700,7 +3700,7 @@ class PairingsAdminController(BaseEventAdminController):
             web_context,
             {
                 'modal': 'pairing-ratings-warning',
-                'data_sources': DataSourceManager().active_objects(),
+                'players_update_sources': DataSourceManager().active_lists(),
             },
         )
 

@@ -203,8 +203,38 @@ class DataSource(IdentifiableEntity, ABC):
 
     @property
     def list_name(self) -> str:
-        """The name under a heading that says what kind of source it is."""
+        """The name under a heading that says what kind of source it is, or
+        where the source stands for all the versions of its list."""
         return self.name
+
+    # --------------------------------------------------------------------------
+    # Versions of a list
+    # --------------------------------------------------------------------------
+
+    @property
+    def version_name(self) -> str:
+        """What tells the data source from the other versions of its list."""
+        return self.name
+
+    @property
+    def version_tooltip(self) -> str | None:
+        """Why to choose this version of the list over the others."""
+        return None
+
+    @property
+    def versions(self) -> list[DataSource]:
+        """The data sources giving the same list, this one included."""
+        return [self]
+
+    @property
+    def first_version(self) -> DataSource:
+        """The version of the list to read first."""
+        return self
+
+    @property
+    def fallback_version(self) -> DataSource | None:
+        """The version of the list to read when this one cannot be reached."""
+        return None
 
     # --------------------------------------------------------------------------
     # National identifiers
@@ -539,6 +569,34 @@ class LocalDataSource(DataSource, ABC):
         )
 
     @property
+    def list_name(self) -> str:
+        return self.local_database_type.static_name()
+
+    @property
+    def version_name(self) -> str:
+        return _('Local copy')
+
+    @property
+    def version_tooltip(self) -> str | None:
+        return _('Works without an internet connection, but may be out of date.')
+
+    @property
+    def versions(self) -> list[DataSource]:
+        online_version = self.online_version
+        return [online_version, self] if online_version else [self]
+
+    @property
+    def first_version(self) -> DataSource:
+        online_version = self.online_version
+        if (
+            online_version is not None
+            and online_version.is_active
+            and (self.tries_online_first or not self.is_available)
+        ):
+            return online_version
+        return self
+
+    @property
     def tries_online_first(self) -> bool:
         """Whether the online version is read before the installed copy,
         as the user set it on the copy."""
@@ -655,6 +713,49 @@ class OnlineDataSource(DataSource, ABC):
     _connection_last_checked_at: ClassVar[datetime | None] = None
     _background_tasks: ClassVar[set[asyncio.Task]] = set()
     _stored_data_source: ClassVar[StoredOnlineDataSource | None] = None
+
+    @property
+    def installed_version(self) -> LocalDataSource | None:
+        """The installed copy of the list, None when it has none."""
+        from data.input_output import DataSourceManager
+
+        return next(
+            (
+                data_source
+                for data_source in DataSourceManager().objects()
+                if isinstance(data_source, LocalDataSource)
+                and data_source.online_version_type is not None
+                and data_source.online_version_type.static_id() == self.id
+            ),
+            None,
+        )
+
+    @property
+    def version_name(self) -> str:
+        return _('Online')
+
+    @property
+    def version_tooltip(self) -> str | None:
+        return _('The most up to date, but needs an internet connection.')
+
+    @property
+    def versions(self) -> list[DataSource]:
+        installed_version = self.installed_version
+        return [self, installed_version] if installed_version else [self]
+
+    @property
+    def first_version(self) -> DataSource:
+        installed_version = self.installed_version
+        if installed_version is not None and installed_version.is_active:
+            return installed_version.first_version
+        return self
+
+    @property
+    def fallback_version(self) -> DataSource | None:
+        installed_version = self.installed_version
+        if installed_version is not None and installed_version.is_available:
+            return installed_version
+        return None
 
     @property
     def stored_data_source(self) -> StoredOnlineDataSource:

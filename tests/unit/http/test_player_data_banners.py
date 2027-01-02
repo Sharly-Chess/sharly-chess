@@ -125,7 +125,7 @@ def set_data_sources(
 @pytest.mark.unit
 @pytest.mark.parametrize('network', [True, False])
 @pytest.mark.parametrize('reachable', [True, False, None])
-def test_the_update_reads_the_online_database_and_falls_back_on_the_installed_copy(
+def test_the_update_reads_the_online_database(
     http: TestClient,
     tournament_id: int,
     monkeypatch: pytest.MonkeyPatch,
@@ -139,11 +139,8 @@ def test_the_update_reads_the_online_database_and_falls_back_on_the_installed_co
 
     response = http.get(f'/event-player-data-banners/{EVENT_ID}')
 
-    online, local = FfeOnlineDataSource.static_id(), FfeLocalDataSource.static_id()
-    assert (
-        f'/event-players-diff-modal/{EVENT_ID}/{online}/players'
-        f'?fallback_data_source_id={local}'
-    ) in response.text
+    online = FfeOnlineDataSource.static_id()
+    assert f'/event-players-diff-modal/{EVENT_ID}/{online}/players"' in response.text
 
 
 @pytest.mark.unit
@@ -158,7 +155,6 @@ def test_the_update_reads_the_installed_copy_when_the_online_database_is_inactiv
 
     local = FfeLocalDataSource.static_id()
     assert f'/event-players-diff-modal/{EVENT_ID}/{local}/players"' in response.text
-    assert 'fallback_data_source_id' not in response.text
 
 
 @pytest.mark.unit
@@ -182,7 +178,7 @@ def test_the_update_window_warns_that_it_reads_the_installed_copy(
     online, local = FfeOnlineDataSource.static_id(), FfeLocalDataSource.static_id()
     url = f'/event-players-diff-modal/{EVENT_ID}'
 
-    response = http.get(f'{url}/{online}/players?fallback_data_source_id={local}')
+    response = http.get(f'{url}/{online}/players')
 
     assert response.status_code == 200
     assert 'id="player-diff-modal"' in response.text
@@ -191,3 +187,82 @@ def test_the_update_window_warns_that_it_reads_the_installed_copy(
         'Could not connect to data source'
         not in http.get(f'{url}/{local}/players').text
     )
+
+
+def menu_data_source_ids(http: TestClient) -> list[str]:
+    response = http.get(f'/event/{EVENT_ID}/players')
+    assert response.status_code == 200
+    return re.findall(
+        rf'/event-players-diff-modal/{EVENT_ID}/([^/"]+)/players', response.text
+    )
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ('installed', 'online_first', 'expected'),
+    [
+        (True, True, FfeOnlineDataSource),
+        (True, False, FfeLocalDataSource),
+        (False, False, FfeOnlineDataSource),
+    ],
+)
+def test_the_update_menu_has_one_entry_for_both_versions_of_a_list(
+    http: TestClient,
+    tournament_id: int,
+    monkeypatch: pytest.MonkeyPatch,
+    installed: bool,
+    online_first: bool,
+    expected: type[FfeLocalDataSource | FfeOnlineDataSource],
+):
+    """It opens the version read first, or the online one when the list is
+    not installed."""
+    set_data_sources(monkeypatch, installed=installed, reachable=True)
+    monkeypatch.setattr(FfeLocalDataSource, 'is_active', property(lambda _self: True))
+    monkeypatch.setattr(
+        FfeLocalDataSource, 'tries_online_first', property(lambda _self: online_first)
+    )
+
+    ffe_ids = [id_ for id_ in menu_data_source_ids(http) if id_.startswith('ffe-')]
+
+    assert ffe_ids == [expected.static_id()]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize('shown', [FfeOnlineDataSource, FfeLocalDataSource])
+def test_the_update_window_switches_between_the_versions_of_a_list(
+    http: TestClient,
+    tournament_id: int,
+    monkeypatch: pytest.MonkeyPatch,
+    shown: type[FfeLocalDataSource | FfeOnlineDataSource],
+):
+    async def no_match(_self, _players: list[Player]) -> list[StoredPlayer]:
+        return []
+
+    set_data_sources(monkeypatch, installed=True, reachable=True)
+    for data_source_type in (FfeOnlineDataSource, FfeLocalDataSource):
+        monkeypatch.setattr(data_source_type, 'is_active', property(lambda _self: True))
+        monkeypatch.setattr(data_source_type, 'get_match_stored_players', no_match)
+    add_player(tournament_id, 'A12345', None)
+
+    response = http.get(
+        f'/event-players-diff-modal/{EVENT_ID}/{shown.static_id()}/players'
+        f'?tournament_id={tournament_id}'
+    )
+
+    assert response.status_code == 200
+    buttons = {
+        match['id']: match[0]
+        for match in re.finditer(
+            r'<button[^>]*data-testid="players-update-from-(?P<id>[^"]+)"[^>]*>',
+            response.text,
+        )
+    }
+    assert set(buttons) == {
+        FfeOnlineDataSource.static_id(),
+        FfeLocalDataSource.static_id(),
+    }
+    for data_source_id, button in buttons.items():
+        is_shown = data_source_id == shown.static_id()
+        assert f'aria-pressed="{str(is_shown).lower()}"' in button
+        assert f'/{EVENT_ID}/{data_source_id}/players"' in button
+        assert str(tournament_id) in button.split('hx-vals=')[1]
