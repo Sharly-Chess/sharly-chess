@@ -37,6 +37,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-format
+msgid "%(delay)d s per image"
+msgstr ""
+
+#, python-format
 msgid "%(first)s - %(last)s"
 msgstr ""
 
@@ -113,6 +117,24 @@ msgstr[1] ""
 #, python-format
 msgid "%(num)d event"
 msgid_plural "%(num)d events"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(num)d image"
+msgid_plural "%(num)d images"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(num)d image file is missing."
+msgid_plural "%(num)d image files are missing."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(num)d image will be removed from the slideshow:"
+msgid_plural "%(num)d images will be removed from the slideshow:"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -305,6 +327,12 @@ msgstr[1] ""
 #, python-format
 msgid "%(num)d unknown column (ignored)"
 msgid_plural "%(num)d unknown columns (ignored)"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(num)s image selected"
+msgid_plural "%(num)s images selected"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -825,6 +853,9 @@ msgstr ""
 msgid "A set with this name already existe."
 msgstr ""
 
+msgid "A single background colour"
+msgstr ""
+
 msgid "A single screen, showing the tournaments one after the other."
 msgstr ""
 
@@ -1047,7 +1078,16 @@ msgstr ""
 msgid "Add an hour to the timer."
 msgstr ""
 
+msgid "Add an image from a URL:"
+msgstr ""
+
 msgid "Add group"
+msgstr ""
+
+msgid "Add images"
+msgstr ""
+
+msgid "Add images, or zip archives of images:"
 msgstr ""
 
 msgid "Add it to the timers"
@@ -1357,6 +1397,9 @@ msgstr ""
 msgid "An error occurred. Consult the logs for more details."
 msgstr ""
 
+msgid "An image is only shown again once a quarter of the other images have been shown since."
+msgstr ""
+
 #, python-brace-format
 msgid "An integer between {min} and {max} is expected."
 msgstr ""
@@ -1660,6 +1703,9 @@ msgstr ""
 msgid "Background image URL:"
 msgstr ""
 
+msgid "Background of the images:"
+msgstr ""
+
 #, python-brace-format
 msgid "Backup of event [{uniq_id}] taken at {time}."
 msgstr ""
@@ -1924,6 +1970,9 @@ msgstr ""
 msgid "Blitz rating"
 msgstr ""
 
+msgid "Blur the background"
+msgstr ""
+
 msgid "Blur the background of the screen"
 msgstr ""
 
@@ -2127,9 +2176,6 @@ msgid "By average performance"
 msgstr ""
 
 msgid "By best single-round performance"
-msgstr ""
-
-msgid "By board"
 msgstr ""
 
 msgid "By default, only the points scored over the board count. Choose the other points to count as well."
@@ -2740,6 +2786,9 @@ msgstr ""
 msgid "Columns displayed:"
 msgstr ""
 
+msgid "Columns:"
+msgstr ""
+
 msgid "Comma-separated board numbers to show."
 msgstr ""
 
@@ -3051,6 +3100,9 @@ msgstr ""
 msgid "Create a screen step by step, with the menu and the channel it needs."
 msgstr ""
 
+msgid "Create a slideshow and add images to it, then choose it in a slideshow screen."
+msgstr ""
+
 msgid "Create a team"
 msgstr ""
 
@@ -3152,6 +3204,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Created on {date}"
+msgstr ""
+
+msgid "Creator"
 msgstr ""
 
 #, python-brace-format
@@ -3378,6 +3433,9 @@ msgstr ""
 msgid "Default timers"
 msgstr ""
 
+msgid "Default values of the slideshow"
+msgstr ""
+
 #, python-format
 msgid "Define a rating range and how to split it. One category is created per rating band, with a single rating criterion and the default prizes below (amounts in %(currency)s). You can fine-tune them afterwards."
 msgstr ""
@@ -3496,6 +3554,9 @@ msgid "Delete rule"
 msgstr ""
 
 msgid "Delete screen"
+msgstr ""
+
+msgid "Delete slideshow"
 msgstr ""
 
 msgid "Delete team"
@@ -3830,6 +3891,9 @@ msgstr ""
 msgid "Drag teams here"
 msgstr ""
 
+msgid "Drag the images to change their order."
+msgstr ""
+
 msgid "Drag the sets to order them."
 msgstr ""
 
@@ -3877,6 +3941,9 @@ msgstr ""
 
 #, python-format
 msgid "Duplicate event [%(event)s]"
+msgstr ""
+
+msgid "Duplicate slideshow"
 msgstr ""
 
 msgid "Duplicate template"
@@ -4069,6 +4136,12 @@ msgid "Each competitor takes the opposite colour to its previous round; when an 
 msgstr ""
 
 msgid "Each game's own period"
+msgstr ""
+
+msgid "Each image is laid on a blurred copy of itself."
+msgstr ""
+
+msgid "Each image is laid on its own colour, that of its edges."
 msgstr ""
 
 #, python-format
@@ -4661,6 +4734,12 @@ msgctxt "short name for Fide Master"
 msgid "FM"
 msgstr ""
 
+msgid "Fade"
+msgstr ""
+
+msgid "Fade and zoom"
+msgstr ""
+
 msgid "Fake data"
 msgstr ""
 
@@ -4714,6 +4793,10 @@ msgid "Fiji"
 msgstr ""
 
 msgid "File"
+msgstr ""
+
+#, python-brace-format
+msgid "File [{file}] is not a valid zip archive."
 msgstr ""
 
 #, python-brace-format
@@ -4914,6 +4997,9 @@ msgstr ""
 msgid "Format as schedule"
 msgstr ""
 
+msgid "Format:"
+msgstr ""
+
 #, python-brace-format
 msgid "Format: {name}"
 msgstr ""
@@ -4987,6 +5073,10 @@ msgid "GP"
 msgstr ""
 
 msgid "Gabon"
+msgstr ""
+
+#, python-format
+msgid "Gallery (%(count)d)"
 msgstr ""
 
 msgid "Gambia"
@@ -5398,6 +5488,12 @@ msgstr ""
 msgid "Image screens show an image (local or remote)."
 msgstr ""
 
+msgid "Image sequence"
+msgstr ""
+
+msgid "Image sequence (default values)"
+msgstr ""
+
 #, python-format
 msgid "Image: %(image)s"
 msgstr ""
@@ -5406,6 +5502,9 @@ msgid "Import"
 msgstr ""
 
 msgid "Import TRF file"
+msgstr ""
+
+msgid "Import a slideshow"
 msgstr ""
 
 msgid "Import a template"
@@ -5922,6 +6021,12 @@ msgstr ""
 msgid "Label"
 msgstr ""
 
+msgid "Landscape 16:9"
+msgstr ""
+
+msgid "Landscape 4:3"
+msgstr ""
+
 msgid "Language"
 msgstr ""
 
@@ -5986,6 +6091,9 @@ msgid "Latvia"
 msgstr ""
 
 msgid "Layout"
+msgstr ""
+
+msgid "Layout (default values)"
 msgstr ""
 
 msgctxt "event tag name"
@@ -6284,6 +6392,12 @@ msgid "Manage the prize brackets"
 msgstr ""
 
 msgid "Manage the prize brackets of the tournament (1 player = 1 prize per bracket)."
+msgstr ""
+
+msgid "Manage the slideshows of all the events"
+msgstr ""
+
+msgid "Manage the slideshows, which are available for all events."
 msgstr ""
 
 msgid "Manage the tags."
@@ -6602,6 +6716,9 @@ msgstr ""
 msgid "Missing base table for {t} teams, {p} players."
 msgstr ""
 
+msgid "Missing file"
+msgstr ""
+
 msgid "Missing men"
 msgstr ""
 
@@ -6698,6 +6815,9 @@ msgid "Moving on to round #%(round)d"
 msgstr ""
 
 msgid "Mozambique"
+msgstr ""
+
+msgid "Multi-column transition:"
 msgstr ""
 
 msgid "My category"
@@ -6814,6 +6934,9 @@ msgstr ""
 msgid "Nauru"
 msgstr ""
 
+msgid "Navigation buttons"
+msgstr ""
+
 msgid "Need a plugin of your own?"
 msgstr ""
 
@@ -6887,6 +7010,9 @@ msgstr ""
 msgid "New results are in, refresh your browser"
 msgstr ""
 
+msgid "New slideshow"
+msgstr ""
+
 msgid "New tag"
 msgstr ""
 
@@ -6901,6 +7027,12 @@ msgid "Newer versions of these lists are available: %(lists)s. Update them befor
 msgstr ""
 
 msgid "Next"
+msgstr ""
+
+msgid "Next image"
+msgstr ""
+
+msgid "Next images"
 msgstr ""
 
 msgid "Next round"
@@ -7260,6 +7392,9 @@ msgstr ""
 msgid "No screens."
 msgstr ""
 
+msgid "No slideshows"
+msgstr ""
+
 #, python-brace-format
 msgid "No table available for {n} teams."
 msgstr ""
@@ -7342,6 +7477,9 @@ msgid "No tournament was selected."
 msgstr ""
 
 msgid "No tournaments."
+msgstr ""
+
+msgid "No transition"
 msgstr ""
 
 msgid "No unassigned players available. Remove a player from another team first."
@@ -8773,6 +8911,9 @@ msgstr ""
 msgid "Please ask your administrator to set a password."
 msgstr ""
 
+msgid "Please choose a background."
+msgstr ""
+
 msgid "Please choose a federation"
 msgstr ""
 
@@ -8785,7 +8926,13 @@ msgstr ""
 msgid "Please choose a player."
 msgstr ""
 
+msgid "Please choose a slideshow."
+msgstr ""
+
 msgid "Please choose a tie-break."
+msgstr ""
+
+msgid "Please choose a transition."
 msgstr ""
 
 msgid "Please choose a valid colour."
@@ -8992,6 +9139,12 @@ msgstr ""
 msgid "Poland"
 msgstr ""
 
+msgid "Portrait 16:9"
+msgstr ""
+
+msgid "Portrait 4:3"
+msgstr ""
+
 msgid "Portugal"
 msgstr ""
 
@@ -9047,6 +9200,12 @@ msgid "Preview the card with different sample data."
 msgstr ""
 
 msgid "Preview view"
+msgstr ""
+
+msgid "Previous image"
+msgstr ""
+
+msgid "Previous images"
 msgstr ""
 
 msgid "Previous round"
@@ -9323,6 +9482,9 @@ msgstr ""
 msgid "Random"
 msgstr ""
 
+msgid "Random order"
+msgstr ""
+
 msgid "Random player"
 msgstr ""
 
@@ -9580,6 +9742,9 @@ msgstr ""
 msgid "Remove from team"
 msgstr ""
 
+msgid "Remove images"
+msgstr ""
+
 msgid "Remove the correction"
 msgstr ""
 
@@ -9627,6 +9792,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Replace <b>{old}</b> by <b>{new}</b>"
+msgstr ""
+
+msgid "Replace all the images"
 msgstr ""
 
 #, python-format
@@ -10142,6 +10310,9 @@ msgstr ""
 msgid "Rows per page:"
 msgstr ""
 
+msgid "Rows:"
+msgstr ""
+
 msgid "Rp"
 msgstr ""
 
@@ -10405,6 +10576,9 @@ msgstr ""
 msgid "Screens list"
 msgstr ""
 
+msgid "Screens of this event showing it:"
+msgstr ""
+
 #, python-format
 msgid "Screens of timer [%(timer)s]"
 msgstr ""
@@ -10464,9 +10638,6 @@ msgid "Secondary score plus the team Buchholz on the primary score divided by a 
 msgstr ""
 
 msgid "Secondary score, used to allocate colours."
-msgstr ""
-
-msgid "Seconds per page:"
 msgstr ""
 
 msgid "Sector arbitration"
@@ -10671,6 +10842,9 @@ msgstr ""
 msgid "Set each team's affiliation from its players. A team is filled only when all its players share the chosen value; teams where it cannot be determined are left unchanged."
 msgstr ""
 
+msgid "Set from the images"
+msgstr ""
+
 msgid "Set illegal moves"
 msgstr ""
 
@@ -10707,6 +10881,12 @@ msgid "Settings"
 msgstr ""
 
 msgid "Setup assistant"
+msgstr ""
+
+msgid "Several columns suit portrait images on a landscape screen."
+msgstr ""
+
+msgid "Several rows suit landscape images on a portrait screen."
 msgstr ""
 
 msgid "Several tournaments, one page each"
@@ -10775,6 +10955,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Sharly Chess {version}"
+msgstr ""
+
+msgid "Shift one column to the left"
 msgstr ""
 
 msgid "Should only be used when the wrong player has been added by mistake."
@@ -10929,6 +11112,34 @@ msgstr ""
 msgid "Size ({unit}): {width}x{height}"
 msgstr ""
 
+msgid "Slide from the right"
+msgstr ""
+
+msgid "Slideshow"
+msgstr ""
+
+#, python-brace-format
+msgid "Slideshow [{id}] not found."
+msgstr ""
+
+#, python-brace-format
+msgid "Slideshow [{name}] has been deleted."
+msgstr ""
+
+#, python-brace-format
+msgid "Slideshow [{name}] has been updated."
+msgstr ""
+
+msgid "Slideshow screens show a series of images one after the other."
+msgstr ""
+
+#, python-format
+msgid "Slideshow: %(name)s"
+msgstr ""
+
+msgid "Slideshows"
+msgstr ""
+
 msgid "Slovakia"
 msgstr ""
 
@@ -10979,6 +11190,9 @@ msgid "Sorry, the page you are looking for does not exist."
 msgstr ""
 
 msgid "Sorry, you are not allowed to access this page."
+msgstr ""
+
+msgid "Sort alphabetically"
 msgstr ""
 
 msgid "Sort by board number"
@@ -11067,6 +11281,9 @@ msgid "Split for FIDE (max 30 days)"
 msgstr ""
 
 msgid "Split method"
+msgstr ""
+
+msgid "Sponsors"
 msgstr ""
 
 msgid "Sri Lanka"
@@ -11540,6 +11757,9 @@ msgstr ""
 msgid "Templates"
 msgstr ""
 
+msgid "Templates and certificates"
+msgstr ""
+
 msgid "Text"
 msgstr ""
 
@@ -11639,6 +11859,9 @@ msgstr ""
 msgid "The arbiter gives each player an initial score, typically carried over from an earlier tournament of the event."
 msgstr ""
 
+msgid "The archive does not contain a slideshow. Export a slideshow to see the expected format."
+msgstr ""
+
 msgid "The archive is not a valid place card template."
 msgstr ""
 
@@ -11718,6 +11941,9 @@ msgid "The coefficient can be used to weight this tournament’s points and tie-
 msgstr ""
 
 msgid "The coefficient has been saved."
+msgstr ""
+
+msgid "The colour applies to all the images."
 msgstr ""
 
 msgid "The colour attributed to the highest ranked player at the first round."
@@ -11812,6 +12038,10 @@ msgid "The file is not a valid template archive (expected a zipped file)."
 msgstr ""
 
 msgid "The file is not in UTF-8: it was read as Windows-1252 (Latin-1)."
+msgstr ""
+
+#, python-brace-format
+msgid "The file of slideshow [{id}] cannot be read: {error}"
 msgstr ""
 
 msgid "The final report of the tournament, with the games corrected for the rating report."
@@ -12495,6 +12725,18 @@ msgstr ""
 msgid "The sign-in was refused."
 msgstr ""
 
+msgid "The slideshow and its images are deleted for all events."
+msgstr ""
+
+msgid "The slideshow of this screen was not found."
+msgstr ""
+
+msgid "The slideshow shown on the screen. The slideshows are available for all events."
+msgstr ""
+
+msgid "The slideshows are available for all events: a change shows on the screens of every event using the slideshow."
+msgstr ""
+
 #, python-brace-format
 msgid "The snapshot has been restored as the new event [{uniq_id}]."
 msgstr ""
@@ -12672,10 +12914,19 @@ msgstr ""
 msgid "There are no public screens available for this event."
 msgstr ""
 
+msgid "There are no slideshows yet: an organiser of the event can create one."
+msgstr ""
+
+msgid "There are no slideshows yet: create one with the Slideshows button."
+msgstr ""
+
 msgid "There needs to be at least one screen or paged screen defined for the rotator to be accessible."
 msgstr ""
 
 msgid "These decide who advances from a level knock-out match — a tied team match or a drawn individual game — applied in the order listed. They do not affect the standings, which rank by the round each participant reached."
+msgstr ""
+
+msgid "These images are no longer in the slideshow."
 msgstr ""
 
 msgid "These lower-ranked players were released so the round could be paired."
@@ -13045,6 +13296,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "This set contains [{name}] twice in a row."
+msgstr ""
+
+msgid "This slideshow has no images."
 msgstr ""
 
 #, python-format
@@ -13469,6 +13723,9 @@ msgstr ""
 msgid "Transfer"
 msgstr ""
 
+msgid "Transition:"
+msgstr ""
+
 msgid "Trinidad & Tobago"
 msgstr ""
 
@@ -13492,6 +13749,9 @@ msgid "Turkmenistan"
 msgstr ""
 
 msgid "Turn off"
+msgstr ""
+
+msgid "Two buttons on the screen show the previous and the next images."
 msgstr ""
 
 msgid "Two draws cannot be worth more than a win and a loss."
@@ -13530,6 +13790,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "URL [{url}] did not respond (error: [{error}])."
+msgstr ""
+
+#, python-brace-format
+msgid "URL [{url}] is not that of an image."
 msgstr ""
 
 #, python-brace-format
@@ -14299,6 +14563,12 @@ msgctxt "team knock-out"
 msgid "Winner"
 msgstr ""
 
+msgid "Wipe from the right"
+msgstr ""
+
+msgid "With 0, the images do not change automatically."
+msgstr ""
+
 msgid "With a channel, the arbiter decides what devices show. A device follows the channel and shows whatever the arbiter puts on it from the arbiter computer: a screen, a rotator or a menu. Any number of devices can follow the same channel."
 msgstr ""
 
@@ -14774,11 +15044,17 @@ msgstr ""
 msgid "auto"
 msgstr ""
 
+msgid "background set from the images"
+msgstr ""
+
 msgid "before the test of round 2"
 msgstr ""
 
 #, python-brace-format
 msgid "best {num} stages"
+msgstr ""
+
+msgid "blurred background"
 msgstr ""
 
 #, python-brace-format
@@ -14865,6 +15141,10 @@ msgstr ""
 msgid "game points"
 msgstr ""
 
+#, python-format
+msgid "grid of %(rows)d × %(columns)d"
+msgstr ""
+
 msgid "half-point bye"
 msgstr ""
 
@@ -14875,6 +15155,9 @@ msgid "https://thp.sharly-chess.com/getting-started/"
 msgstr ""
 
 msgid "in"
+msgstr ""
+
+msgid "in random order"
 msgstr ""
 
 msgctxt "incomplete team"
@@ -14974,6 +15257,9 @@ msgid "new prize bracket"
 msgstr ""
 
 msgid "no"
+msgstr ""
+
+msgid "no automatic change"
 msgstr ""
 
 msgid "no longer found in the data source"
@@ -15419,6 +15705,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{count} file is not an image and was ignored: {names}"
+msgid_plural "{count} files are not images and were ignored: {names}"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{count} half-point"
 msgid_plural "{count} half-points"
 msgstr[0] ""
@@ -15445,6 +15737,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{count} hour postponed by {minutes} min."
 msgid_plural "{count} hours postponed by {minutes} min."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} image has been added."
+msgid_plural "{count} images have been added."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -15596,6 +15894,12 @@ msgstr ""
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr ""
+
+#, python-brace-format
+msgid "{name} ({count} image)"
+msgid_plural "{name} ({count} images)"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "{name} and {count} other tournament"

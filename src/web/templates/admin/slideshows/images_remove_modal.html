@@ -1,0 +1,51 @@
+{#
+    The removal of images from a slideshow. The images of the editor are drawn
+    again alone, which leaves the properties being changed as they are.
+#}
+{% extends '/admin/components/modal.html' %}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+{% set modal_id = 'delete-modal' %}
+
+{% block title %}{{ _('Remove the image') if images|length == 1 else _('Remove images') }}{% endblock %}
+
+{% block subtitle %}{{ slideshow.name }}{% endblock %}
+
+{% block body %}
+    {% if images %}
+        {{ components.note('danger', _('Warning: the deletion is permanent!'), icon='warning') }}
+        <form
+            id="modal-form"
+            hx-post="{{ slideshow_components.slideshow_url('admin-slideshow-images-remove', slideshow_id=slideshow.id) }}"
+            hx-target="#slideshow-images"
+            hx-select="#slideshow-images"
+            hx-select-oob="#slideshow-add,#slideshow-preview-images"
+            hx-swap="outerHTML"
+            hx-indicator="#please-wait"
+        >
+            {% for image in images %}
+                <input type="hidden" name="removed_ids" value="{{ image.id }}">
+            {% endfor %}
+            <p class="mb-2">{{ ngettext(
+                '%(num)d image will be removed from the slideshow:',
+                '%(num)d images will be removed from the slideshow:',
+                images|length
+            ) }}</p>
+            <p class="mb-0 text-secondary text-break">{{ image_names }}</p>
+        </form>
+    {% else %}
+        <p class="mb-0">{{ _('These images are no longer in the slideshow.') }}</p>
+    {% endif %}
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button() }}
+    {% if images %}
+        {{ components.button(
+            _('Delete'),
+            kind='danger',
+            icon='delete',
+            type='submit',
+            attrs={'id': 'delete-button', 'form': 'modal-form'},
+        ) }}
+    {% endif %}
+{% endblock %}

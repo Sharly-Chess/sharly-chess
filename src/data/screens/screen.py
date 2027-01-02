@@ -10,6 +10,14 @@ from common.i18n import _
 from common.logger import get_logger
 from data.screens.live_layout import live_key, live_layout, live_value
 from data.screens.screen_set import ScreenSet, format_range
+from data.screens.slideshow import (
+    Slideshow,
+    SlideshowBackground,
+    SlideshowLibrary,
+    SlideshowSettings,
+    SlideshowColumnsTransition,
+    SlideshowTransition,
+)
 from data.screens.timer import Timer
 from plugins.utils import PluginData
 from utils.css import css_string
@@ -349,8 +357,8 @@ class Screen:
     @property
     def allowed_in_rotators(self) -> bool:
         """Whether the screen can go through a rotator: not while someone may
-        be using it."""
-        return not self.accepts_input
+        be using it, nor when it goes through images at its own pace."""
+        return not self.accepts_input and self.screen_type.allowed_in_rotators
 
     @property
     def input_exit_button(self) -> bool:
@@ -375,6 +383,47 @@ class Screen:
         if self.family is None:
             raise RuntimeError('Family reference unexpectedly None')
         return self.family.last_update
+
+    @cached_property
+    def slideshow(self) -> Slideshow | None:
+        """The slideshow shown by a slideshow screen, ``None`` when it does not
+        exist on this computer."""
+        return (
+            SlideshowLibrary.find(self.stored_screen.slideshow_id)
+            if self.stored_screen
+            else None
+        )
+
+    @property
+    def slideshow_navigation(self) -> bool:
+        """Whether a slideshow screen has buttons to change its images."""
+        stored = self.stored_screen
+        assert stored is not None
+        return self._live('slideshow_navigation', stored.slideshow_navigation)
+
+    @property
+    def slideshow_settings(self) -> SlideshowSettings:
+        """How a slideshow screen shows the images of its slideshow."""
+        stored = self.stored_screen
+        assert stored is not None
+        return SlideshowSettings(
+            delay=self._live('slideshow_delay', stored.slideshow_delay),
+            random=self._live('slideshow_random', stored.slideshow_random),
+            rows=self._live('slideshow_rows', stored.slideshow_rows),
+            columns=self._live('slideshow_columns', stored.slideshow_columns),
+            background=SlideshowBackground(
+                self._live('slideshow_background', stored.slideshow_background)
+            ),
+            background_color=self.background_color,
+            transition=SlideshowTransition(
+                self._live('slideshow_transition', stored.slideshow_transition)
+            ),
+            columns_transition=SlideshowColumnsTransition(
+                self._live(
+                    'slideshow_columns_transition', stored.slideshow_columns_transition
+                )
+            ),
+        )
 
     @property
     def background_image(self) -> str:
@@ -409,6 +458,8 @@ class Screen:
         if self.stored_screen:
             color = self._live('background_color', self.stored_screen.background_color)
             if color:
+                return color
+            if color := self.screen_type.default_background_color:
                 return color
         return self.event.background_color
 

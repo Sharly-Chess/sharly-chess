@@ -16,6 +16,13 @@ from data.wizard import (
 )
 from common.sharly_chess_config import SharlyChessConfig
 from data.screens.live_layout import live_key, live_value
+from data.screens.slideshow import (
+    SlideshowBackground,
+    SlideshowLibrary,
+    SlideshowSettings,
+    SlideshowColumnsTransition,
+    SlideshowTransition,
+)
 from plugins.manager import plugin_manager
 from utils.entity import IdentifiableEntity
 from utils.enum import (
@@ -718,6 +725,17 @@ class ScreenType(IdentifiableEntity, ABC):
         """Whether the live screen shows the copyright notice (hidden on the
         full-screen image type)."""
         return True
+
+    @property
+    def allowed_in_rotators(self) -> bool:
+        """Whether the screens of this type can go through a rotator."""
+        return True
+
+    @property
+    def default_background_color(self) -> str | None:
+        """The background colour of the screens of this type which have none,
+        ``None`` for that of the event."""
+        return None
 
     def type_str(self, screen: Screen) -> str:
         """Human-readable label for the screen's type (may depend on the
@@ -3838,6 +3856,226 @@ class ImageScreenType(ScreenType):
     @override
     def refresh_needed(self, screen: Screen, since: datetime) -> bool:
         return False
+
+    @override
+    def depends_on_tournament(self, screen: Screen, tournament: Tournament) -> bool:
+        return False
+
+    @override
+    def relates_to_tournament(self, screen: Screen, tournament: Tournament) -> bool:
+        return False
+
+
+class SlideshowScreenType(ScreenType):
+    @staticmethod
+    def static_id() -> str:
+        return 'slideshow'
+
+    @staticmethod
+    def static_name() -> str:
+        return _('Slideshow')
+
+    @property
+    def icon_str(self) -> str:
+        return 'bi-images'
+
+    @property
+    @override
+    def font_size_adjustable(self) -> bool:
+        # A slideshow screen shows no text.
+        return False
+
+    @property
+    def tooltip_text(self) -> str:
+        return _('Slideshow screens show a series of images one after the other.')
+
+    @override
+    def read_form_data(
+        self, data: dict[str, str], errors: dict[str, str], event: Event
+    ) -> dict:
+        from web.controllers.base_controller import WebContext
+
+        field = 'slideshow_id'
+        slideshow_id = WebContext.form_data_to_str(data, field)
+        slideshow = SlideshowLibrary.find(slideshow_id)
+        if not slideshow_id:
+            errors[field] = _('Please choose a slideshow.')
+        elif slideshow is None:
+            errors[field] = _('Slideshow [{id}] not found.').format(id=slideshow_id)
+        if slideshow and not data.keys() & slideshow.settings.fields.keys():
+            # No settings are given: those of the slideshow.
+            return {
+                field: slideshow_id,
+                'slideshow_navigation': True,
+            } | slideshow.settings.fields
+        return {
+            field: slideshow_id,
+            'slideshow_navigation': WebContext.form_data_to_bool(
+                data, 'slideshow_navigation'
+            ),
+        } | self.read_settings(data, errors)
+
+    @staticmethod
+    def read_settings(data: dict[str, str], errors: dict[str, str]) -> dict[str, Any]:
+        """How the form *data* of a slideshow screen, or of a slideshow, has the
+        images shown (see ``SlideshowSettings.fields``)."""
+        from web.controllers.base_controller import WebContext
+
+        values: dict[str, Any] = {}
+        for number, minimum, maximum, default in (
+            (
+                'slideshow_delay',
+                SlideshowSettings.MIN_DELAY,
+                SlideshowSettings.MAX_DELAY,
+                SlideshowSettings.DEFAULT_DELAY,
+            ),
+            ('slideshow_rows', 1, SlideshowSettings.MAX_CELLS, 1),
+            ('slideshow_columns', 1, SlideshowSettings.MAX_CELLS, 1),
+        ):
+            values[number] = WebContext.read_int_field(
+                data,
+                number,
+                errors,
+                empty_value=default,
+                minimum=minimum,
+                maximum=maximum,
+                message=_('An integer between {min} and {max} is expected.').format(
+                    min=minimum, max=maximum
+                ),
+            )
+        values['slideshow_random'] = WebContext.form_data_to_bool(
+            data, 'slideshow_random'
+        )
+        field = 'slideshow_background'
+        background = data.get(field) or SlideshowSettings.DEFAULT_BACKGROUND
+        if background not in SlideshowBackground:
+            errors[field] = _('Please choose a background.')
+        values[field] = str(background)
+        field = 'slideshow_transition'
+        transition = data.get(field) or SlideshowSettings.DEFAULT_TRANSITION
+        if transition not in SlideshowTransition:
+            errors[field] = _('Please choose a transition.')
+        values[field] = str(transition)
+        field = 'slideshow_columns_transition'
+        transition = data.get(field) or SlideshowSettings.DEFAULT_COLUMNS_TRANSITION
+        if transition not in SlideshowColumnsTransition:
+            errors[field] = _('Please choose a transition.')
+        values[field] = str(transition)
+        field = 'background_color'
+        try:
+            values[field] = WebContext.form_data_to_rgb(
+                data, field, SlideshowSettings.DEFAULT_BACKGROUND_COLOR
+            )
+        except ValueError:
+            errors[field] = _('Invalid colour [{color}] ([#RRGGBB] expected).').format(
+                color=data[field]
+            )
+        return values
+
+    @override
+    def default_form_data(self, screen: Screen) -> dict:
+        assert screen.stored_screen is not None
+        return {
+            'slideshow_id': screen.stored_screen.slideshow_id,
+            'slideshow_navigation': screen.slideshow_navigation,
+        } | screen.slideshow_settings.fields
+
+    @override
+    def create_form_data(self, event: Event) -> dict:
+        return {'slideshow_navigation': True} | SlideshowSettings().fields
+
+    @override
+    def default_screen_name(self, screen: Screen) -> str:
+        return screen.slideshow.name if screen.slideshow else self.name
+
+    @property
+    @override
+    def families_allowed(self) -> bool:
+        return False
+
+    @property
+    @override
+    def allowed_in_rotators(self) -> bool:
+        # A slideshow turns its images by itself, at its own pace.
+        return False
+
+    @property
+    @override
+    def default_background_color(self) -> str | None:
+        return SlideshowSettings.DEFAULT_BACKGROUND_COLOR
+
+    @property
+    @override
+    def shows_fake_data(self) -> bool:
+        return False
+
+    @property
+    @override
+    def content_template(self) -> str | None:
+        return '/user/screen/slideshow_content.html'
+
+    @override
+    def content_context(self, screen: Screen) -> dict:
+        slideshow = screen.slideshow
+        if (
+            slideshow
+            and screen.slideshow_settings.background == SlideshowBackground.IMAGES
+            and any(image.color is None for image in slideshow.shown_images)
+        ):
+            # Files listed by hand, their colours still to be read.
+            slideshow = SlideshowLibrary.read_colors(slideshow.id)
+        return {'slideshow': slideshow, 'settings': screen.slideshow_settings}
+
+    @property
+    @override
+    def form_template(self) -> str | None:
+        return '/admin/screens/forms/slideshow_form.html'
+
+    @property
+    @override
+    def layout_form_template(self) -> str | None:
+        return '/admin/screens/forms/slideshow_layout_form.html'
+
+    @property
+    @override
+    def multiple_edit_form_template(self) -> str | None:
+        # The slideshow of each screen is its own.
+        return None
+
+    @property
+    @override
+    def has_config_fields(self) -> bool:
+        return False
+
+    @property
+    @override
+    def card_config_template(self) -> str | None:
+        return None
+
+    @property
+    @override
+    def shows_copyright(self) -> bool:
+        return False
+
+    @property
+    @override
+    def card_detail_template(self) -> str | None:
+        return '/admin/screens/cards/slideshow_card.html'
+
+    @override
+    def card_context(self, screen: Screen) -> dict:
+        assert screen.stored_screen is not None
+        return {
+            'slideshow': screen.slideshow,
+            'slideshow_id': screen.stored_screen.slideshow_id,
+            'settings': screen.slideshow_settings,
+        }
+
+    @override
+    def refresh_needed(self, screen: Screen, since: datetime) -> bool:
+        assert screen.stored_screen is not None
+        last_update = SlideshowLibrary.last_update(screen.stored_screen.slideshow_id)
+        return last_update is not None and last_update > since
 
     @override
     def depends_on_tournament(self, screen: Screen, tournament: Tournament) -> bool:

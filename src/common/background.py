@@ -1,5 +1,7 @@
 import base64
 import binascii
+import re
+import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Sequence
 from io import BytesIO
@@ -8,7 +10,7 @@ from pathlib import Path
 from statistics import median_low
 
 import validators
-from PIL import Image
+from PIL import Image, ImageColor
 
 from common import CUSTOM_DIR, RGB, rgb_to_hexa
 from common.logger import get_logger
@@ -46,6 +48,19 @@ MIN_OPAQUE_BORDER_SHARE = 0.6
 # An image, on the other hand, is read wherever it holds ink, a logo being
 # transparent all around itself; under this share it is read as transparent.
 MIN_OPAQUE_IMAGE_SHARE = 0.05
+# The brightness, from 0 to 255, two colours have to be apart to be told from
+# one another.
+LEGIBLE_BRIGHTNESS_GAP = 90
+# The background of an image without any colour.
+NEUTRAL_COLOR = RGB(255, 255, 255)
+# The colours of a drawing, as attributes or styles, and the images it holds.
+SVG_PAINT_RE = re.compile(
+    r'(?:fill|stroke|stop-color|(?<![-\w])color)\s*[=:]\s*["\']?\s*'
+    r'(#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|[a-zA-Z]+)'
+)
+SVG_IMAGE_RE = re.compile(
+    r'data:image/(?:png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=\s]+)'
+)
 
 
 def inline_image_url(image: str | None) -> str:
@@ -249,3 +264,132 @@ def image_background_color(image_data: bytes) -> str | None:
         logger.debug('No background colour read from the image: %s', e)
         return None
     return rgb_to_hexa(color) if color else None
+
+
+def _brightness(color: tuple[int, int, int]) -> float:
+    """The perceived brightness of *color* (ITU-R BT.601 luma), 0 to 255."""
+    red, green, blue = color
+    return 0.299 * red + 0.587 * green + 0.114 * blue
+
+
+def _mixed(color: tuple[int, int, int], other: int, share: float) -> RGB:
+    """*color*, of which *share* is replaced by the grey level *other*."""
+    return RGB(*(round(channel * (1 - share) + other * share) for channel in color))
+
+
+def _color_behind(inks: Sequence[tuple[int, int, int]]) -> RGB:
+    """The colour to lay transparent *inks* on: a very light or very dark
+    shade of their own colour, the one that the most of them stand out on."""
+    if not inks:
+        return NEUTRAL_COLOR
+    ink = _flat_color(inks) or _dominant_color(inks) or _average_color(inks)
+
+    def legible(shade: RGB) -> int:
+        return sum(
+            abs(_brightness(color) - _brightness(shade)) >= LEGIBLE_BRIGHTNESS_GAP
+            for color in inks
+        )
+
+    return max(_mixed(ink, 255, 0.9), _mixed(ink, 0, 0.85), key=legible)
+
+
+def _raster_background_color(image_data: bytes) -> RGB | None:
+    """The colour an image is laid on, ``None`` when it cannot be opened."""
+    try:
+        with Image.open(BytesIO(image_data)) as image:
+            rgba = image.convert('RGBA')
+    except Exception as e:
+        logger.debug('No background colour read from the image: %s', e)
+        return None
+    if color := _laid_on_color(_border_pixels(rgba), MIN_OPAQUE_BORDER_SHARE):
+        return color
+    pixels = _image_pixels(rgba)
+    return _color_behind(
+        [pixel[:3] for pixel in pixels if pixel[3] >= MIN_OPAQUE_ALPHA]
+        # A drawing as light as a watermark.
+        or [pixel[:3] for pixel in pixels if pixel[3]]
+    )
+
+
+def _svg_color(value: str | None) -> RGB | None:
+    try:
+        return RGB(*ImageColor.getrgb((value or '').strip())[:3])
+    except ValueError:
+        # None at all, a gradient, a colour inherited...
+        return None
+
+
+def _svg_length(value: str | None, whole: float) -> float:
+    """A length of a drawing, in the unit of its *whole* length."""
+    match = re.match(r'\s*([0-9.]+)\s*(%?)', value or '')
+    if not match:
+        return 0
+    try:
+        length = float(match[1])
+    except ValueError:
+        return 0
+    return length * whole / 100 if match[2] else length
+
+
+def _svg_sheet_color(root: ET.Element) -> RGB | None:
+    """The colour of the rectangle a drawing is laid on, if any."""
+    box = re.findall(r'[-0-9.]+', root.get('viewBox', ''))
+    try:
+        left, top, width, height = map(float, box)
+    except ValueError:
+        left = top = 0
+        width = _svg_length(root.get('width'), 0)
+        height = _svg_length(root.get('height'), 0)
+    for element in root.iter():
+        name = str(element.tag).rpartition('}')[2]
+        if name in ('path', 'circle', 'ellipse', 'polygon', 'text', 'image', 'use'):
+            # What comes next is laid on the drawing.
+            return None
+        if name != 'rect':
+            continue
+        style = re.search(r'(?<![-\w])fill\s*:\s*([^;]+)', element.get('style', ''))
+        color = _svg_color(style[1] if style else element.get('fill'))
+        if (
+            color
+            and float(_svg_length(element.get('x'), width)) <= max(left, 0)
+            and float(_svg_length(element.get('y'), height)) <= max(top, 0)
+            and _svg_length(element.get('width'), width or 1) >= (width or 1)
+            and _svg_length(element.get('height'), height or 1) >= (height or 1)
+        ):
+            return color
+        return None
+    return None
+
+
+def _svg_background_color(image_data: bytes) -> RGB:
+    """The colour a drawing is laid on: that of its own background, or one
+    its colours stand out on."""
+    text = image_data.decode('utf-8', errors='replace')
+    try:
+        if color := _svg_sheet_color(ET.fromstring(image_data)):
+            return color
+    except ET.ParseError as e:
+        logger.debug('Drawing not read: %s', e)
+    if embedded := SVG_IMAGE_RE.search(text):
+        try:
+            data = base64.b64decode(''.join(embedded[1].split()))
+        except binascii.Error:
+            data = b''
+        if color := _raster_background_color(data):
+            return color
+    inks = [
+        color for value in SVG_PAINT_RE.findall(text) if (color := _svg_color(value))
+    ]
+    # A drawing without any colour is black.
+    return _color_behind(inks or [RGB(0, 0, 0)])
+
+
+def color_behind_image(image_data: bytes) -> str:
+    """The colour to lay the image held in *image_data* on, in #rrggbb
+    format, whatever the image: the colour of its border or, when its border
+    is transparent, a shade of its own colour that it stands out on. White is
+    given for a file that cannot be read."""
+    color = _raster_background_color(image_data)
+    if color is None and b'<svg' in image_data:
+        color = _svg_background_color(image_data)
+    return rgb_to_hexa(color or NEUTRAL_COLOR)

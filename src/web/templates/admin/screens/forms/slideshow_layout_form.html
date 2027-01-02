@@ -1,0 +1,103 @@
+{#- The layout of the slideshow screens in their modals, inside a row: how the
+    images are shown, beside the preview of the slideshow chosen. Needs
+    `layout_heading`, the heading of the first fields. -#}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+<div class="col-12 slideshow-background-stage mt-4">
+    <div class="row gx-4 gy-4">
+        <div class="col-12 col-lg-6">
+            {{ layout_heading }}
+            <div class="row gy-2 gx-3">
+                {% with setting_class='col-12 col-md-6', settings_section='look' %}
+                    {% include '/admin/slideshows/settings_fields.html' %}
+                {% endwith %}
+            </div>
+            {{ components.section_heading(_('Image sequence')) }}
+            <div class="row gy-2 gx-3" data-testid="slideshow-sequence">
+                {% with setting_class='col-12', settings_section='sequence' %}
+                    {% include '/admin/slideshows/settings_fields.html' %}
+                {% endwith %}
+                <div class="col-12">
+                    {{ admin_macros.switch_input(
+                        name='slideshow_navigation',
+                        placeholder=_('Navigation buttons'),
+                        tooltip_text=_('Two buttons on the screen show the previous and the next images.'),
+                        data=data, errors=errors
+                    ) }}
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="slideshow-preview" data-testid="slideshow-preview">
+                {{ components.section_heading(_('Preview')) }}
+                {% include '/admin/slideshows/format_field.html' %}
+                <div id="slideshow-preview-images">
+                    {{ slideshow_components.preview_screen() }}
+                </div>
+                <div class="slideshow-preview-none d-none">
+                    {% call components.empty_state(_('Please choose a slideshow.')) %}{% endcall %}
+                </div>
+                <div class="slideshow-preview-empty d-none">
+                    {% call components.empty_state(_('This slideshow has no images.')) %}{% endcall %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% set previews = {} %}
+{% for slideshow in slideshows %}
+    {% do previews.update({slideshow.id: slideshow_components.preview_data(slideshow)|trim}) %}
+{% endfor %}
+<script>
+    (() => {
+        const stage = document.currentScript.previousElementSibling;
+        const slideshow = stage.closest('form').querySelector('[name="slideshow_id"]');
+        // What the preview shows, by slideshow.
+        const previews = {{ previews|tojson }};
+        const images = stage.querySelector('#slideshow-preview-images');
+        const preview = () => {
+            const shown = slideshow.value in previews ? JSON.parse(previews[slideshow.value]) : null;
+            const hasImages = Boolean(shown?.images.length);
+            images.dataset.slideshow = JSON.stringify(shown || {id: null, images: []});
+            images.classList.toggle('d-none', !hasImages);
+            stage.querySelector('.slideshow-preview-none').classList.toggle('d-none', Boolean(shown));
+            stage.querySelector('.slideshow-preview-empty').classList.toggle('d-none', !shown || hasImages);
+            previewSlideshow();
+        };
+        // The searchable lists only tell jQuery that they changed.
+        $(slideshow).on('change', preview);
+        preview();
+        // Gives the screen the settings of the slideshow chosen.
+        const settings = {{ slideshow_settings|tojson }};
+        const takeSettings = () => {
+            const fields = [];
+            for (const [name, value] of Object.entries(settings[slideshow.value] || {})) {
+                for (const field of stage.querySelectorAll(`[name="${name}"]`)) {
+                    if (field.type === 'radio') {
+                        field.checked = field.value === value;
+                    } else if (field.type === 'checkbox') {
+                        field.checked = value;
+                    } else {
+                        field.value = value;
+                    }
+                    fields.push(field);
+                }
+            }
+            // Told once they are all set, as the live update sends them all.
+            for (const field of fields) {
+                $(field).trigger('change');
+                field.dispatchEvent(new Event(field.type === 'radio' ? 'change' : 'input', {bubbles: true}));
+            }
+        };
+        const defaults = stage.closest('form').querySelector('[data-slideshow-defaults]');
+        defaults.addEventListener('click', takeSettings);
+        const allowDefaults = () => {
+            defaults.disabled = !slideshow.value || !(slideshow.value in settings);
+        };
+        $(slideshow).on('change', allowDefaults);
+        allowDefaults();
+        {% if action == 'create' %}
+            // A new screen takes them at once, to change as one pleases.
+            $(slideshow).on('change', takeSettings);
+        {% endif %}
+    })();
+</script>

@@ -872,6 +872,150 @@
     --blurred-image-radius: .25rem;
 }
 
+/* The slideshows: their library, and the images of the one being edited. */
+.slideshow-library {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 1rem;
+}
+.slideshow-library-preview {
+    display: flex;
+    gap: .25rem;
+    height: 6rem;
+    padding: .25rem;
+    border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+    background-color: var(--slideshow-background-color, transparent);
+    overflow: hidden;
+}
+.slideshow-library-description {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+/* An image on the background of its slideshow, both set by an element around
+   it. */
+.slideshow-slide-preview {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    background-color: var(--slideshow-background-color, transparent);
+    overflow: hidden;
+}
+.slideshow-slide-preview img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.slideshow-slide-preview img.slideshow-slide-preview-blur {
+    display: none;
+    object-fit: cover;
+    transform: scale(1.1);
+    filter: blur(.25rem);
+}
+.slideshow-background-images .slideshow-slide-preview {
+    background-color: var(--slideshow-image-color, var(--slideshow-background-color, transparent));
+}
+.slideshow-background-blur .slideshow-slide-preview img.slideshow-slide-preview-blur {
+    display: block;
+}
+/* The preview of a slideshow, in the editor and in the modal of the screens: a
+   screen of the format chosen, as large as the column and the window allow. */
+.slideshow-preview {
+    position: sticky;
+    top: 5rem;
+}
+/* The label of a list stays beside it, whatever the length of its choices. */
+.modal .slideshow-background-stage .pw-input-group:has(select) {
+    width: 0;
+    min-width: 10rem;
+}
+.modal .slideshow-preview {
+    top: 0;
+}
+.slideshow-preview-screen,
+.slideshow-preview-navigation {
+    width: min(100%, 65vh * (var(--slideshow-format)));
+    margin-inline: auto;
+}
+.slideshow-preview-screen {
+    position: relative;
+    aspect-ratio: var(--slideshow-format);
+    border: 1px solid var(--bs-border-color);
+    overflow: hidden;
+}
+.slideshow-preview-navigation {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .5rem;
+}
+/* The time left before the next images. */
+.slideshow-preview-countdown {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--bs-border-color);
+    overflow: hidden;
+}
+.slideshow-preview-countdown > div {
+    height: 100%;
+    background-color: var(--bs-primary);
+    transform-origin: left;
+}
+.slideshow-preview-screen .slideshow-cell {
+    padding: 3%;
+}
+.slideshow-preview-screen .slideshow-cell.blurred-image-background {
+    --blurred-image-padding: 3%;
+    --blurred-image-radius: .5rem;
+}
+/* The image between the buttons that show the previous one and the next one. */
+.slideshow-image-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+}
+.slideshow-image-navigation > button {
+    flex-shrink: 0;
+}
+.slideshow-image-preview {
+    flex: 0 1 calc(70vh * 16 / 9);
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+}
+.slideshow-images-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    min-height: 2rem;
+    margin-bottom: .5rem;
+}
+.slideshow-editor-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: .75rem;
+}
+.slideshow-editor-image {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+    overflow: hidden;
+    cursor: grab;
+}
+.slideshow-editor-image-missing {
+    border-color: var(--bs-warning);
+}
+.slideshow-editor-image-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+}
+
 .screen-color-swatch {
     display: inline-block;
     width: .875rem;

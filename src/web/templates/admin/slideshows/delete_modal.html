@@ -1,0 +1,19 @@
+{% extends '/admin/common/modal/delete_modal.html' %}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+
+{% block modal_title %}
+    {{ _('Delete slideshow') }}
+{% endblock %}
+
+{% block object_name %}
+    {{ slideshow.name }}
+{% endblock %}
+
+{% block delete_url %}{{ slideshow_components.slideshow_url('admin-slideshow-delete', slideshow_id=slideshow.id) }}{% endblock %}
+
+{% block form_content %}
+    <p class="mb-0">{{ _('The slideshow and its images are deleted for all events.') }}</p>
+    {% if slideshow_screens %}
+        <p class="mb-0 mt-2">{{ _('Screens of this event showing it:') }} {{ slideshow_screens|map(attribute='name')|join(', ') }}</p>
+    {% endif %}
+{% endblock %}

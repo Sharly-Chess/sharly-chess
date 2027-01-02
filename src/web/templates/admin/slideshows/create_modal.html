@@ -1,0 +1,26 @@
+{% extends '/admin/components/modal.html' %}
+{% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+{% set modal_size = 'sm' %}
+
+{% block title %}{{ _('New slideshow') }}{% endblock %}
+
+{% block body %}
+    <form
+        id="modal-form"
+        hx-trigger="submit, enterKeypressFromModal"
+        hx-post="{{ slideshow_components.slideshow_url('admin-slideshow-create') }}"
+        hx-target="body"
+        hx-indicator="#please-wait"
+    >
+        {{ admin_macros.text_input(
+            name='name', label=_('%(string)s:', string=_('Name')),
+            placeholder=_('E.g.: %(string)s', string=_('Sponsors')),
+            data=data, errors=errors
+        ) }}
+    </form>
+{% endblock %}
+
+{% block footer %}
+    {{ components.cancel_button() }}
+    {{ components.button(_('Create'), kind='primary', icon='save', type='submit', attrs={'form': 'modal-form'}) }}
+{% endblock %}

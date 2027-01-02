@@ -1,0 +1,10 @@
+<div class="{% if not screen.timer %}text-secondary{% endif %}">
+    {% call components.icon_text('bi-clock-fill') %}{% if screen.timer %}{{ _('Timer: %(timer_uniq_id)s', timer_uniq_id=screen.timer.name) }}{% else %}<span class="fst-italic">{{ _('Timer: none') }}</span>{% endif %}{% endcall %}
+</div>
+{% if data.slideshow %}
+    {% import '/admin/slideshows/slideshow_components.j2' as slideshow_components with context %}
+    <div>{{ _('Slideshow: %(name)s', name=data.slideshow.name) }}</div>
+    {{ slideshow_components.summary(data.slideshow, data.settings) }}
+{% else %}
+    {{ components.note('warning', _('Slideshow [{id}] not found.').format(id=data.slideshow_id), compact=true) }}
+{% endif %}

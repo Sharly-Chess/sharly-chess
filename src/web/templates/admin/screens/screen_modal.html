@@ -52,6 +52,8 @@
                 {% if action == 'delete' %}
                     {{ components.note('danger', _('Warning: the deletion is permanent!'), icon='warning') }}
                 {% else %}
+                    {% set is_slideshow = slideshow_settings is defined %}
+                    {% if is_slideshow %}<div class="row gx-4 gy-4"><div class="col-12 col-lg-6">{% endif %}
                     {{ components.section_heading(_('Properties')) }}
                     <div class="row gy-2 gx-3">
                         <div class="col-12">
@@ -63,7 +65,7 @@
                                 data=data, errors=errors
                             ) }}
                         </div>
-                        <div class="col-12 col-md-6">
+                        <div class="col-12{% if not is_slideshow %} col-md-6{% endif %}">
                             {{ admin_macros.text_input(
                                 name='name',
                                 label=_('%(string)s:', string=_('Name')),
@@ -113,19 +115,30 @@
                         {% endif %}
                     {% endset %}
 
+                    {% if is_slideshow %}</div><div class="col-12 col-lg-6">{% endif %}
                     {% if screen_type.form_template %}
                         {% include screen_type.form_template %}
                     {% endif %}
+                    {% if is_slideshow %}</div></div>{% endif %}
 
                     {# The screens without the general configuration fields (the
                        image screens) show their own content in a section of
                        its own (see their form), and a layout of their own. #}
                     {% if not screen_type.has_config_fields %}
-                        {% if live_update %}
-                            {% include '/admin/screens/live_update_switch.html' %}
-                        {% else %}
-                            {{ components.section_heading(_('Layout')) }}
-                        {% endif %}
+                        {% set layout_heading %}
+                            {% if live_update %}
+                                {% include '/admin/screens/live_update_switch.html' %}
+                            {% else %}
+                                <div class="sc-section-heading-bar{% if not is_slideshow %} mt-4{% endif %}">
+                                    {{ components.section_heading(_('Layout')) }}
+                                    {% if is_slideshow %}
+                                        {% include '/admin/screens/forms/slideshow_defaults_button.html' %}
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endset %}
+                        {# The slideshow screens lay it in one of their columns. #}
+                        {% if not is_slideshow %}{{ layout_heading }}{% endif %}
                         <div class="row gy-2 gx-3">
                             {% if screen_type.layout_form_template %}
                                 {% include screen_type.layout_form_template %}

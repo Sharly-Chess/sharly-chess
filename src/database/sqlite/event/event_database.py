@@ -3282,6 +3282,17 @@ class EventDatabase(MigrationDatabase):
             background_blurred=cls.load_bool_from_database_field(
                 row['background_blurred']
             ),
+            slideshow_id=row['slideshow_id'],
+            slideshow_delay=row['slideshow_delay'],
+            slideshow_random=cls.load_bool_from_database_field(row['slideshow_random']),
+            slideshow_rows=row['slideshow_rows'],
+            slideshow_columns=row['slideshow_columns'],
+            slideshow_background=row['slideshow_background'],
+            slideshow_transition=row['slideshow_transition'],
+            slideshow_columns_transition=row['slideshow_columns_transition'],
+            slideshow_navigation=cls.load_bool_from_database_field(
+                row['slideshow_navigation']
+            ),
             message_default=cls.load_bool_from_database_field(row['message_default']),
             message_text=row['message_text'],
             plugin_data=cls.load_json_from_database_field(row['plugin_data'], {}),
@@ -3387,6 +3398,15 @@ class EventDatabase(MigrationDatabase):
             'background_image',
             'background_color',
             'background_blurred',
+            'slideshow_id',
+            'slideshow_delay',
+            'slideshow_random',
+            'slideshow_rows',
+            'slideshow_columns',
+            'slideshow_background',
+            'slideshow_transition',
+            'slideshow_columns_transition',
+            'slideshow_navigation',
             'message_default',
             'message_text',
             'plugin_data',
@@ -3452,10 +3472,21 @@ class EventDatabase(MigrationDatabase):
             stored_screen.championship_uniq_id,
             stored_screen.championship_category_id,
             background_image,
-            stored_screen.background_color if stored_screen.type == 'image' else None,
+            stored_screen.background_color
+            if stored_screen.type in ('image', 'slideshow')
+            else None,
             stored_screen.background_blurred
             if stored_screen.type == 'image'
             else False,
+            stored_screen.slideshow_id if stored_screen.type == 'slideshow' else None,
+            stored_screen.slideshow_delay,
+            stored_screen.slideshow_random,
+            stored_screen.slideshow_rows,
+            stored_screen.slideshow_columns,
+            stored_screen.slideshow_background,
+            stored_screen.slideshow_transition,
+            stored_screen.slideshow_columns_transition,
+            stored_screen.slideshow_navigation,
             stored_screen.message_default,
             stored_screen.message_text,
             self.dump_to_json_database_field(stored_screen.plugin_data, {}),
