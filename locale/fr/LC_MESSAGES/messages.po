@@ -2175,9 +2175,6 @@ msgstr "Par performance moyenne"
 msgid "By best single-round performance"
 msgstr "Par meilleure performance sur une ronde"
 
-msgid "By board"
-msgstr "Par échiquier"
-
 msgid "By default, only the points scored over the board count. Choose the other points to count as well."
 msgstr "Par défaut, seuls les points marqués sur l'échiquier sont comptés. Choisissez les autres points à compter aussi."
 
@@ -7035,6 +7032,9 @@ msgstr "Des versions plus récentes de ces listes sont disponibles : %(lists)s.
 msgid "Next"
 msgstr "Suivant"
 
+msgid "Next image"
+msgstr "Image suivante"
+
 msgid "Next images"
 msgstr "Images suivantes"
 
@@ -9221,6 +9221,9 @@ msgstr "Prévisualisez le chevalet avec différentes données d’exemple."
 
 msgid "Preview view"
 msgstr "Affichage en aperçus"
+
+msgid "Previous image"
+msgstr "Image précédente"
 
 msgid "Previous images"
 msgstr "Images précédentes"

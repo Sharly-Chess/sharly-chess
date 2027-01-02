@@ -2175,9 +2175,6 @@ msgstr ""
 msgid "By best single-round performance"
 msgstr ""
 
-msgid "By board"
-msgstr ""
-
 msgid "By default, only the points scored over the board count. Choose the other points to count as well."
 msgstr ""
 
@@ -7035,6 +7032,9 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+msgid "Next image"
+msgstr ""
+
 msgid "Next images"
 msgstr ""
 
@@ -9218,6 +9218,9 @@ msgid "Preview the card with different sample data."
 msgstr ""
 
 msgid "Preview view"
+msgstr ""
+
+msgid "Previous image"
 msgstr ""
 
 msgid "Previous images"
